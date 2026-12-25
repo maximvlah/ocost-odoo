@@ -5,13 +5,17 @@ from memory over real HTTP. No model, no network: what a file says is what
 import argparse
 import hashlib
 import json
+import pathlib
 import re
 import threading
 import uuid
-from datetime import UTC, datetime
+from collections.abc import Callable, Iterable
+from datetime import datetime, timezone
+from email.message import Message
 from email.parser import BytesParser
 from email.policy import HTTP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 from urllib.parse import parse_qs, quote, urlsplit
 
 ALIKE = [
@@ -25,6 +29,9 @@ READS = (b"%PDF", b"\xff\xd8\xff", b"\x89PNG", b"II*\0", b"MM\0*", b"PK\x03\x04"
 READS += (b"\xd0\xcf\x11\xe0", b"<?xml", b"RIFF")
 
 CLOSED = ("people", "private", "bank", "unread")
+Json = dict[str, Any]
+Answer = tuple[int, Json | bytes]
+Query = dict[str, list[str]]
 
 KINDS = [
     "bill",
@@ -43,12 +50,18 @@ KINDS = [
 ]
 
 
-def now():
-    return datetime.now(UTC).isoformat()
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
 
 
 class Refusal(Exception):
-    def __init__(self, status, urn="about:blank", headers=None, **body):
+    def __init__(
+        self,
+        status: int,
+        urn: str = "about:blank",
+        headers: dict[str, Any] | None = None,
+        **body: Any,
+    ) -> None:
         super().__init__(status)
         self.status, self.headers = status, headers or {}
         self.body = {"type": urn, "status": status, "title": "No", **body}
@@ -57,30 +70,38 @@ class Refusal(Exception):
 class Ocost:
     """What the server holds. One business per connection is enough here."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.lock = threading.RLock()
         self.base = ""
         self.reset()
 
-    def reset(self):
-        self.devices = {}  # device code: its asking
-        self.tokens = {}  # token: connection
-        self.files = {}  # id: file
-        self.trash = {}
-        self.heard = {}  # connection: the event it has asked past
-        self.events = []
-        self.calls = []  # (method, path, authorization)
-        self.pages = {}  # sha256: [text per page], as OCR would read a scan
-        self.documents = {}  # sha256: what the document says
-        self.plan = None  # {included, left, renews_on}; none: an older Ocost
-        self.fail = None  # a function of (method, path) that may raise
+    def reset(self) -> None:
+        self.devices: dict[str, Json] = {}  # device code: its asking
+        self.tokens: dict[str, Json] = {}  # token: connection
+        self.files: dict[str, Json] = {}  # id: file
+        self.trash: dict[str, Json] = {}
+        self.heard: dict[str, int] = {}  # connection: the event it has asked past
+        self.events: list[tuple] = []
+        self.calls: list[tuple] = []  # (method, path, authorization)
+        self.pages: dict[
+            str, list[str]
+        ] = {}  # sha256: [text per page], as OCR would read a scan
+        self.documents: dict[str, Json] = {}  # sha256: what the document says
+        self.plan: Json | None = (
+            None  # {included, left, renews_on}; none: an older Ocost
+        )
+        self.fail: Callable[[str, str], None] | None = (
+            None  # a function of (method, path) that may raise
+        )
         self.allow = True  # the owner says yes at once
-        self.folder = None
-        self.placed = {}  # sha256: the folders the demo's files arrive in
+        self.folder: str | None = None
+        self.placed: dict[
+            str, list[Json]
+        ] = {}  # sha256: the folders the demo's files arrive in
 
     # The owner's side
 
-    def connect(self, token, business="Muster Handel GmbH"):
+    def connect(self, token: str, business: str = "Muster Handel GmbH") -> Json:
         # One business for each name: connecting again finds the same files.
         self.tokens[token] = {
             "id": str(uuid.uuid4()),
@@ -92,8 +113,13 @@ class Ocost:
         return self.tokens[token]
 
     def upload(
-        self, name, content, business="Muster Handel GmbH", folders=(), **document
-    ):
+        self,
+        name: str,
+        content: bytes,
+        business: str = "Muster Handel GmbH",
+        folders: Iterable[Json] = (),
+        **document: Any,
+    ) -> str:
         """A person's own upload in Ocost, read at once."""
         with self.lock:
             business_id = str(uuid.uuid5(uuid.NAMESPACE_OID, business))
@@ -104,32 +130,39 @@ class Ocost:
             self._event("file.created", file)
             return file["id"]
 
-    def delete(self, file_id):
+    def delete(self, file_id: str) -> None:
         with self.lock:
             self.trash[file_id] = self.files.pop(file_id)
             self._event("file.deleted", self.trash[file_id])
             self.trash[file_id]["deleted_at"] = len(self.events)
 
-    def restore(self, file_id):
+    def restore(self, file_id: str) -> None:
         with self.lock:
             self.files[file_id] = self.trash.pop(file_id)
             held = any(self.files[file_id]["records"].values())
             kind = "file.read" if held else "file.created"
             self._event(kind, self.files[file_id], again=True)
 
-    def change(self, file_id, kind="file.moved", **what):
+    def change(self, file_id: str, kind: str = "file.moved", **what: Any) -> None:
         """A person moves (folders, project) or renames (name) a file."""
         with self.lock:
             self.files[file_id].update(what)
             self._event(kind, self.files[file_id])
 
-    def rename_folder(self, *path):
+    def rename_folder(self, *path: Json) -> None:
         """The last one of a path has a new name."""
         with self.lock:
             number = len(self.events) + 1
             self.events.append((number, "folder.changed", now(), list(path)))
 
-    def _store(self, name, content, business, connection, reading):
+    def _store(
+        self,
+        name: str,
+        content: bytes,
+        business: str,
+        connection: str | None,
+        reading: str,
+    ) -> Json:
         sha256 = hashlib.sha256(content).hexdigest()
         file = {
             "id": str(uuid.uuid4()),
@@ -148,11 +181,11 @@ class Ocost:
         self.files[file["id"]] = file
         return file
 
-    def _event(self, kind, file, again=False):
+    def _event(self, kind: str, file: Json, again: bool = False) -> None:
         told = {**file, "again": again}
         self.events.append((len(self.events) + 1, kind, now(), told))
 
-    def text(self, file):
+    def text(self, file: Json) -> list[str]:
         pages = self.pages.get(file["sha256"])
         if pages is None:
             words = re.findall(rb"[\w\xc3-\xc3\x80-\xbf .,:\-/]{4,}", file["content"])
@@ -161,7 +194,7 @@ class Ocost:
 
     # The API's side
 
-    def shown(self, file, connection):
+    def shown(self, file: Json, connection: Json) -> Json:
         document = self.documents.get(file["sha256"], {})
         kind = document.get("kind")
         full = file["status"] == "read"
@@ -185,13 +218,13 @@ class Ocost:
             "updated_at": file["created_at"],
         }
 
-    def of(self, connection, file_id):
+    def of(self, connection: Json, file_id: str) -> Json:
         file = self.files.get(file_id)
         if not file or file["business"] != connection["business"]["id"]:
             raise Refusal(404)
         return file
 
-    def send(self, connection, form):
+    def send(self, connection: Json, form: Json) -> Answer:
         content = form["file"][1]
         if len(content) > 25 * 1024 * 1024:
             raise Refusal(413, "urn:ocost:file:too_large")
@@ -232,7 +265,7 @@ class Ocost:
         self._event(kind, file)
         return 202, {**answer, "status": "received", "documents": []}
 
-    def _check(self, records, folders=None):
+    def _check(self, records: list[Json], folders: list[Json] | None = None) -> None:
         for folder in folders or []:
             if not (folder["ref"] and folder["name"]) or folder.get("id") == "":
                 raise Refusal(422)
@@ -247,7 +280,7 @@ class Ocost:
             if record["kind"] not in KINDS:
                 raise Refusal(422)
 
-    def set_records(self, connection, file_id, body):
+    def set_records(self, connection: Json, file_id: str, body: Json) -> Answer:
         records = body["records"]
         self._check(records, body.get("folders"))
         thrown = self.trash.get(file_id)
@@ -265,7 +298,7 @@ class Ocost:
             return 204, b""
         return 200, self.shown(file, connection)
 
-    def list_files(self, connection, query):
+    def list_files(self, connection: Json, query: Query) -> Answer:
         found = [
             f
             for f in self.files.values()
@@ -282,7 +315,7 @@ class Ocost:
             "more": False,
         }
 
-    def feed(self, connection, after, limit):
+    def feed(self, connection: Json, after: str, limit: int) -> Answer:
         if after and after.startswith("old"):
             raise Refusal(410, "urn:ocost:events:gone")
         at, events = int(after or 0), []
@@ -336,9 +369,11 @@ class Ocost:
             "more": at < len(self.events),
         }
 
-    def document(self, connection, file_id):
+    def document(self, connection: Json, file_id: str) -> Answer:
         file = self.of(connection, file_id)
-        if any(f["kind"] in CLOSED for f in file["folders"]):
+        if file.get("made_in_ocost") or any(
+            f["kind"] in CLOSED for f in file["folders"]
+        ):
             raise Refusal(403, "urn:ocost:file:marked")
         document = self.documents.get(file["sha256"])
         if document is None:
@@ -352,7 +387,7 @@ class Ocost:
             **document,
         }
 
-    def search(self, connection, query):
+    def search(self, connection: Json, query: Query) -> Answer:
         words = re.findall(r"\w+", query["q"][0].lower())
         exact, meant = [], []
         for file in self.files.values():
@@ -373,7 +408,7 @@ class Ocost:
                 continue
             if "until" in query and (not day or day > query["until"][0]):
                 continue
-            passages = []
+            passages: list[Json] = []
             for page, text in enumerate(self.text(file), 1):
                 marks, means = [], False
                 for word in words:
@@ -431,7 +466,7 @@ class Ocost:
 
     # Connecting
 
-    def device(self, body):
+    def device(self, body: Json) -> Answer:
         if body.get("client") != "odoo" or not body.get("instance", {}).get("id"):
             raise Refusal(422)
         code = uuid.uuid4().hex
@@ -445,7 +480,7 @@ class Ocost:
             "interval": 1,
         }
 
-    def token(self, form):
+    def token(self, form: dict[str, str]) -> Answer:
         asked = self.devices.get(form.get("device_code"))
         if not asked:
             raise Refusal(400, error="expired_token")
@@ -464,7 +499,7 @@ class Ocost:
             "connection_id": connection["id"],
         }
 
-    def answer(self, method, url, headers, body):
+    def answer(self, method: str, url: str, headers: Message, body: bytes) -> Answer:
         parts = urlsplit(url)
         path, query = parts.path, parse_qs(parts.query)
         with self.lock:
@@ -475,8 +510,7 @@ class Ocost:
                 return 200, b"<h1>Ocost</h1>"
             if path == "/arrive" and self.folder:  # the demo's button
                 name = query["name"][0].rsplit("/", 1)[-1]
-                with open(f"{self.folder}/{name}", "rb") as file:
-                    content = file.read()
+                content = pathlib.Path(self.folder, name).read_bytes()
                 sha256 = hashlib.sha256(content).hexdigest()
                 self.upload(name, content, folders=self.placed.get(sha256, []))
                 return 200, {}
@@ -512,26 +546,28 @@ class Ocost:
         raise Refusal(404)
 
 
-def form_of(headers, body):
+def form_of(headers: Message, body: bytes) -> Json:
     """A multipart body's fields; the file as (name, bytes)."""
     head = f"Content-Type: {headers['Content-Type']}\r\n\r\n".encode()
-    form = {}
+    form: Json = {}
     for part in BytesParser(policy=HTTP).parsebytes(head + body).iter_parts():
-        name = part.get_param("name", header="content-disposition")
+        name = str(part.get_param("name", header="content-disposition"))
         data = part.get_payload(decode=True)
+        if not isinstance(data, bytes):
+            raise Refusal(400)
         filename = part.get_filename()
         form[name] = (filename, data) if name == "file" else data.decode()
     return form
 
 
-def handler_of(ocost):
+def handler_of(ocost: Ocost) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
-        def log_message(self, *args):
-            pass
+        def log_message(self, format: str, *args: Any) -> None:
+            """Not a line for each request in the tests' output."""
 
-        def _answer(self):
+        def _answer(self) -> None:
             body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             headers = {}
             try:
@@ -558,7 +594,7 @@ def handler_of(ocost):
     return Handler
 
 
-def serve(port=0, host="127.0.0.1"):
+def serve(port: int = 0, host: str = "127.0.0.1") -> tuple[Ocost, ThreadingHTTPServer]:
     """Starts one in a thread: (what it holds, its server)."""
     ocost = Ocost()
     server = ThreadingHTTPServer((host, port), handler_of(ocost))
@@ -579,10 +615,10 @@ if __name__ == "__main__":
     held, running = serve(args.port, args.host)
     held.base, held.folder = args.base or held.base, args.arrives
     if args.texts:
-        with open(args.texts, encoding="utf-8") as f:
-            for sha, said in json.load(f).items():
-                held.pages[sha] = said["pages"]
-                held.placed[sha] = said.get("folders", [])
-                if said.get("document"):
-                    held.documents[sha] = said["document"]
+        texts = json.loads(pathlib.Path(args.texts).read_text("utf-8"))
+        for sha, said in texts.items():
+            held.pages[sha] = said["pages"]
+            held.placed[sha] = said.get("folders", [])
+            if said.get("document"):
+                held.documents[sha] = said["document"]
     threading.Event().wait()

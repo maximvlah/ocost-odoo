@@ -1,13 +1,14 @@
 import logging
 import time
 from datetime import date
+from typing import Any
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
 from odoo.tools import format_amount, format_date
 
-from ..client import OcostError
+from ..client import Json, OcostError
 from .scope import OWN
 
 _logger = logging.getLogger(__name__)
@@ -26,6 +27,8 @@ KIND_OF_RECORD = {
     "receipt": "delivery_note",
     "delivery": "delivery_note",
 }
+Wanted = dict[str, Any]  # kind, partner, since and until, or none of them
+Result = dict[str, Any]  # one document as the page shows it
 BY_NAME = ("account.move", "purchase.order", "sale.order", "stock.picking")
 BY_NAME += ("res.partner", "product.template", "project.project")
 
@@ -53,7 +56,7 @@ class OcostConnection(models.Model):
     _inherit = "ocost.connection"
 
     @api.model
-    def _kinds(self):
+    def _kinds(self) -> dict[str, str]:
         return {
             "invoice": self.env._("Invoice"),
             "credit_note": self.env._("Credit note"),
@@ -78,7 +81,7 @@ class OcostConnection(models.Model):
 
     @api.model
     @api.readonly
-    def search_info(self):
+    def search_info(self) -> Json:
         """What the search page needs before the first question."""
         self._only_employees()
         return {
@@ -109,7 +112,7 @@ class OcostConnection(models.Model):
         wanted = {
             "kind": kind or None,
             "partner": self.env["res.partner"]
-            .browse(partner_id and int(partner_id))
+            .browse(int(partner_id) if partner_id else ())
             .exists(),
             "since": fields.Date.to_date(since) or None,
             "until": fields.Date.to_date(until) or None,
@@ -117,7 +120,8 @@ class OcostConnection(models.Model):
         wanted["partner"].check_access("read")
         if not query:
             return {"results": self._latest(wanted, shown), "offline": False}
-        results, reached = [], False
+        results: list[list[Result]] = []
+        reached = False
         for connection in self._mine():
             try:
                 results.append(self._ask(connection, query, wanted, shown))
@@ -135,10 +139,9 @@ class OcostConnection(models.Model):
         ]
         return {"results": merged[:shown], "offline": False}
 
-    def _ask(self, connection, query, wanted, shown):
-        """Pages through what one business has until enough may be shown."""
-        client, until = connection._client(), time.monotonic() + BUDGET
-        narrowed = {}
+    def _narrowed(self, wanted: Wanted) -> dict[str, str]:
+        """What the person narrowed the search by, as Ocost asks for it."""
+        narrowed: dict[str, str] = {}
         if wanted["kind"]:
             narrowed["kind"] = wanted["kind"]
         if wanted["since"]:
@@ -149,10 +152,17 @@ class OcostConnection(models.Model):
         if partner:
             key = "vat_id" if partner.vat else "party"
             narrowed[key] = partner.vat or partner.name
+        return narrowed
+
+    @api.model
+    def _ask(self, connection, query: str, wanted: Wanted, shown: int) -> list[Result]:
+        """Pages through what one business has until enough may be shown."""
+        client, until = connection._client(), time.monotonic() + BUDGET
+        narrowed = self._narrowed(wanted)
         # What Ocost read decides first; then everything it finds, decided by
         # the record in Odoo: older files are only searchable, without a date
         # or a party of their own.
-        found = {}
+        found: dict[str, Result] = {}
         for params in [narrowed, {}] if narrowed else [{}]:
             for offset in range(0, DEEPEST + 1, PAGE):
                 page = client.search(
@@ -176,7 +186,7 @@ class OcostConnection(models.Model):
         return list(found.values())[:shown]
 
     @api.model
-    def _allowed(self, connection, hits):
+    def _allowed(self, connection, hits: list[Json]) -> dict[str, list]:
         """{file: [(attachment, record)]} this person may read, by Odoo's own
         checks on the file and on its record. What can't be checked, or isn't
         known here, isn't shown."""
@@ -199,7 +209,7 @@ class OcostConnection(models.Model):
                 ]
             )
         )
-        readable = self._readable(rows.mapped("attachment"))
+        readable = self._readable([row.attachment for row in rows])
         allowed = {}
         for hit in hits:
             for row in rows:
@@ -213,7 +223,7 @@ class OcostConnection(models.Model):
         return allowed
 
     @api.model
-    def _readable(self, attachment_ids):
+    def _readable(self, attachment_ids: list[int]) -> dict[int, tuple]:
         """{id: (attachment, record)} of those the person may read."""
         env = self.env(su=False)
         enabled = self.env["ocost.scope"]._enabled()
@@ -234,7 +244,7 @@ class OcostConnection(models.Model):
         return readable
 
     @api.model
-    def _result(self, hit, places):
+    def _result(self, hit: Json, places: list[tuple]) -> Result:
         attachment, record = places[0]
         # sudo: what kind of record it is, and whose; the partner's name is
         # shown only to those who may read the partner.
@@ -249,7 +259,8 @@ class OcostConnection(models.Model):
                 .with_context(active_test=False)
                 .search([("name", "=", hit["currency"])], limit=1)
             )
-            amount = currency and format_amount(self.env, hit["gross"], currency)
+            if currency:
+                amount = format_amount(self.env, hit["gross"], currency)
         passages = [
             {
                 "page": p.get("page"),
@@ -290,7 +301,7 @@ class OcostConnection(models.Model):
         }
 
     @api.model
-    def _parts(self, passage):
+    def _parts(self, passage: Json) -> list[list]:
         """The passage cut at its marks: [[words, marked]]. Here, since Ocost
         counts characters as Python does and a browser doesn't."""
         text, at, parts = passage.get("text") or "", 0, []
@@ -303,7 +314,7 @@ class OcostConnection(models.Model):
         return [p for p in parts if p[0]]
 
     @api.model
-    def _fits_wanted(self, result, places, wanted):
+    def _fits_wanted(self, result: Result, places: list[tuple], wanted: Wanted) -> bool:
         if wanted["kind"] and result["kind"] != wanted["kind"]:
             return False
         day = date.fromisoformat(result["date"])
@@ -321,7 +332,7 @@ class OcostConnection(models.Model):
     # Without Ocost: Odoo's own knowledge
 
     @api.model
-    def _plain(self, attachments, wanted, shown):
+    def _plain(self, attachments, wanted: Wanted, shown: int) -> list[Result]:
         readable = self._readable(attachments.ids)
         results = []
         for attachment in attachments:
@@ -333,7 +344,7 @@ class OcostConnection(models.Model):
         return results[:shown]
 
     @api.model
-    def _by_name(self, query, wanted, shown):
+    def _by_name(self, query: str, wanted: Wanted, shown: int) -> list[Result]:
         Attachment = self.env["ir.attachment"]
         found = Attachment.search(
             Domain(Attachment._ocost_domain()) & Domain("name", "ilike", query),
@@ -343,7 +354,7 @@ class OcostConnection(models.Model):
         return self._plain(found, wanted, shown)
 
     @api.model
-    def _latest(self, wanted, shown):
+    def _latest(self, wanted: Wanted, shown: int) -> list[Result]:
         """A partner's newest files, before anything is asked."""
         if not wanted["partner"]:
             return []
@@ -373,7 +384,7 @@ class OcostConnection(models.Model):
 
     @api.model
     @api.readonly
-    def search_records(self, query):
+    def search_records(self, query: str) -> list[Json]:
         """Records by their name, as Odoo finds them: beside the documents in
         the command palette."""
         self._only_employees()
@@ -391,7 +402,7 @@ class OcostConnection(models.Model):
 
     # "In sync", for administrators
 
-    def _over_plan_words(self):
+    def _over_plan_words(self) -> str | bool:
         """What waits for the plan's next month, and until which day."""
         rows = self.env["ocost.file"]
         count = self and rows.search_count(
@@ -410,7 +421,7 @@ class OcostConnection(models.Model):
 
     @api.model
     @api.readonly
-    def sync_status(self):
+    def sync_status(self) -> Json:
         connection = self.search([("company_id", "=", self.env.company.id)])
         rows = self.env["ocost.file"].search(
             [("connection_id", "=", connection.id)], limit=30

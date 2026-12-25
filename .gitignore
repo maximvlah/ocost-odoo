@@ -4,3 +4,5 @@ __pycache__/
 enterprise/
 node_modules/
 out/
+.venv/
+.ruff_cache/

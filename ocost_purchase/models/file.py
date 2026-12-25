@@ -1,10 +1,12 @@
 from odoo import models
 
+from odoo.addons.ocost.client import Json
+
 
 class OcostFile(models.Model):
     _inherit = "ocost.file"
 
-    def _place(self, document, content):
+    def _place(self, document: Json, content: bytes):
         """A delivery note goes on its receipt and a confirmation on its
         order, by the numbers printed on them; else where any file goes."""
         kind, record = document.get("kind"), None
@@ -18,7 +20,7 @@ class OcostFile(models.Model):
             return self._attach(record, content)
         return super()._place(document, content)
 
-    def _receipt(self, document):
+    def _receipt(self, document: Json):
         record = self._named(document, ("stock.picking", "purchase.order"))
         if record is None:
             record = self._order_named(document)
@@ -33,7 +35,7 @@ class OcostFile(models.Model):
                 return one
         return record
 
-    def _order_named(self, document):
+    def _order_named(self, document: Json):
         """The one order whose exact number the document prints: Ocost knows
         only those that had a file."""
         numbers = {document.get("order_reference")}

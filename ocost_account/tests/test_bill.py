@@ -1,10 +1,12 @@
+from typing import Any
+
 from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.addons.ocost.tests.common import TOKEN, OcostCase, pdf
 
 SURE = {"confidence": "checked"}
-INVOICE = {
+INVOICE: dict[str, Any] = {
     "kind": "invoice",
     "direction": "incoming",
     "number": "R-20884",

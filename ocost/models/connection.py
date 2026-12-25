@@ -1,8 +1,10 @@
 import logging
 import uuid
 from datetime import datetime, timedelta
+from typing import Literal
 
 import pytz
+from dateutil.parser import isoparse
 from dateutil.relativedelta import relativedelta
 from markupsafe import Markup
 from psycopg2 import IntegrityError, OperationalError
@@ -13,7 +15,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.fields import NO_ACCESS
 from odoo.tools import format_date
 
-from ..client import Client, OcostError, is_ours
+from ..client import Client, Json, OcostError, is_ours
 from ..seal import seal, server_mark, unseal
 from .scope import OWN
 
@@ -23,6 +25,12 @@ NIGHT = (20, 6)  # From 8 in the evening to 6 in the morning, their time.
 READ = ("read", "searchable")
 PACE = timedelta(minutes=10)
 GONE = "urn:ocost:events:gone"
+
+
+def minutes_left(left: int, done: int, took: timedelta) -> int:
+    """How long `left` files take, where `done` of them `took` this long; the
+    first minute counts whole, or a quick start promises too much."""
+    return round(left * max(took.total_seconds() / 60, 1) / done)
 
 
 class OcostConnection(models.Model):
@@ -125,7 +133,7 @@ class OcostConnection(models.Model):
 
     @api.model
     @api.ormcache()
-    def _running(self):
+    def _running(self) -> dict[int, int]:
         """The connections whose files go over, by company."""
         # sudo: every upload asks, whoever makes it.
         found = self.sudo().search([("state", "in", ("on", "revoked"))])
@@ -167,7 +175,7 @@ class OcostConnection(models.Model):
 
     # Which Odoo this is
 
-    def _this_instance(self):
+    def _this_instance(self) -> str:
         """This database, on this server, and company. A copy has another
         name, another `database.uuid` or, restored elsewhere, another server's
         data folder, which no backup of a database holds."""
@@ -180,7 +188,7 @@ class OcostConnection(models.Model):
             parts.append(server_mark(self.env))
         return str(uuid.uuid5(uuid.NAMESPACE_OID, ":".join(parts)))
 
-    def _client(self):
+    def _client(self) -> Client:
         """The way to Ocost, or none: a copy of the database must not go on
         as the original, neither sending nor searching."""
         self.ensure_one()
@@ -196,7 +204,7 @@ class OcostConnection(models.Model):
             raise OcostError("copy")
         return Client(unseal(self.env, connection.token))
 
-    def _failed(self, error):
+    def _failed(self, error: OcostError) -> None:
         """A call that didn't work, said in plain words; when it is not this
         one file's fault, the connection waits, longer each time."""
         self.ensure_one()
@@ -223,7 +231,7 @@ class OcostConnection(models.Model):
             self.write({"fails": 0, "problem": False, "retry_at": False})
 
     @api.model
-    def _words(self, error):
+    def _words(self, error: OcostError) -> str:
         if error.kind == "offline":
             return self.env._(
                 "Ocost can't be reached. Everything waits and goes over later."
@@ -320,7 +328,8 @@ class OcostConnection(models.Model):
         self.check_access("write")
         sudo = self.sudo()  # the device code
         now = fields.Datetime.now()
-        if sudo.state != "asking" or (sudo.poll_next and sudo.poll_next > now):
+        waits = sudo.poll_next and sudo.poll_next > now
+        if sudo.state != "asking" or not sudo.device_code or waits:
             return sudo.state
         sudo.poll_next = now + timedelta(seconds=sudo.poll_every)
         try:
@@ -333,7 +342,7 @@ class OcostConnection(models.Model):
                 "busy",
                 "server",
             ):
-                if sudo.code_until < now:
+                if not sudo.code_until or sudo.code_until < now:
                     sudo._ask_ended(
                         self.env._("The code has run out. Press Connect again.")
                     )
@@ -374,7 +383,7 @@ class OcostConnection(models.Model):
 
     # What the plan has room for, said before anything is sent
 
-    def _plan(self, prepare=True):
+    def _plan(self, prepare: bool = True) -> None:
         """Asks how many documents are left, and prepares the longest time
         back that fits them. Without an answer nothing is said of numbers."""
         self.ensure_one()
@@ -398,7 +407,7 @@ class OcostConnection(models.Model):
             fits = [m for m, count in counts.items() if count <= self.plan_left]
             self.full_months = max(fits, key=int)  # "None" always does
 
-    def _plan_counts(self):
+    def _plan_counts(self) -> dict[str, int]:
         """About how many documents each choice reads in full: the files that
         would, each once however often it hangs somewhere."""
         Attachment = self.env["ir.attachment"].sudo()  # counts, no contents
@@ -454,7 +463,7 @@ class OcostConnection(models.Model):
             )
             sudo._wake()
 
-    def _ask_ended(self, problem):
+    def _ask_ended(self, problem: str | Literal[False]) -> None:
         self.write(
             {
                 "state": "new" if self.state == "asking" else self.state,
@@ -579,11 +588,11 @@ class OcostConnection(models.Model):
         folders = folders.search([("connection_id", "=", self.id)])
         return bool(folders.group_ids or folders.user_ids)
 
-    def _pace(self):
+    def _pace(self) -> tuple[int, int | None]:
         """How many files are left, and how many minutes they take at the pace
         of the last ones; no minutes while nothing moves."""
         rows = self.env["ocost.file"].sudo()  # counts, for administrators only
-        mine = [("connection_id", "=", self.id)]
+        mine: list = [("connection_id", "=", self.id)]
         handled = rows.search_count(
             [*mine, ("attachment", "!=", False), ("state", "!=", "todo")]
         )
@@ -602,10 +611,9 @@ class OcostConnection(models.Model):
         if not left or not done or not self._import_now():
             return left, None
         first = rows.search(lately, order="changed_at", limit=1).changed_at
-        minutes = max((fields.Datetime.now() - first).total_seconds() / 60, 1)
-        return left, round(left / (done / minutes))
+        return left, minutes_left(left, done, fields.Datetime.now() - first)
 
-    def _mine_domain(self):
+    def _mine_domain(self) -> list:
         """The files of Odoo that go over this connection."""
         domain = self.env["ir.attachment"]._ocost_domain()
         if len(self._running()) > 1:
@@ -649,17 +657,18 @@ class OcostConnection(models.Model):
         either, so what it read is read again the next minute."""
         try:
             return work()
-        except (TransactionRollbackError, IntegrityError):
+        except (TransactionRollbackError, IntegrityError) as e:
             self.env.cr.rollback()
+            _logger.info("Ocost: two jobs met, one goes on later (%s)", e.pgcode)
             return False
 
-    def _fetch(self):
+    def _fetch(self) -> bool:
         """Reads the feed to its end; the cursor is kept with what it told."""
         self.ensure_one()
         try:
             client = self._client()
             while True:
-                page = client.events(self.cursor)
+                page = client.events(self.cursor or None)
                 for event in page.get("events", []):
                     self._heard(event)
                 self.cursor = page.get("cursor") or self.cursor
@@ -677,7 +686,7 @@ class OcostConnection(models.Model):
                 self._failed(e)
             return False
 
-    def _heard(self, event):
+    def _heard(self, event: Json) -> None:
         """One event that can't be followed holds up no other: the nightly
         listing says again where its file is."""
         try:
@@ -688,7 +697,7 @@ class OcostConnection(models.Model):
         except Exception:
             _logger.exception("Ocost: event %s couldn't be followed", event.get("id"))
 
-    def _event(self, event):
+    def _event(self, event: Json) -> None:
         file, kind = event.get("file") or {}, event.get("type")
         rows = self.env["ocost.file"].search(
             [("connection_id", "=", self.id), ("ocost_id", "=", file.get("id"))]
@@ -716,9 +725,9 @@ class OcostConnection(models.Model):
         elif kind == "file.deleted":
             rows._forgotten()
 
-    def _was_before(self, at):
+    def _was_before(self, at: str | None) -> bool:
         """Whether a file came into Ocost before the two were connected."""
-        when = datetime.fromisoformat(at) if at else None
+        when = isoparse(at) if at else None  # Python 3.10 reads no "Z" itself
         if when and when.tzinfo:
             when = when.astimezone(pytz.utc).replace(tzinfo=None)
         return bool(when and self.connected_at and when < self.connected_at)
@@ -748,12 +757,11 @@ class OcostConnection(models.Model):
             return
         try:
             client, started = self._client(), fields.Datetime.now()
-            since = (
-                self.list_until
-                and (self.list_until - relativedelta(days=1)).isoformat() + "Z"
-            )
+            since = None
+            if self.list_until:
+                since = (self.list_until - relativedelta(days=1)).isoformat() + "Z"
             while True:
-                page = client.changed_files(since, self.list_cursor)
+                page = client.changed_files(since, self.list_cursor or None)
                 for file in page.get("files", []):
                     closed = self.env["ocost.folder"]._says_closed(file)
                     if file.get("status") not in READ and not closed:
@@ -780,10 +788,10 @@ class OcostConnection(models.Model):
         except OcostError as e:
             self._failed(e)
 
-    def _recent(self, at):
+    def _recent(self, at: datetime) -> bool:
         return at > fields.Datetime.now() - timedelta(hours=20)
 
-    def _import_now(self):
+    def _import_now(self) -> bool:
         """Whether files that were there before may go over now."""
         if self.import_paused:
             return False
@@ -793,8 +801,9 @@ class OcostConnection(models.Model):
         hour = datetime.now(zone).hour
         return hour >= NIGHT[0] or hour < NIGHT[1]
 
-    def _reading(self, attachment):
+    def _reading(self, attachment) -> Literal["full", "search"]:
         """What came since connecting in full, and the last months; what is
         older for the search alone."""
-        since = self.connected_at - relativedelta(months=int(self.full_months))
+        connected = self.connected_at or fields.Datetime.now()
+        since = connected - relativedelta(months=int(self.full_months))
         return "full" if attachment.create_date >= since else "search"

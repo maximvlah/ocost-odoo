@@ -93,7 +93,7 @@ class OcostScope(models.Model):
         return res
 
     @api.model
-    def _never(self, name):
+    def _never(self, name) -> bool:
         model = self.env.get(name)
         return (
             model is None
@@ -105,14 +105,14 @@ class OcostScope(models.Model):
 
     @api.model
     @api.ormcache()
-    def _enabled(self):
+    def _enabled(self) -> frozenset:
         """The models whose files go over, checked again against `_never`."""
         # sudo: which models are on is no secret, and every upload asks.
         names = self.sudo().search([("enabled", "=", True)]).mapped("model")
         return frozenset([OWN, *(n for n in names if not self._never(n))])
 
     @api.model
-    def _refresh(self):
+    def _refresh(self) -> None:
         """Lists the models this database keeps files on, new ones switched
         off unless Odoo's own business apps have them."""
         self.env["ir.attachment"].flush_model()

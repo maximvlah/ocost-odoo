@@ -96,10 +96,11 @@ class WithOcost:
     def ocost_down(self, status=None, urn="about:blank", **headers):
         """Ocost answers with this status, or not at all."""
 
-        def fail(_method, _path):
-            raise Refusal(status, urn, headers=headers)
-
         if status:
+
+            def fail(_method: str, _path: str) -> None:
+                raise Refusal(status, urn, headers=headers)
+
             self.ocost.fail = fail
             try:
                 yield

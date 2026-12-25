@@ -3,7 +3,7 @@ import hashlib
 from odoo import api, fields, models
 from odoo.tools import float_repr
 
-from ..client import MAX_BYTES
+from ..client import MAX_BYTES, Json
 from .scope import KINDS, MOVES
 
 READS = (
@@ -52,7 +52,7 @@ class Base(models.AbstractModel):
                 self.env["ocost.outbox"]._note_records(self._name, ids)
         return res
 
-    def _ocost_shared(self):
+    def _ocost_shared(self) -> bool:
         """Whether the record is the business's, not one person's own."""
         self.ensure_one()
         if self._name == "project.task":
@@ -61,11 +61,11 @@ class Base(models.AbstractModel):
             return self.category == "workspace"
         return True
 
-    def _ocost_there(self):
+    def _ocost_there(self) -> bool:
         """Whether the record is there, and not in an app's trash."""
         return True
 
-    def _ocost_record(self):
+    def _ocost_record(self) -> Json:
         """The record as Ocost keeps it beside a file."""
         self.ensure_one()
         kind = KINDS.get(self._name, "other")
@@ -91,7 +91,7 @@ class Base(models.AbstractModel):
             }
         return record
 
-    def _ocost_facts(self):
+    def _ocost_facts(self) -> Json:
         """The bill as Odoo has it: that is what counts."""
         # Credited in full, there is nothing left to pay either.
         paid = {"paid": "yes", "in_payment": "yes", "reversed": "yes"}
@@ -129,7 +129,7 @@ class Base(models.AbstractModel):
 class IrAttachment(models.Model):
     _inherit = "ir.attachment"
 
-    def _ocost_business(self):
+    def _ocost_business(self) -> list[int]:
         """Those of these files that hang on a record whose files go over."""
         if not self.pool.ready or not self.env["ocost.connection"]._running():
             return []
@@ -161,7 +161,7 @@ class IrAttachment(models.Model):
         self.env["ocost.outbox"]._note(gone)
         return res
 
-    def _ocost_domain(self):
+    def _ocost_domain(self) -> list:
         """What Ocost reads, as a domain: nothing else is ever looked at."""
         return [
             ("type", "=", "binary"),
@@ -202,7 +202,7 @@ class IrAttachment(models.Model):
             company = record.company_id or company
         return none._for_company(company)
 
-    def _ocost_brought(self):
+    def _ocost_brought(self) -> bool:
         # sudo: whether Ocost sent it, asked while a person's change is noted.
         rows = self.env["ocost.file"].sudo()
         return bool(
@@ -211,9 +211,9 @@ class IrAttachment(models.Model):
             )
         )
 
-    def _ocost_bytes(self):
+    def _ocost_bytes(self) -> bytes:
         self.ensure_one()
         return self.raw.content if self.raw else b""
 
-    def _ocost_sha256(self):
+    def _ocost_sha256(self) -> str:
         return hashlib.sha256(self._ocost_bytes()).hexdigest()

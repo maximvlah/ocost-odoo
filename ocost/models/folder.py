@@ -1,5 +1,7 @@
 from odoo import api, fields, models
 
+from ..client import Json
+
 CLOSED = ("people", "private", "bank", "unread")
 
 
@@ -83,7 +85,7 @@ class OcostFolder(models.Model):
         )
 
     @api.model
-    def _of(self, connection, file):
+    def _of(self, connection, file: Json):
         """Where Ocost has this file, its folders made or renamed on the way.
         A closed one ends the way: what is confidential lies there and never in
         the folder named after it, which may be shared."""
@@ -98,7 +100,7 @@ class OcostFolder(models.Model):
                 break
         return folder
 
-    def _below(self, step):
+    def _below(self, step: Json):
         kind = step.get("kind")
         if kind in CLOSED:  # In our own words, one of each.
             step = {"id": kind, "name": self._closed_names()[kind]}
@@ -126,7 +128,7 @@ class OcostFolder(models.Model):
         )
 
     @api.model
-    def _closed_names(self):
+    def _closed_names(self) -> dict[str, str]:
         return {
             "people": self.env._("Pay slips and medical documents"),
             "private": self.env._("Private contracts"),
@@ -134,11 +136,11 @@ class OcostFolder(models.Model):
             "unread": self.env._("Not read"),
         }
 
-    def _known_as(self):
+    def _known_as(self) -> str | None:
         """Its id in Ocost; a closed one has none there."""
         return None if self.kind in CLOSED else self.ocost_id or None
 
-    def _given(self, name):
+    def _given(self, name: str) -> None:
         """Renamed in Ocost: here too, unless Odoo calls it otherwise."""
         if self.given_name != name:
             if self.name == self.given_name:
@@ -146,13 +148,13 @@ class OcostFolder(models.Model):
             self.given_name = name
 
     @api.model
-    def _says_closed(self, file):
+    def _says_closed(self, file: Json) -> bool:
         """Whether Ocost has this file among people's papers, private contracts,
         bank statements, or those it couldn't read: any of them, for all it
         knows."""
         return any(step.get("kind") in CLOSED for step in file.get("folders") or [])
 
-    def _is_closed(self):
+    def _is_closed(self) -> bool:
         """Whether it, or one above it, holds papers no record may show."""
         while self:
             if self.kind in CLOSED:

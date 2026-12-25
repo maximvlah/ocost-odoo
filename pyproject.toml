@@ -1,0 +1,121 @@
+[project]
+name = "ocost-odoo"
+version = "0"
+description = "The tools this repository is checked with; Odoo loads the modules itself"
+requires-python = ">=3.12"  # What Odoo 20 needs (odoo/release.py, MIN_PY_VERSION).
+
+[tool.uv]
+package = false
+# Nothing released in the last two weeks.
+exclude-newer = "2 weeks"
+
+[dependency-groups]
+dev = [
+    "cryptography==51.0.1",
+    "markupsafe==3.0.4",
+    "pylint-odoo==10.0.12",
+    "ruff==0.17.7",
+    "rust-just==1.59.0",
+    "ty==1.4.0",
+    "types-psycopg2==2.9.21.20261206",
+    "types-python-dateutil==2.9.0.20261122",
+    "types-pytz==2026.6.0.20261206",
+    "types-requests==2.33.0.20261030",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+extend-exclude = ["out", "static"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I",  # pycodestyle, pyflakes, the imports' order
+    "UP", "B", "SIM", "C4", "RET", "PIE", "PERF", "RUF",  # plainer and safer Python
+    "S", "BLE", "TRY",  # security; what is caught, and what is said of it
+    "PTH", "DTZ", "G", "LOG", "ARG",  # pathlib, time zones, log calls, unused arguments
+    "C901",  # a function that hides two jobs
+]
+ignore = [
+    "E501",  # The formatter breaks lines; a long word may stand.
+    "PERF203",  # One that fails must not stop the others: caught in the loop.
+    "TRY003",  # An error for a person is a sentence, said where it happens.
+    "TRY300",  # `return` in `try` reads as it runs.
+    "TRY301",  # A refusal raised and caught here is how the job says "wait".
+    "UP017",  # `timezone.utc`: one text for Odoo 19 (Python 3.10) and 20.
+    "RUF001", "RUF002", "RUF003",  # Arrows, quotes and dashes are meant.
+    "RUF012",  # Odoo reads a model's class attributes; nobody changes them.
+    "ARG002",  # What Odoo or a module above calls has its arguments.
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 13
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # Odoo's way to load a module's files.
+"__manifest__.py" = ["B018"]  # A manifest is one bare dict.
+"**/tests/**" = [
+    "S101", "S105", "S106",  # Made-up tokens, and asserts.
+    "S311", "S314", "S608",  # No secrets, no foreign XML, no one's SQL.
+    "SIM117",  # Each `with` says what it stands for.
+    "ARG005",
+    "C901",  # The small Ocost answers every call in one place.
+]
+"dev/**" = [
+    "S311",  # Chance makes the pictures' noise, no secret.
+]
+
+[tool.ruff.lint.isort]
+section-order = [
+    "future", "standard-library", "third-party", "odoo", "odoo-addons", "first-party",
+    "local-folder",
+]
+
+[tool.ruff.lint.isort.sections]
+odoo = ["odoo"]
+odoo-addons = ["odoo.addons"]
+
+# OCA's rules, and only those ruff doesn't know.
+[tool.pylint.main]
+load-plugins = ["pylint_odoo"]
+score = false
+
+[tool.pylint."messages control"]
+disable = [
+    "all",
+]
+enable = ["odoolint"]
+
+[tool.pylint.odoolint]
+manifest-required-authors = ["Ocost"]
+
+[tool.ty.src]
+include = ["ocost", "ocost_account", "ocost_documents", "ocost_purchase", "dev"]
+
+[tool.ty.environment]
+python-version = "3.12"  # As `requires-python`.
+# Odoo Community's own code, from its public image (dev/odoo_source.sh).
+extra-paths = ["out/odoo"]
+
+[tool.ty.analysis]
+# Run inside Odoo's image, which has them (dev/Dockerfile).
+allowed-unresolved-imports = ["PIL.**", "reportlab.**"]
+
+# Odoo puts a model together from every module when it starts. Until then no
+# checker knows its fields and methods, or that writing a field converts.
+# What is plain Python stays checked in full: the client, the seal, the small
+# Ocost, the scripts, and every argument and answer that has a type.
+[[tool.ty.overrides]]
+include = ["**/models/**", "**/tests/**", "ocost/seal.py"]
+exclude = ["ocost/tests/fake_ocost.py"]
+
+[tool.ty.overrides.rules]
+missing-attribute = "ignore"  # `self.partner_id`, `env["ocost.file"]._note`
+missing-union-attribute = "ignore"
+invalid-assignment = "ignore"  # `_inherit = "base"`, `line.name = "…"`
+
+[[tool.ty.overrides]]
+include = ["dev/demo.py"]
+
+[tool.ty.overrides.rules]
+unresolved-reference = "ignore"  # `env` is what `odoo shell` gives a script.
