@@ -14,6 +14,12 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "%(time)s: about %(count)s"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid "%s files left"
@@ -96,6 +102,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "A kind of file Ocost doesn't read."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid ""
+"About %(count)s documents count in your plan. %(left)s of %(included)s are "
+"left this month."
 msgstr ""
 
 #. module: ocost
@@ -454,6 +468,11 @@ msgid ""
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_connection__plan_renews
+msgid "Empty while Ocost didn't say."
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Every kind"
@@ -656,6 +675,11 @@ msgid "In the folder “"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__plan_choices
+msgid "In your plan"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__instance
 msgid "Instance"
 msgstr ""
@@ -773,7 +797,7 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__0
-msgid "None"
+msgid "None, only make them searchable"
 msgstr ""
 
 #. module: ocost
@@ -1009,6 +1033,11 @@ msgid "Order confirmation"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__over_plan
+msgid "Over Plan"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__parent_id
 msgid "Parent"
 msgstr ""
@@ -1059,6 +1088,26 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__people
 msgid "People's papers"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__plan_included
+msgid "Plan Included"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__plan_left
+msgid "Plan Left"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__plan_renews
+msgid "Plan Renews"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__plan_words
+msgid "Plan Words"
 msgstr ""
 
 #. module: ocost
@@ -1348,6 +1397,12 @@ msgstr ""
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
+msgid "The others wait and are read by themselves from %s."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
 msgid "This connection may not do that in Ocost."
 msgstr ""
 
@@ -1425,6 +1480,17 @@ msgid "Waiting for your yes in Ocost"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__over_plan
+msgid "Waits for the plan's next month."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Waits for your plan's next month."
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "What goes over"
 msgstr ""
@@ -1485,6 +1551,26 @@ msgstr ""
 msgid ""
 "Your files go to Ocost, a service in the EU that needs an account and a plan"
 " ("
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid ""
+"Your plan is used up. Documents that wait: %(count)s. Ocost reads them by "
+"itself from %(day)s."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Your plan is used up. Documents that wait: %s."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Your plan is used up. Read from %s."
 msgstr ""
 
 #. module: ocost
