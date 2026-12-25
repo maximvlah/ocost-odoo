@@ -200,10 +200,22 @@ msgid "Date"
 msgstr "Datum"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Delete them in Odoo too"
+msgstr "Auch in Odoo löschen"
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Deleted in Ocost, put away here."
 msgstr "In Ocost gelöscht, hier abgelegt."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Deleted in Ocost, waits for your answer."
+msgstr "In Ocost gelöscht, wartet auf Ihre Antwort."
 
 #. module: ocost
 #. odoo-javascript
@@ -411,6 +423,12 @@ msgstr "Rechnung"
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Keep them"
+msgstr "Behalten"
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__kind
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__kind
@@ -432,6 +450,12 @@ msgstr "Zuletzt verglichen"
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__looked_at
 msgid "Last looked"
 msgstr "Zuletzt nachgesehen"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "Many files were deleted in Ocost at once. %s of them wait here, untouched."
+msgstr "In Ocost wurden viele Dateien auf einmal gelöscht. %s davon warten hier, unverändert."
 
 #. module: ocost
 #. odoo-javascript
