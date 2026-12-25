@@ -631,10 +631,35 @@ class OcostFile(models.Model):
                     pulled = folder._is_closed() and not row._on_record()
                     if not attachment:
                         row.folder_id = folder
+                    elif row._read_at_last(former, folder):
+                        row._fetch_again(folder)
                     elif pulled or row._lies_in(former):
                         row._move(folder)
         self._closed_there(file)
         self._again()
+
+    def _read_at_last(self, former, folder):
+        """Stored unread, as nobody knew what it was, or past the plan, and
+        read by now: only now it can become a bill or go on its order."""
+        waited = former.kind == "unread" and not folder._is_closed()
+        return waited and not (self.old or self._on_record()) and self._lies_in(former)
+
+    def _fetch_again(self, folder):
+        """As if it arrived now; what was stored unread makes room for it."""
+        attachment = self.env["ir.attachment"].browse(self.attachment)
+        self.write(
+            {
+                "attachment": False,
+                "folder_id": folder.id,
+                "aside": False,
+                "state": "todo",
+                "next_try": fields.Datetime.now(),
+            }
+        )
+        self._drop(attachment)
+
+    def _drop(self, attachment):
+        attachment.unlink()
 
     def _closed_there(self, file):
         """Confidential in Ocost, and where Odoo's own rights decide: on a

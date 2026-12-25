@@ -104,6 +104,31 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         _line, move = self.arrive("F.pdf", seller={}, payment=payment, sources=sources)
         self.assertFalse(move.partner_id, "a factor's account isn't the seller's")
 
+    def test_an_invoice_read_next_month_becomes_a_bill_then(self):
+        """Past the plan it is stored, closed; read, it is what it always was."""
+        unread = {"id": None, "name": "Unread", "kind": "unread"}
+        file_id = self.ocost.upload("Late.pdf", pdf("late"), folders=[unread])
+        file = self.ocost.files[file_id]
+        file.update(status="not_read", reason="limit")
+        self.run_job("fetch")
+        self.run_job()
+        row = self.env["ocost.file"].sudo().search([("ocost_id", "=", file_id)])
+        stored = row.attachment
+        self.assertEqual(row.folder_id.kind, "unread")
+        self.assertFalse(row._on_record())
+        self.ocost.documents[file["sha256"]] = INVOICE
+        self.ocost.change(file_id, "file.read", status="read", reason=None)
+        self.run_job("fetch")
+        self.run_job()
+        self.ocost.change(file_id, folders=[])
+        self.run_job("fetch")
+        self.run_job()
+        self.assertEqual(row.res_model, "account.move")
+        move = self.env["account.move"].browse(row.res_id)
+        self.assertEqual((move.state, move.ref), ("draft", INVOICE["number"]))
+        self.assertFalse(self.env["ir.attachment"].browse(stored).exists())
+        self.assertEqual(self.ocost.files[file_id]["name"], "Late.pdf")
+
     def test_a_bill_somebody_made_gets_the_file(self):
         bill = self.env["account.move"].create(
             {
