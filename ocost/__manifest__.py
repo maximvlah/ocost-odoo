@@ -27,5 +27,6 @@
         "web.assets_web_dark": ["ocost/static/src/**/*.dark.scss"],
         "web.assets_tests": ["ocost/static/tests/tours/**/*"],
     },
+    "uninstall_hook": "uninstall_hook",
     "application": True,
 }

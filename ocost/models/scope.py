@@ -55,16 +55,17 @@ class OcostScope(models.Model):
 
     _name = "ocost.scope"
     _description = "Records whose files Ocost finds"
-    _order = "enabled desc, files desc, name"
+    _order = "enabled desc, files desc, model"
 
     model = fields.Char(string="Technical Name", required=True, readonly=True)
-    name = fields.Char(compute="_compute_name", string="Records", store=True)
+    name = fields.Char(compute="_compute_name", string="Records")
     enabled = fields.Boolean(string="Goes to Ocost")
     files = fields.Integer(readonly=True)
 
     _model_uniq = models.Constraint("unique (model)", "Each model is listed once.")
 
     @api.depends("model")
+    @api.depends_context("lang")
     def _compute_name(self):
         for scope in self:
             model = self.env["ir.model"]._get(scope.model)

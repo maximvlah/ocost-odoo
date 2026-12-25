@@ -258,7 +258,7 @@ class OcostConnection(models.Model):
                 self.env._("This is a test copy of a database. It stays apart.")
             )
         try:
-            asked = Client().device(module.installed_version or "", instance)
+            asked = Client().device(module.installed_version or None, instance)
         except OcostError as e:
             raise UserError(self._words(e)) from None
         url = asked.get("verification_uri_complete") or asked["verification_uri"]

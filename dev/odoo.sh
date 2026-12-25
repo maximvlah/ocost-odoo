@@ -35,16 +35,19 @@ docker start ocost-odoo-db >/dev/null
 until docker exec ocost-odoo-db pg_isready -qU odoo -h 127.0.0.1; do sleep 0.3; done
 
 run=(docker run --rm --network ocost-odoo --cpus 4 --memory 6g "${mounts[@]}"
-  -e HOST=ocost-odoo-db -e USER=odoo -e PASSWORD=odoo --shm-size 1g)
-odoo=(odoo --addons-path "$paths" -d "$name")
+  -e HOST=ocost-odoo-db -e USER=odoo -e PASSWORD=odoo --shm-size 1g
+  # Never the real Ocost: a small one of our own (dev/demo.sh), else nobody.
+  -e OCOST_SERVER="${OCOST_SERVER:-http://127.0.0.1:9}")
+[[ ${OCOST_SERVER:-} == *ocost.io* ]] && { echo "Not the real Ocost." >&2; exit 1; }
+# `--dev` makes the addon take that address.
+odoo=(odoo --addons-path "$paths" -d "$name" --dev=xml)
 
 case $what in
 up)
   docker rm -f "$name" >/dev/null 2>&1 || true
   "${run[@]}" -v "$name:/var/lib/odoo" "$image" "${odoo[@]}" -i "$apps,$modules" -u ocost --stop-after-init --log-level=warn
   "${run[@]}" -d --name "$name" -v "$name:/var/lib/odoo" -p "127.0.0.1:$port:8069" \
-    ${OCOST_SERVER:+-e OCOST_SERVER="$OCOST_SERVER"} "$image" \
-    "${odoo[@]}" ${WORKERS:+--workers "$WORKERS"} --dev=xml --proxy-mode >/dev/null
+    "$image" "${odoo[@]}" ${WORKERS:+--workers "$WORKERS"} --proxy-mode >/dev/null
   echo "http://localhost:$port (admin / admin)"
   ;;
 test)
@@ -59,7 +62,7 @@ test)
     --test-tags "$tags" --stop-after-init --log-level=warn --log-handler odoo.tests:INFO --log-handler odoo.addons.ocost:INFO "$@"
   ;;
 shell)
-  "${run[@]}" -i -v "$name:/var/lib/odoo" "$image" odoo shell --addons-path "$paths" -d "$name" --log-level=warn "$@"
+  "${run[@]}" -i -v "$name:/var/lib/odoo" "$image" odoo shell --addons-path "$paths" -d "$name" --dev=xml --log-level=warn "$@"
   ;;
 down)
   docker rm -f $(docker ps -aq --filter name=ocost-odoo) 2>/dev/null || true

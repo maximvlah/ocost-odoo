@@ -21,7 +21,7 @@ tours.add("ocost_search", {
         press(".o_ocost_open:contains(Aufzug West KG)"),
         see(".o_form_view .o_breadcrumb:contains(Aufzug West KG)"),
         press(".o_back_button, .breadcrumb-item a:contains(Search)"),
-        see(`${HIT}.active:contains(Technikmappe.pdf)`),
+        see(`${HIT}.o_ocost_on:contains(Technikmappe.pdf)`),
         ask("nothing like this"),
         see(".o_ocost_empty:contains(Nothing found)"),
     ],

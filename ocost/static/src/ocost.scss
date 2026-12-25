@@ -56,6 +56,11 @@ mark.o_ocost_hit {
 }
 
 @include media-breakpoint-down(md) {
+    // Its name on the first line, where it is and how far on the second.
+    .o_ocost_where {
+        flex: 1 1 60%;
+    }
+
     .o_ocost_search {
         .o_ocost_two {
             display: block;
@@ -64,6 +69,12 @@ mark.o_ocost_hit {
 
         .o_ocost_field {
             flex-basis: 100%;
+        }
+
+        .o_ocost_kind,
+        .o_ocost_partner {
+            flex: 1 1 0;
+            min-width: 0;
         }
 
         .o_ocost_preview {

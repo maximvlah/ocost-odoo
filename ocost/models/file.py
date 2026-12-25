@@ -51,6 +51,10 @@ class OcostOutbox(models.Model):
 
     def _write_down(self):
         cr = self.env.cr
+        # Waking the job is most of what this costs. Where changes wait it is
+        # awake; one that slips past its last look waits for its next minute.
+        cr.execute("SELECT 1 FROM ocost_outbox LIMIT 1")
+        awake = bool(cr.rowcount)
         for model, ids in cr.precommit.data.pop("ocost", {}).items():
             if model is None:
                 cr.execute(
@@ -65,9 +69,9 @@ class OcostOutbox(models.Model):
                           AND res_field IS NULL AND type = 'binary'""",
                     [model, list(ids)],
                 )
-            if not cr.rowcount:
-                continue
-            self.env["ocost.connection"]._wake()
+            if cr.rowcount and not awake:
+                self.env["ocost.connection"]._wake()
+                awake = True
 
 
 class OcostFile(models.Model):

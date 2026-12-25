@@ -3,10 +3,11 @@
 set -euo pipefail
 version=$1 edition=$2
 here=$(cd "$(dirname "$0")/.." && pwd)
+rm -rf "$here/out/demo"
 mkdir -p "$here/out/demo"
-chmod 777 "$here/out/demo"
-OCOST_SERVER=http://ocost-odoo-fake:8090 "$here/dev/odoo.sh" "$version" "$edition" up
-docker run --rm -v "$here/dev:/dev-files:ro" -v "$here/out/demo:/out" --entrypoint python3 \
+export OCOST_SERVER=http://ocost-odoo-fake:8090
+"$here/dev/odoo.sh" "$version" "$edition" up
+docker run --rm --user "$(id -u):$(id -g)" -v "$here/dev:/dev-files:ro" -v "$here/out/demo:/out" --entrypoint python3 \
   "ocost-odoo:$version" /dev-files/demo_files.py /out
 order=$("$here/dev/odoo.sh" "$version" "$edition" shell <"$here/dev/demo.py" | sed -n 's/.*ORDER //p')
 sed -i "s/@keller/$order/" "$here/out/demo/texts.json"
