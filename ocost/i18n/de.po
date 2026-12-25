@@ -201,6 +201,11 @@ msgid "Connected, nothing sent yet"
 msgstr "Verbunden, noch nichts gesendet"
 
 #. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Connecting to Ocost opens soon."
+msgstr "Das Verbinden mit Ocost ist bald möglich."
+
+#. module: ocost
 #: model:ir.model,name:ocost.model_ocost_connection
 msgid "Connection to Ocost"
 msgstr "Verbindung zu Ocost"
@@ -1073,6 +1078,11 @@ msgstr "Was schon da ist"
 #: code:addons/ocost/static/src/sync/sync.xml:0
 msgid "What is there already, newest first"
 msgstr "Was schon da ist, das Neueste zuerst"
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "What it does, and how"
+msgstr "Was das Modul tut, und wie"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__record_name

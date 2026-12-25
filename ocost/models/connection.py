@@ -15,7 +15,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.fields import NO_ACCESS
 from odoo.tools import format_date
 
-from ..client import Client, Json, OcostError, is_ours
+from ..client import NOT_OPEN, Client, Json, OcostError, is_ours
 from ..seal import seal, server_mark, unseal
 from .scope import OWN
 
@@ -25,6 +25,7 @@ NIGHT = (20, 6)  # From 8 in the evening to 6 in the morning, their time.
 READ = ("read", "searchable")
 PACE = timedelta(minutes=10)
 GONE = "urn:ocost:events:gone"
+DOCS_IN = ("de", "en", "es", "fr", "pl", "ro", "ru", "uk")
 
 
 def minutes_left(left: int, done: int, took: timedelta) -> int:
@@ -116,6 +117,7 @@ class OcostConnection(models.Model):
     retry_at = fields.Datetime(readonly=True, copy=False)
     fails = fields.Integer(readonly=True, copy=False)
     problem = fields.Char(readonly=True, copy=False)
+    opens_soon = fields.Boolean(readonly=True, copy=False)
 
     shared = fields.Boolean(compute="_compute_shared")
     files_total = fields.Integer(compute="_compute_files", string="Files in Odoo")
@@ -300,6 +302,9 @@ class OcostConnection(models.Model):
         try:
             asked = Client().device(module.installed_version or None, instance)
         except OcostError as e:
+            if e.error == NOT_OPEN:
+                sudo.write({"opens_soon": True, "problem": False})
+                return True
             raise UserError(self._words(e)) from None
         url = asked.get("verification_uri_complete") or asked["verification_uri"]
         if not is_ours(url):
@@ -318,9 +323,17 @@ class OcostConnection(models.Model):
                 "poll_next": now,
                 "instance": instance["id"],
                 "problem": False,
+                "opens_soon": False,
             }
         )
         return True
+
+    def action_docs(self):
+        """The documentation, in the person's language if it is there."""
+        lang = (self.env.lang or "")[:2]
+        lang = lang if lang in DOCS_IN else "en"
+        url = f"https://ocost.io/docs/{lang}/odoo"
+        return {"type": "ir.actions.act_url", "url": url, "target": "new"}
 
     def poll(self):
         """Asks whether the owner said yes in Ocost; the state after it."""
@@ -346,6 +359,9 @@ class OcostConnection(models.Model):
                     sudo._ask_ended(
                         self.env._("The code has run out. Press Connect again.")
                     )
+            elif e.error == NOT_OPEN:
+                sudo._ask_ended(False)
+                sudo.opens_soon = True
             elif e.error == "access_denied":
                 sudo._ask_ended(self.env._("Refused in Ocost."))
             else:
