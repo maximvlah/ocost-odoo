@@ -134,13 +134,19 @@ class Client:
             "POST",
             f"{API}/files",
             files={"file": (name, content, mimetype or "application/octet-stream")},
-            data={"name": name[:255], "records": json.dumps(records), "reading": reading},
+            data={
+                "name": name[:255],
+                "records": json.dumps(records),
+                "reading": reading,
+            },
             timeout=UPLOAD_TIMEOUT,
         )
 
     def set_records(self, file_id, records):
         """Those and no others: with none left, the file goes from there."""
-        return self.call("PUT", f"{API}/files/{file_id}/records", json={"records": records})
+        return self.call(
+            "PUT", f"{API}/files/{file_id}/records", json={"records": records}
+        )
 
     def file(self, file_id):
         return self.call("GET", f"{API}/files/{file_id}")
@@ -167,6 +173,4 @@ class Client:
         return self.call("GET", f"{API}/events", params=params)
 
     def search(self, params):
-        return self.call(
-            "GET", f"{API}/search", params=params, timeout=SEARCH_TIMEOUT
-        )
+        return self.call("GET", f"{API}/search", params=params, timeout=SEARCH_TIMEOUT)

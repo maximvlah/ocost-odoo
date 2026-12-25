@@ -33,17 +33,16 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
 
     @classmethod
     def start_ocost(cls):
-        super().start_ocost()
+        res = super().start_ocost()
         # The accounting tests' own company, connected alone.
         cls.company = cls.company_data["company"]
         cls.connection.company_id = cls.company
         cls.connection.instance = cls.connection._this_instance()
         cls.env.registry.clear_cache()
+        return res
 
     def arrive(self, name="R-20884.pdf", content=None, **document):
-        self.ocost.upload(
-            name, content or pdf(name), **{**INVOICE, **document}
-        )
+        self.ocost.upload(name, content or pdf(name), **{**INVOICE, **document})
         self.run_job("fetch")
         line = self.env["ocost.file"].search(
             [("direction", "=", "in"), ("name", "=", name)]
@@ -61,7 +60,9 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         self.assertEqual(str(move.invoice_date_due), "2026-12-12")
         self.assertEqual(move.message_main_attachment_id.id, line.attachment)
         self.assertEqual(move.company_id, self.company)
-        self.assertIn("Baustoff Keller GmbH", move.message_ids[0].body + move.message_ids[-1].body)
+        self.assertIn(
+            "Baustoff Keller GmbH", move.message_ids[0].body + move.message_ids[-1].body
+        )
         [file] = self.ocost.files.values()
         record = file["records"][self.ocost.tokens[TOKEN]["id"]][0]
         self.assertEqual(record["kind"], "bill", "Ocost learns where it went")
@@ -87,9 +88,7 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         _line, move = self.arrive(seller={}, payment=payment, sources=sources)
         self.assertEqual(move.partner_id, self.keller)
         payment["assigned_to"] = {"name": "Factor AG"}
-        _line, move = self.arrive(
-            "F.pdf", seller={}, payment=payment, sources=sources
-        )
+        _line, move = self.arrive("F.pdf", seller={}, payment=payment, sources=sources)
         self.assertFalse(move.partner_id, "a factor's account isn't the seller's")
 
     def test_a_bill_somebody_made_gets_the_file(self):

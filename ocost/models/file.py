@@ -4,7 +4,7 @@ import logging
 import time
 from datetime import timedelta
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError
 from odoo.tools import SQL
 
@@ -221,10 +221,9 @@ class OcostFile(models.Model):
         query = self._search(
             domain or self._open_domain(), order="priority, id", limit=1
         )
-        found = self.env.execute_query(
-            SQL("%s FOR UPDATE SKIP LOCKED", query.select())
-        )
+        found = self.env.execute_query(SQL("%s FOR UPDATE SKIP LOCKED", query.select()))
         row = self.browse(found[0] if found else ())
+        row = row.with_env(row.connection_id._speaking().env)
         if row:
             row.next_try = fields.Datetime.now() + LEASE
             self.env["ir.cron"]._commit_progress()
@@ -250,7 +249,7 @@ class OcostFile(models.Model):
         except Exception:
             _logger.exception("Ocost: file %s couldn't be synced", self.id)
             self._later(True)
-            self.reason = _("Something went wrong in Odoo. It is tried again.")
+            self.reason = self.env._("Something went wrong in Odoo. It is tried again.")
 
     def _later(self, its_fault):
         """Tried again: at once when only the network was away, else longer
@@ -315,7 +314,7 @@ class OcostFile(models.Model):
             }
         )
         if self.forgotten:
-            self._set("done", _("Not in Ocost any more, kept in Odoo."))
+            self._set("done", self.env._("Not in Ocost any more, kept in Odoo."))
             return
         self._tell(attachment)
 
@@ -406,7 +405,7 @@ class OcostFile(models.Model):
             if status in READ:
                 state = "filed" if row.aside else "done"
             elif status in ("not_read", "failed", "needs_company"):
-                state, reason = "unread", _("Ocost couldn't read it.")
+                state, reason = "unread", self.env._("Ocost couldn't read it.")
             if (row.state, row.kind or False) != (state, kind or row.kind or False):
                 row._set(state, reason, kind=kind or row.kind)
 
@@ -416,7 +415,11 @@ class OcostFile(models.Model):
             if not row.attachment:
                 row.unlink()  # Never arrived here: nothing to keep.
             elif not row.withdrawn:
-                row._set("done", _("Not in Ocost any more, kept in Odoo."), forgotten=True)
+                row._set(
+                    "done",
+                    self.env._("Not in Ocost any more, kept in Odoo."),
+                    forgotten=True,
+                )
 
     # One file from Ocost
 
@@ -515,10 +518,12 @@ class OcostFile(models.Model):
 
     def _here(self, content):
         Attachment = self.env["ir.attachment"]
+        # Odoo's own checksum of a file, no secret.
+        sha1 = hashlib.sha1(content, usedforsecurity=False).hexdigest()
         found = Attachment.search(
             [
                 *Attachment._ocost_domain(),
-                ("checksum", "=", hashlib.sha1(content).hexdigest()),
+                ("checksum", "=", sha1),
                 ("file_size", "=", len(content)),
             ]
         )
@@ -531,7 +536,7 @@ class OcostFile(models.Model):
         """The file on a record, as any upload would be."""
         return self.env["ir.attachment"].create(
             {
-                "name": self.name or _("Document"),
+                "name": self.name or self.env._("Document"),
                 "raw": content,
                 "res_model": record._name,
                 "res_id": record.id,
@@ -579,9 +584,7 @@ class OcostFile(models.Model):
     def _scope_changed(self, names):
         """Models switched on or off: their files go over, or leave."""
         self = self.sudo()  # an administrator's switch, the job's lines
-        rows = self.search(
-            [("res_model", "in", names), ("attachment", "!=", False)]
-        )
+        rows = self.search([("res_model", "in", names), ("attachment", "!=", False)])
         rows.write(
             {"state": "todo", "next_try": fields.Datetime.now(), "priority": URGENT}
         )
@@ -596,10 +599,10 @@ class OcostFile(models.Model):
         comparison; whether there was one."""
         ready, old = self._ready()
         for connection in ready.filtered(lambda c: not c.compared_at):
-            self._attempt_on(connection, self._compare)
+            self._attempt_on(connection._speaking(), self._compare)
             return True
         for connection in old.filtered(lambda c: not c.import_done):
-            self._attempt_on(connection, self._import)
+            self._attempt_on(connection._speaking(), self._import)
             return True
         return False
 
@@ -685,7 +688,7 @@ class OcostFile(models.Model):
         """Sends a file again that Ocost deleted or didn't take: only ever by
         a person's press."""
         if not self.env.user.has_group("base.group_system"):
-            raise AccessError(_("Only an administrator sends files again."))
+            raise AccessError(self.env._("Only an administrator sends files again."))
         self.check_access("read")
         # sudo: the job's own lines, written by nobody else.
         self.sudo().write(

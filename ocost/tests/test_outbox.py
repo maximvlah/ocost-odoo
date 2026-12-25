@@ -54,7 +54,9 @@ class TestOutbox(OcostCase):
         self.assertFalse(self.noted())
 
     def test_whoever_uploads(self):
-        user = new_test_user(self.env, "clerk", groups="base.group_user,base.group_partner_manager")
+        user = new_test_user(
+            self.env, "clerk", groups="base.group_user,base.group_partner_manager"
+        )
         attachment = self.attach(self.partner.with_user(user)).with_user(user)
         attachment.unlink()
         self.assertTrue(self.noted())
@@ -134,7 +136,9 @@ class TestOutbox(OcostCase):
             self.run_job()
         self.assertEqual(self.line(bad).state, "todo")
         self.assertEqual(self.line(bad).tries, 1)
-        self.assertGreater(self.line(bad).next_try, self.env.cr.now().replace(tzinfo=None))
+        self.assertGreater(
+            self.line(bad).next_try, self.env.cr.now().replace(tzinfo=None)
+        )
         self.assertTrue(self.line(good).ocost_id)
 
     def test_a_claimed_file_is_left_alone_until_its_worker_is_gone(self):
@@ -151,4 +155,6 @@ class TestOutbox(OcostCase):
         self.assertEqual(File._claim(), first)
 
     def test_the_job_locks_past_what_another_holds(self):
-        self.assertIn("SKIP LOCKED", inspect.getsource(type(self.env["ocost.file"])._claim))
+        self.assertIn(
+            "SKIP LOCKED", inspect.getsource(type(self.env["ocost.file"])._claim)
+        )

@@ -6,7 +6,7 @@ import pytz
 from dateutil.relativedelta import relativedelta
 from psycopg2.extensions import TransactionRollbackError
 
-from odoo import _, api, fields, models, release, tools
+from odoo import api, fields, models, release, tools
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import NO_ACCESS
 
@@ -135,6 +135,11 @@ class OcostConnection(models.Model):
         self.env.registry.clear_cache()
         return res
 
+    def _speaking(self):
+        """In the company's language: what a job writes is read by people."""
+        lang = self.company_id.partner_id.lang
+        return self.with_context(lang=lang) if lang else self
+
     # Which Odoo this is
 
     def _this_instance(self):
@@ -190,22 +195,28 @@ class OcostConnection(models.Model):
     @api.model
     def _words(self, error):
         if error.kind == "offline":
-            return _("Ocost can't be reached. Everything waits and goes over later.")
+            return self.env._(
+                "Ocost can't be reached. Everything waits and goes over later."
+            )
         if error.kind == "busy":
-            return _("Ocost asked to go slower. It goes on by itself.")
+            return self.env._("Ocost asked to go slower. It goes on by itself.")
         if error.kind == "revoked":
-            return _("The connection was ended in Ocost. Connect again to go on.")
+            return self.env._(
+                "The connection was ended in Ocost. Connect again to go on."
+            )
         if error.kind == "copy":
-            return _("This database is a copy, so it doesn't sync.")
+            return self.env._("This database is a copy, so it doesn't sync.")
         if error.kind == "server":
-            return _("Ocost had a problem. It is tried again by itself.")
+            return self.env._("Ocost had a problem. It is tried again by itself.")
         return {
-            403: _("This connection may not do that in Ocost."),
-            404: _("Ocost doesn't have this file any more."),
-            409: _("Ocost has this file where this connection may not see it."),
-            413: _("Larger than 25 MB."),
-            415: _("A kind of file Ocost doesn't read."),
-        }.get(error.status, _("Ocost didn't take it."))
+            403: self.env._("This connection may not do that in Ocost."),
+            404: self.env._("Ocost doesn't have this file any more."),
+            409: self.env._(
+                "Ocost has this file where this connection may not see it."
+            ),
+            413: self.env._("Larger than 25 MB."),
+            415: self.env._("A kind of file Ocost doesn't read."),
+        }.get(error.status, self.env._("Ocost didn't take it."))
 
     # Connecting: a code to compare, no key to copy
 
@@ -213,13 +224,13 @@ class OcostConnection(models.Model):
     def action_settings(self):
         """The current company's connection, made on first use."""
         if not self.env.user.has_group("base.group_system"):
-            raise AccessError(_("Only an administrator sets up Ocost."))
+            raise AccessError(self.env._("Only an administrator sets up Ocost."))
         connection = self.search([("company_id", "=", self.env.company.id)])
         if not connection:
             connection = self.create({"company_id": self.env.company.id})
         return {
             "type": "ir.actions.act_window",
-            "name": _("Settings"),
+            "name": self.env._("Settings"),
             "res_model": self._name,
             "res_id": connection.id,
             "views": [(False, "form")],
@@ -236,23 +247,25 @@ class OcostConnection(models.Model):
             "id": self._this_instance(),
             "url": sudo.get_base_url(),
             "version": release.series,
-            "edition": "enterprise"
-            if enterprise.state == "installed"
-            else "community",
+            "edition": "enterprise" if enterprise.state == "installed" else "community",
             "company": self.company_id.name,
             "company_id": str(self.company_id.id),
         }
         if self.company_id.vat:
             instance["vat_id"] = self.company_id.vat
         if sudo.env["ir.config_parameter"].get_param("database.is_neutralized"):
-            raise UserError(_("This is a test copy of a database. It stays apart."))
+            raise UserError(
+                self.env._("This is a test copy of a database. It stays apart.")
+            )
         try:
             asked = Client().device(module.installed_version or "", instance)
         except OcostError as e:
             raise UserError(self._words(e)) from None
         url = asked.get("verification_uri_complete") or asked["verification_uri"]
         if not is_ours(url):
-            raise UserError(_("Ocost answered with an address that isn't its own."))
+            raise UserError(
+                self.env._("Ocost answered with an address that isn't its own.")
+            )
         now = fields.Datetime.now()
         sudo.write(
             {
@@ -289,11 +302,15 @@ class OcostConnection(models.Model):
                 "server",
             ):
                 if sudo.code_until < now:
-                    sudo._ask_ended(_("The code has run out. Press Connect again."))
+                    sudo._ask_ended(
+                        self.env._("The code has run out. Press Connect again.")
+                    )
             elif e.error == "access_denied":
-                sudo._ask_ended(_("Refused in Ocost."))
+                sudo._ask_ended(self.env._("Refused in Ocost."))
             else:
-                sudo._ask_ended(_("The code has run out. Press Connect again."))
+                sudo._ask_ended(
+                    self.env._("The code has run out. Press Connect again.")
+                )
             return sudo.state
         business = answer.get("business") or {}
         if sudo.ocost_id != answer.get("connection_id"):
@@ -365,7 +382,9 @@ class OcostConnection(models.Model):
                 "business_name": False,
                 "ocost_id": False,
                 "cursor": False,
-                "problem": _("Disconnected here. End it in Ocost under Settings too."),
+                "problem": self.env._(
+                    "Disconnected here. End it in Ocost under Settings too."
+                ),
             }
         )
 
@@ -414,9 +433,12 @@ class OcostConnection(models.Model):
     @api.model
     def _cron_fetch(self):
         for connection in self.search([("state", "in", ("on", "asking"))]):
+            connection = connection._speaking()
             if connection.state == "asking":
                 connection.poll()
-            elif not connection.retry_at or connection.retry_at <= fields.Datetime.now():
+            elif (
+                not connection.retry_at or connection.retry_at <= fields.Datetime.now()
+            ):
                 try:
                     connection._fetch()
                 except TransactionRollbackError:
@@ -480,6 +502,7 @@ class OcostConnection(models.Model):
         """Every night: new models listed, both sides compared again."""
         self.env["ocost.scope"]._refresh()
         for connection in self.search([("state", "=", "on")]):
+            connection = connection._speaking()
             if connection._fetch():
                 connection._bring_missed()
             connection.write(

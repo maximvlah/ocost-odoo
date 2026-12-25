@@ -15,7 +15,9 @@ class TestSearch(OcostCase):
     def setUp(self):
         super().setUp()
         self.contract = self.attach(
-            self.partner, "The yearly lift maintenance covers both lifts", "Contract.pdf"
+            self.partner,
+            "The yearly lift maintenance covers both lifts",
+            "Contract.pdf",
         )
         self.scan = self.attach(self.partner, "a photo", "Scan.pdf")
         sha = self.env["ocost.file"]
@@ -40,7 +42,9 @@ class TestSearch(OcostCase):
         self.assertEqual(scan["passages"][0]["page"], 2)
         self.assertIn(["lift", True], contract["passages"][0]["parts"])
         [record] = contract["records"]
-        self.assertEqual((record["model"], record["id"]), ("res.partner", self.partner.id))
+        self.assertEqual(
+            (record["model"], record["id"]), ("res.partner", self.partner.id)
+        )
 
     def test_marks_are_cut_as_python_counts(self):
         parts = self.env["ocost.connection"]._parts(

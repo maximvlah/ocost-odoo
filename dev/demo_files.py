@@ -78,7 +78,9 @@ FILES = [
             "2025-10-30",
             1284,
         ),
-        ["Aufzug West KG\nRechnung 2025-0113\nWartung Personenaufzug, III. Quartal\n1.284,00 EUR"],
+        [
+            "Aufzug West KG\nRechnung 2025-0113\nWartung Personenaufzug, III. Quartal\n1.284,00 EUR"
+        ],
     ),
     (
         "Mietvertrag_Lager_Nord.pdf",
@@ -103,14 +105,18 @@ FILES = [
             "seller": {"name": "Nordlager GmbH"},
             "issue_date": "2026-10-28",
         },
-        ["Nordlager GmbH\nOffer: 400 pallet places, heated warehouse\nNotice period three months"],
+        [
+            "Nordlager GmbH\nOffer: 400 pallet places, heated warehouse\nNotice period three months"
+        ],
     ),
     (
         "Datenblatt_Zement.pdf",
         False,
         "product:Cement, 25 kg bag",
         {"kind": "other", "issue_date": "2025-01-15"},
-        ["Baustoff Keller GmbH\nTechnical data sheet\nCement CEM II, 25 kg bag, store dry, use within 6 months"],
+        [
+            "Baustoff Keller GmbH\nTechnical data sheet\nCement CEM II, 25 kg bag, store dry, use within 6 months"
+        ],
     ),
     (
         "Personalausweis_Kopie.pdf",
@@ -134,7 +140,9 @@ ARRIVES = [
             "2026-12-12",
             1515,
         ),
-        ["Baustoff Keller GmbH\nRechnung R-20884\n100 Sack Zement 25 kg, Baustahlmatte Q188\n1.515,00 EUR"],
+        [
+            "Baustoff Keller GmbH\nRechnung R-20884\n100 Sack Zement 25 kg, Baustahlmatte Q188\n1.515,00 EUR"
+        ],
     ),
     (
         "Lieferschein_L-5520.jpg",
@@ -147,7 +155,9 @@ ARRIVES = [
             "issue_date": "2026-11-10",
             "order_references": ["@keller"],
         },
-        ["Baustoff Keller GmbH\nLieferschein L-5520\nZement 25 kg: 96 Sack, 4 torn, taken back"],
+        [
+            "Baustoff Keller GmbH\nLieferschein L-5520\nZement 25 kg: 96 Sack, 4 torn, taken back"
+        ],
     ),
     (
         "Letter of 9 November.pdf",

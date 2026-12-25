@@ -1,7 +1,7 @@
 import logging
 from datetime import date
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
 from odoo.tools import format_amount, format_date
@@ -53,26 +53,26 @@ class OcostConnection(models.Model):
     @api.model
     def _kinds(self):
         return {
-            "invoice": _("Invoice"),
-            "credit_note": _("Credit note"),
-            "invoice_correction": _("Corrected invoice"),
-            "receipt": _("Receipt"),
-            "pro_forma": _("Pro forma"),
-            "delivery_note": _("Delivery note"),
-            "order": _("Order"),
-            "order_confirmation": _("Order confirmation"),
-            "quote": _("Quote"),
-            "contract": _("Contract"),
-            "statement": _("Statement"),
-            "payment_reminder": _("Reminder"),
-            "tax_invoice": _("Tax invoice"),
-            "other": _("Document"),
+            "invoice": self.env._("Invoice"),
+            "credit_note": self.env._("Credit note"),
+            "invoice_correction": self.env._("Corrected invoice"),
+            "receipt": self.env._("Receipt"),
+            "pro_forma": self.env._("Pro forma"),
+            "delivery_note": self.env._("Delivery note"),
+            "order": self.env._("Order"),
+            "order_confirmation": self.env._("Order confirmation"),
+            "quote": self.env._("Quote"),
+            "contract": self.env._("Contract"),
+            "statement": self.env._("Statement"),
+            "payment_reminder": self.env._("Reminder"),
+            "tax_invoice": self.env._("Tax invoice"),
+            "other": self.env._("Document"),
         }
 
     @api.model
     def _only_employees(self):
         if not self.env.user._is_internal():
-            raise AccessError(_("Only employees search here."))
+            raise AccessError(self.env._("Only employees search here."))
 
     @api.model
     @api.readonly
@@ -180,15 +180,19 @@ class OcostConnection(models.Model):
         hashes = [h["content_hash"] for h in hits if h.get("content_hash")]
         # sudo: which file is which attachment. Nothing of it is shown before
         # the person's own rights are checked below.
-        rows = self.env["ocost.file"].sudo().search(
-            [
-                ("connection_id", "=", connection.id),
-                ("withdrawn", "=", False),
-                ("attachment", "!=", False),
-                "|",
-                ("ocost_id", "in", ids),
-                ("sha256", "in", hashes),
-            ]
+        rows = (
+            self.env["ocost.file"]
+            .sudo()
+            .search(
+                [
+                    ("connection_id", "=", connection.id),
+                    ("withdrawn", "=", False),
+                    ("attachment", "!=", False),
+                    "|",
+                    ("ocost_id", "in", ids),
+                    ("sha256", "in", hashes),
+                ]
+            )
         )
         readable = self._readable(rows.mapped("attachment"))
         allowed = {}

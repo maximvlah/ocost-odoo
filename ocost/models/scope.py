@@ -1,6 +1,6 @@
 import re
 
-from odoo import _, api, fields, models, tools
+from odoo import api, fields, models, tools
 from odoo.exceptions import ValidationError
 
 # What each record is to Ocost. The business apps Odoo ships: on from the
@@ -74,7 +74,9 @@ class OcostScope(models.Model):
     def _check_never(self):
         for scope in self:
             if scope.enabled and self._never(scope.model):
-                raise ValidationError(_("Files of %s never go to Ocost.", scope.name))
+                raise ValidationError(
+                    self.env._("Files of %s never go to Ocost.", scope.name)
+                )
 
     @api.model_create_multi
     def create(self, vals_list):

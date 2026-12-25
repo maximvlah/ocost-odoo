@@ -11,7 +11,9 @@ class OcostFile(models.Model):
         if kind == "delivery_note":
             record = self._receipt(document)
         elif kind == "order_confirmation":
-            record = self._named(document, ("purchase.order",)) or self._order_named(document)
+            record = self._named(document, ("purchase.order",)) or self._order_named(
+                document
+            )
         if record:
             return self._attach(record, content)
         return super()._place(document, content)

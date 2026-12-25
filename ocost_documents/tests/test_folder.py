@@ -49,7 +49,9 @@ class TestFolder(OcostCase):
     def test_no_hr_folder(self):
         document = self.document()
         folders = type(document)._ocost_people_folders
-        self.patch(type(document), "_ocost_people_folders", lambda s: document.folder_id)
+        self.patch(
+            type(document), "_ocost_people_folders", lambda s: document.folder_id
+        )
         self.run_job()
         self.assertFalse(self.ocost.files)
         self.patch(type(document), "_ocost_people_folders", folders)
@@ -67,7 +69,9 @@ class TestFolder(OcostCase):
 
     def test_the_search_follows_the_documents_own_rights(self):
         document = self.document(access_internal="none")
-        user = new_test_user(self.env, "reader", groups="documents.group_documents_user")
+        user = new_test_user(
+            self.env, "reader", groups="documents.group_documents_user"
+        )
         self.run_job()
         search = self.env["ocost.connection"].with_user(user).search_documents
         self.assertFalse(search("lift")["results"])

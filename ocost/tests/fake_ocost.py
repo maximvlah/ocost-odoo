@@ -8,7 +8,7 @@ import json
 import re
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.parser import BytesParser
 from email.policy import HTTP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -25,12 +25,25 @@ READS = (b"%PDF", b"\xff\xd8\xff", b"\x89PNG", b"II*\0", b"MM\0*", b"PK\x03\x04"
 READS += (b"\xd0\xcf\x11\xe0", b"<?xml", b"RIFF")
 
 
-KINDS = ("bill refund customer_invoice purchase_order sales_order receipt delivery "
-         "partner product project task document other").split()
+KINDS = [
+    "bill",
+    "refund",
+    "customer_invoice",
+    "purchase_order",
+    "sales_order",
+    "receipt",
+    "delivery",
+    "partner",
+    "product",
+    "project",
+    "task",
+    "document",
+    "other",
+]
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 class Refusal(Exception):
@@ -407,7 +420,9 @@ class Ocost:
                 case ("GET", "files", file_id, "document"):
                     return self.document(connection, file_id)
                 case ("PUT", "files", file_id, "records"):
-                    return self.set_records(connection, file_id, json.loads(body)["records"])
+                    return self.set_records(
+                        connection, file_id, json.loads(body)["records"]
+                    )
                 case ("GET", "events"):
                     after = query.get("after", [""])[0]
                     return self.feed(connection, after, int(query["limit"][0]))

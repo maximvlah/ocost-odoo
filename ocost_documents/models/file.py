@@ -1,4 +1,4 @@
-from odoo import _, models
+from odoo import models
 
 
 class OcostFile(models.Model):
@@ -10,7 +10,7 @@ class OcostFile(models.Model):
             self.env["documents.document"]
             .create(
                 {
-                    "name": self.name or _("Document"),
+                    "name": self.name or self.env._("Document"),
                     "raw": content,
                     "folder_id": self.company_id._ocost_folder().id,
                     "company_id": self.company_id.id,

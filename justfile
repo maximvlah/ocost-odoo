@@ -12,12 +12,17 @@ test version="19.0" edition="community":
 demo version="19.0" edition="community":
     dev/demo.sh {{version}} {{edition}}
 
-# OCA's rules
+# OCA's rules, but its own name as the author, a README in each module (the
+# store's page comes later) and `search([])` on a handful of rows
 lint:
     uvx --from ruff==0.14.8 ruff check .
     uvx --from ruff==0.14.8 ruff format --check .
-    uvx --with setuptools --from pylint-odoo==9.3.20 pylint --rcfile .pylintrc ocost ocost_account ocost_purchase ocost_documents
+    uvx --with setuptools --from pylint-odoo==9.3.20 pylint --rcfile .pylintrc --disable=C8101,C8112,W8163 ocost ocost_account ocost_purchase ocost_documents
 
 # Stops every container of this repository
 down:
     dev/odoo.sh 19.0 community down
+
+# The words to translate, from a running `just up` of Enterprise
+words version="19.0":
+    dev/words.sh {{version}}

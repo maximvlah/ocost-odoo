@@ -33,12 +33,17 @@ class Base(models.AbstractModel):
         files say so in Ocost. Here because a computed name (a bill's number)
         never passes `write`."""
         res = super()._write_multi(vals_list)
-        if self and self.pool.ready and self.env["ocost.connection"]._running():
-            if self._name in self.env["ocost.scope"]._enabled():
-                named = NAMED_BY | {self._rec_name}
-                ids = [i for i, v in zip(self._ids, vals_list) if named & v.keys()]
-                if ids:
-                    self.env["ocost.outbox"]._note_records(self._name, ids)
+        if (
+            self
+            and self.pool.ready
+            and self.env["ocost.connection"]._running()
+            and self._name in self.env["ocost.scope"]._enabled()
+        ):
+            named = NAMED_BY | {self._rec_name}
+            changed = zip(self._ids, vals_list, strict=True)
+            ids = [i for i, vals in changed if named & vals.keys()]
+            if ids:
+                self.env["ocost.outbox"]._note_records(self._name, ids)
         return res
 
     def _ocost_shared(self):
@@ -162,5 +167,3 @@ class IrAttachment(models.Model):
 
     def _ocost_sha256(self):
         return hashlib.sha256(self._ocost_bytes()).hexdigest()
-
-

@@ -1,7 +1,6 @@
 # Run in `odoo shell` (dev/demo.sh): the made-up company the files belong to.
 # ruff: noqa: F821
 import json
-import os
 import pathlib
 
 folder = pathlib.Path("/addons/out/demo")
@@ -10,12 +9,15 @@ env = env(context={**env.context, "lang": "en_US"})
 env["res.lang"]._activate_lang("de_DE")
 company = env.ref("base.main_company")
 company.write({"name": "Muster Handel GmbH", "vat": "DE222222220"})
-Partner, vats = env["res.partner"], {
-    "Baustoff Keller GmbH": "DE222222220",
-    "Aufzug West KG": "DE333333339",
-    "Nordlager GmbH": "DE111111117",
-    "Seiltechnik West": False,
-}
+Partner, vats = (
+    env["res.partner"],
+    {
+        "Baustoff Keller GmbH": "DE222222220",
+        "Aufzug West KG": "DE333333339",
+        "Nordlager GmbH": "DE111111117",
+        "Seiltechnik West": False,
+    },
+)
 partners = {
     name: Partner.search([("name", "=", name)], limit=1)
     or Partner.create({"name": name, "vat": vat, "is_company": True})

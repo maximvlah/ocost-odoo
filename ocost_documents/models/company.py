@@ -1,4 +1,4 @@
-from odoo import _, fields, models
+from odoo import fields, models
 
 
 class ResCompany(models.Model):
@@ -13,7 +13,7 @@ class ResCompany(models.Model):
         if not self.ocost_folder_id.active:
             self.ocost_folder_id = self.env["documents.document"].create(
                 {
-                    "name": _("From Ocost"),
+                    "name": self.env._("From Ocost"),
                     "type": "folder",
                     "company_id": self.id,
                     "access_internal": "none",

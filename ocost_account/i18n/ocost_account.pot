@@ -1,0 +1,35 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* ocost_account
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0+e-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_file__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model,name:ocost_account.model_ocost_file
+msgid "File in Ocost"
+msgstr ""
+
+#. module: ocost_account
+#. odoo-python
+#: code:addons/ocost_account/models/file.py:0
+msgid "From Ocost: %s"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_file__id
+msgid "ID"
+msgstr ""

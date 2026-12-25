@@ -1,4 +1,4 @@
-from odoo import _, fields, models
+from odoo import fields, models
 
 BILLS = {
     "invoice": "in_invoice",
@@ -66,7 +66,7 @@ class OcostFile(models.Model):
         if gross is not None:
             said.append(f"{gross} {document.get('currency') or ''}".strip())
         move.message_post(
-            body=_("From Ocost: %s", ", ".join(str(x) for x in said if x))
+            body=self.env._("From Ocost: %s", ", ".join(str(x) for x in said if x))
         )
         return move
 
