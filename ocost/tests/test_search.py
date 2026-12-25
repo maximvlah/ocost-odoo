@@ -32,17 +32,6 @@ class TestSearch(OcostCase):
         search = self.env["ocost.connection"].with_user(user or self.clerk)
         return search.search_documents(query, **filters)["results"]
 
-    def hide(self, record):
-        """A record rule that hides this one record."""
-        self.env["ir.access"].create(
-            {
-                "name": "Hidden",
-                "model_id": self.env["ir.model"]._get_id(record._name),
-                "operation": "crud",
-                "domain": f"[('id', '!=', {record.id})]",
-            }
-        )
-
     def names(self, *args, **kw):
         return [r["name"] for r in self.found(*args, **kw)]
 
