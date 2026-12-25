@@ -1,5 +1,7 @@
+from datetime import timedelta
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
 from odoo.tools import mute_logger
@@ -285,6 +287,54 @@ class TestFolders(WithOcost, HttpCase):
         self.sync()
         self.assertEqual(self.file(row).name, "Plan 3.pdf", "both at once: Odoo's")
         self.assertEqual(self.ocost.files[row.ocost_id]["name"], "Plan 3.pdf")
+
+    def test_a_change_waits_through_ocosts_news(self):
+        """A file renamed in Odoo while Ocost says it was read: still told."""
+        attachment = self.attach(self.partner, "lift offer", "Before.pdf")
+        self.run_job()
+        row = self.line(attachment)
+        attachment.name = "After.pdf"
+        self.env.flush_all()
+        self.env.cr.precommit.run()
+        self.env["ocost.file"]._empty_outbox()
+        self.ocost.change(row.ocost_id, "file.not_read", status="not_read")
+        self.sync()
+        self.assertEqual(self.ocost.files[row.ocost_id]["name"], "After.pdf")
+
+    def test_what_ocost_could_not_read_comes_closed(self):
+        """And goes where it belongs once it was read."""
+        unread = {"id": "f-6", "name": "Not read", "kind": "unread"}
+        self.arrive("First.pdf", "first", [])
+        self.share(self.folder(), self.member)
+        file_id = self.ocost.upload("Scan.pdf", pdf("lift scan"), folders=[unread])
+        self.ocost.files[file_id]["status"] = "not_read"
+        self.ocost.events.pop()
+        self.connection.list_until = False
+        self.sync()
+        row = self.env["ocost.file"].search([("ocost_id", "=", file_id)])
+        self.assertClosed(self.member, row)
+        self.ocost.change(file_id, status="read", folders=[])
+        self.sync()
+        self.assertOpen(self.member, row)
+
+    def test_how_long_it_takes(self):
+        """From the pace of the last minutes, never from a number we know."""
+        for i in range(4):
+            self.attach(self.partner, f"done {i}")
+        self.run_job()
+        rows = self.env["ocost.file"].search([])
+        now = fields.Datetime.now()
+        for i, row in enumerate(rows):
+            row.changed_at = now - timedelta(minutes=2 * i)  # 4 in 6 minutes
+        self.env["ocost.file"].create(
+            [
+                {"connection_id": self.connection.id, "attachment": -i, "state": "todo"}
+                for i in range(1, 21)
+            ]
+        )
+        self.assertEqual(self.connection._pace(), (20, 30))
+        rows.changed_at = now - timedelta(hours=1)
+        self.assertEqual(self.connection._pace(), (20, None))
 
     def test_a_name_ocost_writes_otherwise_is_no_new_name(self):
         row = self.arrive()

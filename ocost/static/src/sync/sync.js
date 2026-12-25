@@ -59,6 +59,24 @@ export class OcostSync extends Component {
             : _t("last looked %s minutes ago", Math.round(seconds / 60).toLocaleString());
     }
 
+    get left() {
+        const { left, minutes } = this.state.status;
+        if (!left) {
+            return "";
+        }
+        const files = left.toLocaleString();
+        if (minutes === null || minutes === false) {
+            return _t("%s files left", files);
+        }
+        return minutes < 90
+            ? _t("%s files left, about %s minutes at this pace", files, Math.max(minutes, 1))
+            : _t(
+                  "%s files left, about %s hours at this pace",
+                  files,
+                  Math.round(minutes / 60).toLocaleString()
+              );
+    }
+
     get percent() {
         const { there, total } = this.state.status;
         return total ? Math.round((there / total) * 100) : 0;

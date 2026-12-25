@@ -33,3 +33,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:ocost_account.field_ocost_file__id
 msgid "ID"
 msgstr ""
+
+#. module: ocost_account
+#. odoo-python
+#: code:addons/ocost_account/models/file.py:0
+msgid ""
+"This document is in %s, which isn't switched on in Odoo. The draft has your "
+"company's currency."
+msgstr ""

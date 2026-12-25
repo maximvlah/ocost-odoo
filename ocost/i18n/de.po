@@ -8,6 +8,24 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left"
+msgstr "Noch %s Dateien"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left, about %s hours at this pace"
+msgstr "Noch %s Dateien, bei diesem Tempo etwa %s Stunden"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left, about %s minutes at this pace"
+msgstr "Noch %s Dateien, bei diesem Tempo etwa %s Minuten"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
 msgid "%s on the way"
 msgstr "%s unterwegs"
 
@@ -65,8 +83,8 @@ msgstr "Administratoren sehen ihn immer. Er enthält vertrauliche Dateien: Teile
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
-msgid "Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts and bank statements stay closed: share each on its own."
-msgstr "Administratoren sehen ihn immer. Neue Ordner darunter beginnen mit denselben Personen. Ordner mit Lohnabrechnungen und Personalunterlagen, privaten Verträgen und Kontoauszügen bleiben geschlossen: Teilen Sie jeden einzeln."
+msgid "Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts, bank statements and files Ocost could not read stay closed: share each on its own."
+msgstr "Administratoren sehen ihn immer. Neue Ordner darunter beginnen mit denselben Personen. Ordner mit Lohnabrechnungen und Personalunterlagen, privaten Verträgen, Kontoauszügen und Dateien, die Ocost nicht lesen konnte, bleiben geschlossen: Teilen Sie jeden einzeln."
 
 #. module: ocost
 #. odoo-javascript
@@ -503,6 +521,7 @@ msgstr "Nicht mehr in Ocost, in Odoo behalten."
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__unread
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__unread
 msgid "Not read"
 msgstr "Nicht gelesen"
 
