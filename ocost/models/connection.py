@@ -537,13 +537,13 @@ class OcostConnection(models.Model):
             [("connection_id", "=", self.id), ("ocost_id", "=", file.get("id"))]
         )
         if kind == "folder.changed":
-            folder = event.get("folder") or {}
-            self.env["ocost.folder"].search(
-                [
-                    ("connection_id", "=", self.id),
-                    ("ocost_id", "=", folder.get("id")),
-                ]
-            )._given(folder.get("name"))
+            for folder in event.get("folders") or []:
+                self.env["ocost.folder"].search(
+                    [
+                        ("connection_id", "=", self.id),
+                        ("ocost_id", "=", folder["id"]),
+                    ]
+                )._given(folder["name"])
         elif kind == "file.created" and not rows:
             rows._announced(self, file)
         elif kind in ("file.created", "file.moved", "file.renamed", "file.changed"):
@@ -551,6 +551,7 @@ class OcostConnection(models.Model):
         elif kind in ("file.read", "file.not_read", "file.failed"):
             rows.filtered("forgotten")._back()
             rows._learn(file)
+            rows._closed_there(file)
         elif kind == "file.deleted":
             rows._forgotten()
 
@@ -604,6 +605,11 @@ class OcostConnection(models.Model):
                     )
                     old = self._was_before(file.get("created_at"))
                     rows._announced(self, file, old)
+                    # What moved while the feed was missed. One deleted here
+                    # may be listed still: the law keeps it there.
+                    rows.filtered(
+                        lambda r: not r.withdrawn and not r.forgotten
+                    )._changed_there(self, file)
                 self.list_cursor = page.get("next_cursor")
                 if not page.get("more") or not self.list_cursor:
                     self.write({"list_cursor": False, "list_until": started})

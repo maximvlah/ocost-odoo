@@ -66,6 +66,7 @@ class Ocost:
         self.tokens = {}  # token: connection
         self.files = {}  # id: file
         self.trash = {}
+        self.heard = {}  # connection: the event it has asked past
         self.events = []
         self.calls = []  # (method, path, authorization)
         self.pages = {}  # sha256: [text per page], as OCR would read a scan
@@ -105,11 +106,14 @@ class Ocost:
         with self.lock:
             self.trash[file_id] = self.files.pop(file_id)
             self._event("file.deleted", self.trash[file_id])
+            self.trash[file_id]["deleted_at"] = len(self.events)
 
     def restore(self, file_id):
         with self.lock:
             self.files[file_id] = self.trash.pop(file_id)
-            self._event("file.moved", self.files[file_id])
+            held = any(self.files[file_id]["records"].values())
+            kind = "file.read" if held else "file.created"
+            self._event(kind, self.files[file_id], again=True)
 
     def change(self, file_id, kind="file.moved", **what):
         """A person moves (folders, project) or renames (name) a file."""
@@ -117,9 +121,11 @@ class Ocost:
             self.files[file_id].update(what)
             self._event(kind, self.files[file_id])
 
-    def rename_folder(self, folder):
+    def rename_folder(self, *path):
+        """The last one of a path has a new name."""
         with self.lock:
-            self.events.append((len(self.events) + 1, "folder.changed", now(), folder))
+            number = len(self.events) + 1
+            self.events.append((number, "folder.changed", now(), list(path)))
 
     def _store(self, name, content, business, connection, reading):
         sha256 = hashlib.sha256(content).hexdigest()
@@ -140,8 +146,9 @@ class Ocost:
         self.files[file["id"]] = file
         return file
 
-    def _event(self, kind, file):
-        self.events.append((len(self.events) + 1, kind, now(), dict(file)))
+    def _event(self, kind, file, again=False):
+        told = {**file, "again": again}
+        self.events.append((len(self.events) + 1, kind, now(), told))
 
     def text(self, file):
         pages = self.pages.get(file["sha256"])
@@ -186,8 +193,13 @@ class Ocost:
         if not content.startswith(READS):
             raise Refusal(415, "urn:ocost:file:format")
         records = json.loads(form.get("records") or "[]")
-        self._check(records)
+        folders = json.loads(form.get("folders") or "[]")
+        self._check(records, folders)
         sha256 = hashlib.sha256(content).hexdigest()
+        for file_id, file in list(self.trash.items()):
+            same = file["business"] == connection["business"]["id"]
+            if same and file["sha256"] == sha256:
+                self.files[file_id] = self.trash.pop(file_id)
         for file in self.files.values():
             same = file["business"] == connection["business"]["id"]
             if same and file["sha256"] == sha256:
@@ -204,11 +216,14 @@ class Ocost:
             form.get("reading") or "full",
         )
         file["records"][connection["id"]] = records
+        file["said"] = {"records": records, "folders": folders}
         answer = self.shown(file, connection)
         self._event("file.read", file)
         return 202, {**answer, "status": "received", "documents": []}
 
-    def _check(self, records):
+    def _check(self, records, folders=None):
+        if folders and not all(f["ref"] and f["name"] for f in folders):
+            raise Refusal(422)
         if not isinstance(records, list) or len(records) > 20:
             raise Refusal(422)
         for record in records:
@@ -219,12 +234,15 @@ class Ocost:
                 raise Refusal(422)
 
     def set_records(self, connection, file_id, body):
-        file = self.of(connection, file_id)
         records = body["records"]
-        self._check(records)
-        for step in body.get("folders") or []:
-            if not step["ref"] or not step["name"]:
-                raise Refusal(422)
+        self._check(records, body.get("folders"))
+        thrown = self.trash.get(file_id)
+        if thrown and thrown["business"] == connection["business"]["id"]:
+            heard = self.heard.get(connection["id"], 0) >= thrown.get("deleted_at", 0)
+            if body.get("deleted") or not heard:
+                return 204, b""
+            self.files[file_id] = self.trash.pop(file_id)  # Odoo keeps it
+        file = self.of(connection, file_id)
         file["records"][connection["id"]] = records
         file["said"] = body  # all Odoo holds of it, as it said last
         file["name"] = body.get("name") or file["name"]
@@ -254,16 +272,27 @@ class Ocost:
         if after and after.startswith("old"):
             raise Refusal(410, "urn:ocost:events:gone")
         at, events = int(after or 0), []
+        self.heard[connection["id"]] = at
         for number, kind, when, file in self.events[at:]:
             at = number
             if kind == "folder.changed":
                 events.append(
-                    {"id": str(number), "type": kind, "at": when, "folder": file}
+                    {
+                        "id": str(number),
+                        "type": kind,
+                        "at": when,
+                        "file": None,
+                        "folders": file,
+                    }
                 )
                 continue
             mine = file["business"] == connection["business"]["id"]
             records = file["records"].get(connection["id"], [])
-            told = file["by"] != connection["id"] if kind == "file.created" else True
+            told = (
+                kind != "file.created"
+                or file["by"] != connection["id"]
+                or file["again"]
+            )
             if not mine or not told or (kind == "file.read" and not records):
                 continue
             shown = self.shown(file, connection)
@@ -280,6 +309,7 @@ class Ocost:
                         "kind": self.documents.get(file["sha256"], {}).get("kind"),
                         "records": records,
                         "folders": file["folders"],
+                        "made_in_ocost": file.get("made_in_ocost", False),
                     },
                 }
             )

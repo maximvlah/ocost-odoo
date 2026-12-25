@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
 
@@ -193,6 +195,65 @@ class TestFolders(WithOcost, HttpCase):
         self.sync()
         self.assertClosed(self.member, row)
 
+    def test_becomes_confidential_wherever_a_person_moved_it(self):
+        row = self.arrive()
+        self.arrive("Other.pdf", "other", [GARAGE])
+        self.share(self.folder(GARAGE), self.member)
+        self.move(row, self.folder(GARAGE))
+        if self.documents:
+            self.share_file(row)
+        self.sync()
+        self.assertOpen(self.member, row)
+        self.ocost.change(row.ocost_id, folders=[PAPERS])
+        self.sync()
+        self.assertClosed(self.member, row)
+        self.assertFalse(row.confidential, "nothing left to look at")
+
+    def share_file(self, row):
+        row._document().action_update_access_rights(
+            partners={self.member.partner_id.id: ("view", False)}
+        )
+
+    def test_confidential_on_a_record_is_said_once(self):
+        """There a person decides: Odoo's administrators see it "In sync"."""
+        attachment = self.attach(self.partner, "lift contract", "Private.pdf")
+        self.sync()
+        row = self.line(attachment)
+        connection = self.env["ocost.connection"]
+        status = connection.with_company(self.company).sync_status
+        self.assertFalse(status()["look"])
+        for _i in range(2):
+            self.ocost.change(row.ocost_id, folders=[PRIVATE])
+            self.sync()
+        self.assertEqual([x["id"] for x in status()["look"]], [row.id])
+        self.assertEqual(attachment.res_id, self.partner.id)
+        row.action_seen()
+        self.ocost.change(row.ocost_id, folders=[PRIVATE])
+        self.sync()
+        self.assertFalse(status()["look"], "said once")
+
+    def test_what_ocost_made_is_no_bill(self):
+        file_id = self.ocost.upload(
+            "Our invoice.pdf", pdf("ours"), kind="invoice", direction="incoming"
+        )
+        self.ocost.files[file_id]["made_in_ocost"] = True
+        self.ocost.events.clear()
+        self.ocost.change(file_id, "file.created")
+        self.sync()
+        row = self.env["ocost.file"].search([("ocost_id", "=", file_id)])
+        self.assertTrue(row.aside)
+
+    def test_moved_before_it_was_fetched(self):
+        """Nothing of Odoo's moves in its place."""
+        self.ocost.upload("Plan.pdf", pdf("plan"), folders=[TOWER])
+        with patch.object(type(self.env["ocost.file"]), "_bring_all"):
+            self.run_job("fetch")
+        row = self.env["ocost.file"].search([])
+        self.ocost.change(row.ocost_id, folders=[GARAGE])
+        self.sync()
+        self.assertEqual(row.folder_id, self.folder(GARAGE))
+        self.assertTrue(self.file(row).exists())
+
     def test_moved_in_odoo_first(self):
         row = self.arrive()
         self.arrive("Other.pdf", "other", [GARAGE])
@@ -254,13 +315,29 @@ class TestFolders(WithOcost, HttpCase):
         self.assertTrue(self.ocost.trash[row.ocost_id]["said"]["deleted"])
 
     def test_deleted_in_ocost_it_stays_on_its_record(self):
+        """Odoo says it keeps it, and Ocost takes its own back."""
         attachment = self.attach(self.partner, "lift offer", "Offer.pdf")
         self.sync()
         row = self.line(attachment)
         self.ocost.delete(row.ocost_id)
+        self.sync()  # not heard yet, as Ocost counts it: asked again
+        row.next_try = "2026-01-01 00:00:00"
         self.sync()
         self.assertTrue(attachment.exists())
-        self.assertTrue(row.forgotten)
+        self.assertFalse(row.forgotten)
+        self.assertIn(row.ocost_id, self.ocost.files)
+
+    def test_deleted_in_odoo_and_brought_back_in_ocost(self):
+        attachment = self.attach(self.partner, "lift offer", "Offer.pdf")
+        self.sync()
+        row = self.line(attachment)
+        attachment.unlink()
+        self.sync()
+        self.assertIn(row.ocost_id, self.ocost.trash)
+        self.ocost.restore(row.ocost_id)
+        self.sync()
+        self.assertTrue(self.file(row).exists(), "fetched again")
+        self.assertEqual(row.folder_id, self.folder())
 
     def test_the_same_change_twice(self):
         row = self.arrive()

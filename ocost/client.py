@@ -130,7 +130,7 @@ class Client:
 
     # Files
 
-    def send_file(self, name, content, mimetype, records, reading):
+    def send_file(self, name, content, mimetype, records, folders, reading):
         return self.call(
             "POST",
             f"{API}/files",
@@ -138,6 +138,7 @@ class Client:
             data={
                 "name": name[:255],
                 "records": json.dumps(records),
+                "folders": json.dumps(folders),
                 "reading": reading,
             },
             timeout=UPLOAD_TIMEOUT,

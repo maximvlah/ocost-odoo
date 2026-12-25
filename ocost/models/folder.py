@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 
-CLOSED = ("people", "private", "bank", "personal")
+CLOSED = ("people", "private", "bank")
 
 
 class OcostFolder(models.Model):
@@ -30,7 +30,6 @@ class OcostFolder(models.Model):
             ("people", "People's papers"),
             ("private", "Private contracts"),
             ("bank", "Bank statements"),
-            ("personal", "A person's own"),
         ],
         required=True,
         readonly=True,
@@ -121,6 +120,12 @@ class OcostFolder(models.Model):
             if self.name == self.given_name:
                 self.name = name
             self.given_name = name
+
+    @api.model
+    def _says_closed(self, file):
+        """Whether Ocost has this file among people's papers, private contracts
+        or bank statements."""
+        return any(step.get("kind") in CLOSED for step in file.get("folders") or [])
 
     def _is_closed(self):
         """Whether it, or one above it, holds papers no record may show."""

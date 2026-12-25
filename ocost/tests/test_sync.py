@@ -173,17 +173,9 @@ class TestSync(OcostCase):
         self.run_job("fetch")
         self.run_job()
         there = {f["content"] for f in self.ocost.files.values()}
-        self.assertEqual(
-            there,
-            {
-                lost._ocost_bytes(),
-                kept._ocost_bytes(),
-                unseen._ocost_bytes(),
-                pdf("missed"),
-            },
-        )
-        self.assertTrue(self.line(deleted).forgotten)
-        self.assertTrue(deleted.exists(), "deleted in Ocost, it stays in Odoo")
+        on_records = {a._ocost_bytes() for a in (lost, kept, deleted, unseen)}
+        self.assertEqual(there, on_records | {pdf("missed")}, "Odoo keeps its own")
+        self.assertTrue(deleted.exists())
         brought = self.env["ocost.file"].search([("ocost_id", "=", missed)])
         self.assertTrue(brought.attachment)
 
@@ -218,17 +210,19 @@ class TestSync(OcostCase):
         self.assertEqual((line.attachment, line.ocost_id), (attachment.id, file_id))
         self.assertFalse(self.sent())
 
-    def test_deleted_in_ocost_it_stays(self):
+    def test_gone_from_ocost_for_good_it_stays(self):
         attachment = self.attach(self.partner)
         self.run_job()
         [file_id] = self.ocost.files
         self.ocost.delete(file_id)
+        del self.ocost.trash[file_id]
         self.run_job("fetch")
         self.run_job()
         attachment.name = "Another name.pdf"
         self.run_job()
         self.assertTrue(attachment.exists())
-        self.assertFalse(self.ocost.files, "not sent again")
+        self.assertTrue(self.line(attachment).forgotten)
+        self.assertFalse(self.ocost.files, "not sent again by itself")
 
     def test_what_was_there_before_connecting_comes_too(self):
         """Once, by the list, and into its folder alone: never as a bill."""

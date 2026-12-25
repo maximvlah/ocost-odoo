@@ -82,6 +82,11 @@ export class OcostSync extends Component {
         await this.action.doAction(action);
     }
 
+    async seen(row) {
+        await this.orm.call("ocost.file", "action_seen", [[row.id]]);
+        await this.load();
+    }
+
     settings() {
         this.action.doAction("ocost.action_settings");
     }
