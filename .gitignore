@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+enterprise/
+node_modules/
+out/
