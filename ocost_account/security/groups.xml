@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="account.group_account_manager" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('ocost.group_from_ocost'))]"/>
+    </record>
+</odoo>

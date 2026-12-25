@@ -1,0 +1,73 @@
+.o_ocost_mark {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+}
+
+mark.o_ocost_hit {
+    padding: 0 1px;
+    border-radius: 3px;
+    color: inherit;
+    background: var(--ocost-hit, #e6f59c);
+}
+
+.o_ocost_search {
+    .o_ocost_field {
+        flex-basis: 260px;
+        width: auto;
+        min-width: 0;
+    }
+
+    .o_ocost_partner {
+        width: 180px;
+        align-self: center;
+    }
+
+    .o_ocost_two {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        min-height: 0;
+    }
+
+    .o_ocost_results,
+    .o_ocost_preview {
+        min-height: 0;
+        overflow: auto;
+    }
+
+    // The list stays as it is while the next one comes.
+    .o_ocost_loading {
+        opacity: 0.6;
+    }
+
+    .o_ocost_page {
+        min-height: 320px;
+    }
+}
+
+.o_ocost_rows > * + * {
+    border-top: 1px solid $border-color;
+}
+
+.o_ocost_code {
+    font-size: 2rem;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+}
+
+@include media-breakpoint-down(md) {
+    .o_ocost_search {
+        .o_ocost_two {
+            display: block;
+            overflow: auto;
+        }
+
+        .o_ocost_field {
+            flex-basis: 100%;
+        }
+
+        .o_ocost_preview {
+            min-height: 100%;
+        }
+    }
+}

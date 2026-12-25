@@ -1,0 +1,132 @@
+from odoo.tests import tagged
+
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.ocost.tests.common import TOKEN, OcostCase, pdf
+
+SURE = {"confidence": "checked"}
+INVOICE = {
+    "kind": "invoice",
+    "direction": "incoming",
+    "number": "R-20884",
+    "issue_date": "2026-11-12",
+    "due_date": "2026-12-12",
+    "currency": "EUR",
+    "seller": {"name": "Baustoff Keller GmbH", "vat_id": "DE 136695976"},
+    "totals": {"gross": 1515},
+    "sources": {
+        "number": SURE,
+        "issue_date": SURE,
+        "due_date": SURE,
+        "seller.vat_id": SURE,
+    },
+}
+
+
+@tagged("post_install", "-at_install")
+class TestBill(OcostCase, AccountTestInvoicingCommon):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.keller = cls.env["res.partner"].create(
+            {"name": "Baustoff Keller GmbH", "vat": "DE222222220", "is_company": True}
+        )
+
+    @classmethod
+    def start_ocost(cls):
+        super().start_ocost()
+        # The accounting tests' own company, connected alone.
+        cls.company = cls.company_data["company"]
+        cls.connection.company_id = cls.company
+        cls.connection.instance = cls.connection._this_instance()
+        cls.env.registry.clear_cache()
+
+    def arrive(self, name="R-20884.pdf", content=None, **document):
+        self.ocost.upload(
+            name, content or pdf(name), **{**INVOICE, **document}
+        )
+        self.run_job("fetch")
+        line = self.env["ocost.file"].search(
+            [("direction", "=", "in"), ("name", "=", name)]
+        )
+        self.run_job()
+        return line, self.env[line.res_model].browse(line.res_id)
+
+    def test_an_invoice_is_a_draft_bill_with_its_file(self):
+        line, move = self.arrive()
+        self.assertEqual(move._name, "account.move")
+        self.assertEqual((move.move_type, move.state), ("in_invoice", "draft"))
+        self.assertEqual(move.partner_id, self.keller)
+        self.assertEqual(move.ref, "R-20884")
+        self.assertEqual(str(move.invoice_date), "2026-11-12")
+        self.assertEqual(str(move.invoice_date_due), "2026-12-12")
+        self.assertEqual(move.message_main_attachment_id.id, line.attachment)
+        self.assertEqual(move.company_id, self.company)
+        self.assertIn("Baustoff Keller GmbH", move.message_ids[0].body + move.message_ids[-1].body)
+        [file] = self.ocost.files.values()
+        record = file["records"][self.ocost.tokens[TOKEN]["id"]][0]
+        self.assertEqual(record["kind"], "bill", "Ocost learns where it went")
+        self.assertFalse(self.sent(), "and never gets it back")
+
+    def test_what_is_in_doubt_stays_empty(self):
+        doubt = {"confidence": "doubt"}
+        _line, move = self.arrive(
+            sources={"number": doubt, "issue_date": doubt, "due_date": doubt}
+        )
+        self.assertFalse(move.ref or move.invoice_date or move.partner_id)
+        self.assertEqual(move.state, "draft")
+
+    def test_never_a_partner_by_name_alone(self):
+        _line, move = self.arrive(seller={"name": "Baustoff Keller GmbH"})
+        self.assertFalse(move.partner_id)
+
+    def test_a_partner_by_the_account(self):
+        bank = {"acc_number": "DE89370400440532013000", "partner_id": self.keller.id}
+        self.env["res.partner.bank"].create(bank)
+        sources = {"payment.iban": SURE}
+        payment = {"iban": "DE89370400440532013000"}
+        _line, move = self.arrive(seller={}, payment=payment, sources=sources)
+        self.assertEqual(move.partner_id, self.keller)
+        payment["assigned_to"] = {"name": "Factor AG"}
+        _line, move = self.arrive(
+            "F.pdf", seller={}, payment=payment, sources=sources
+        )
+        self.assertFalse(move.partner_id, "a factor's account isn't the seller's")
+
+    def test_a_bill_somebody_made_gets_the_file(self):
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "partner_id": self.keller.id,
+                "ref": "R-20884",
+                "invoice_date": "2026-11-12",
+            }
+        )
+        _line, move = self.arrive()
+        self.assertEqual(move, bill)
+
+    def test_a_credit_note(self):
+        _line, move = self.arrive(kind="credit_note")
+        self.assertEqual(move.move_type, "in_refund")
+
+    def test_our_own_invoice_is_no_bill(self):
+        line, _record = self.arrive(direction="outgoing")
+        self.assertNotEqual(line.res_model, "account.move")
+
+    def test_a_file_on_a_bill_says_which(self):
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "partner_id": self.keller.id,
+                "invoice_date": "2026-11-12",
+                "invoice_line_ids": [(0, 0, {"name": "Cement", "price_unit": 8.4})],
+            }
+        )
+        self.attach(bill)
+        self.run_job()
+        bill.action_post()
+        self.run_job()
+        [file] = self.ocost.files.values()
+        [[record]] = file["records"].values()
+        self.assertEqual(record["kind"], "bill")
+        self.assertTrue(record["name"].startswith(bill.name), "its number, once posted")
+        self.assertEqual(record["partner"]["vat_id"], "DE222222220")

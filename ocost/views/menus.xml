@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_search" model="ir.actions.client">
+        <field name="name">Search</field>
+        <field name="path">ocost</field>
+        <field name="tag">ocost.search</field>
+    </record>
+    <record id="action_sync" model="ir.actions.client">
+        <field name="name">In sync</field>
+        <field name="path">ocost-sync</field>
+        <field name="tag">ocost.sync</field>
+    </record>
+    <record id="action_settings" model="ir.actions.server">
+        <field name="name">Ocost settings</field>
+        <field name="model_id" ref="model_ocost_connection"/>
+        <field name="group_ids" eval="[Command.link(ref('base.group_system'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_settings()</field>
+    </record>
+    <menuitem id="menu_root" name="Ocost" web_icon="ocost,static/description/icon.png" sequence="30" groups="base.group_user">
+        <menuitem id="menu_search" name="Search" action="action_search" sequence="10"/>
+        <menuitem id="menu_aside" name="From Ocost" action="action_aside" sequence="20" groups="ocost.group_from_ocost"/>
+        <menuitem id="menu_sync" name="In sync" action="action_sync" sequence="30" groups="base.group_system"/>
+        <menuitem id="menu_settings" name="Settings" action="action_settings" sequence="40" groups="base.group_system"/>
+    </menuitem>
+</odoo>

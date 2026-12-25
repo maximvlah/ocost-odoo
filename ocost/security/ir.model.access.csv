@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_connection_system,ocost.connection system,model_ocost_connection,base.group_system,1,1,1,0
+access_scope_system,ocost.scope system,model_ocost_scope,base.group_system,1,1,0,0
+access_outbox_system,ocost.outbox system,model_ocost_outbox,base.group_system,1,0,0,0
+access_file_system,ocost.file system,model_ocost_file,base.group_system,1,0,0,0
+access_file_aside,ocost.file from Ocost,model_ocost_file,ocost.group_from_ocost,1,0,0,0
