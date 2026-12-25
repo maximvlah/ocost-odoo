@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/logo/ocost-dark.svg">
+  <img src=".github/logo/ocost-light.svg" alt="Ocost" width="180">
+</picture>
+
 # Ocost for Odoo
 
 Find every document in Odoo, scans too, by words and by meaning; files go between Odoo and Ocost by themselves.
@@ -30,3 +35,7 @@ Enterprise's code is read from `../odoo-enterprise/<version>` (`ODOO_ENTERPRISE`
 - The connection's key is sealed with a secret in the server's data folder, not in the database.
 - Every result of the search passes Odoo's own access check on the file and on its record, as the person who asks.
 - A copy of the database stops by itself: neutralized, under another name or `database.uuid`, or on another server.
+
+## Licence
+
+© 2026 Ocost. The code is under the [LGPL-3](LICENSE), which builds on the [GPL-3](COPYING). The Ocost name and logo are not: they are protected and all rights are reserved, see [TRADEMARKS.md](TRADEMARKS.md).
