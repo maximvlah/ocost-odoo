@@ -1,0 +1,31 @@
+{
+    "name": "Document Search and Sync",
+    "summary": "Find every document by its words and its meaning, scans too",
+    "version": "20.0.1.0.0",
+    "category": "Productivity",
+    "author": "Ocost",
+    "website": "https://ocost.io",
+    "license": "LGPL-3",
+    "depends": ["base", "mail", "web"],
+    "external_dependencies": {"python": ["requests"]},
+    "data": [
+        "security/groups.xml",
+        "security/ir.access.csv",
+        "data/cron.xml",
+        "views/connection.xml",
+        "views/file.xml",
+        "views/scope.xml",
+        "views/menus.xml",
+        "views/partner.xml",
+    ],
+    "assets": {
+        "web.assets_backend": [
+            "ocost/static/src/**/*",
+            ("remove", "ocost/static/src/**/*.dark.scss"),
+        ],
+        "web.assets_web_dark": ["ocost/static/src/**/*.dark.scss"],
+        "web.assets_tests": ["ocost/static/tests/tours/**/*"],
+    },
+    "uninstall_hook": "uninstall_hook",
+    "application": True,
+}

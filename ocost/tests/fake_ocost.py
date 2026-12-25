@@ -1,0 +1,506 @@
+"""A small Ocost for the tests and the demo: the contract's calls, answered
+from memory over real HTTP. No model, no network: what a file says is what
+`pages` was told, or the text in its bytes."""
+
+import argparse
+import hashlib
+import json
+import re
+import threading
+import uuid
+from datetime import UTC, datetime
+from email.parser import BytesParser
+from email.policy import HTTP
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, quote, urlsplit
+
+ALIKE = [
+    {"lift", "lifts", "elevator", "aufzug", "fahrstuhl", "personenaufzug"},
+    {"maintenance", "wartung", "service", "instandhaltung"},
+    {"cement", "zement"},
+    {"notice", "kündigung", "frist", "kündigungsfrist"},
+    {"warehouse", "lager"},
+]
+READS = (b"%PDF", b"\xff\xd8\xff", b"\x89PNG", b"II*\0", b"MM\0*", b"PK\x03\x04")
+READS += (b"\xd0\xcf\x11\xe0", b"<?xml", b"RIFF")
+
+
+KINDS = [
+    "bill",
+    "refund",
+    "customer_invoice",
+    "purchase_order",
+    "sales_order",
+    "receipt",
+    "delivery",
+    "partner",
+    "product",
+    "project",
+    "task",
+    "document",
+    "other",
+]
+
+
+def now():
+    return datetime.now(UTC).isoformat()
+
+
+class Refusal(Exception):
+    def __init__(self, status, urn="about:blank", headers=None, **body):
+        super().__init__(status)
+        self.status, self.headers = status, headers or {}
+        self.body = {"type": urn, "status": status, "title": "No", **body}
+
+
+class Ocost:
+    """What the server holds. One business per connection is enough here."""
+
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.base = ""
+        self.reset()
+
+    def reset(self):
+        self.devices = {}  # device code: its asking
+        self.tokens = {}  # token: connection
+        self.files = {}  # id: file
+        self.events = []
+        self.calls = []  # (method, path, authorization)
+        self.pages = {}  # sha256: [text per page], as OCR would read a scan
+        self.documents = {}  # sha256: what the document says
+        self.fail = None  # a function of (method, path) that may raise
+        self.allow = True  # the owner says yes at once
+        self.folder = None
+
+    # The owner's side
+
+    def connect(self, token, business="Muster Handel GmbH"):
+        # One business for each name: connecting again finds the same files.
+        self.tokens[token] = {
+            "id": str(uuid.uuid4()),
+            "business": {
+                "id": str(uuid.uuid5(uuid.NAMESPACE_OID, business)),
+                "name": business,
+            },
+        }
+        return self.tokens[token]
+
+    def upload(self, name, content, business="Muster Handel GmbH", **document):
+        """A person's own upload in Ocost, read at once."""
+        with self.lock:
+            business_id = str(uuid.uuid5(uuid.NAMESPACE_OID, business))
+            file = self._store(name, content, business_id, None, "full")
+            file["person"] = True
+            if document:
+                self.documents[file["sha256"]] = document
+            self._event("file.created", file)
+            return file["id"]
+
+    def delete(self, file_id):
+        with self.lock:
+            self._event("file.deleted", self.files.pop(file_id))
+
+    def _store(self, name, content, business, connection, reading):
+        sha256 = hashlib.sha256(content).hexdigest()
+        file = {
+            "id": str(uuid.uuid4()),
+            "name": name,
+            "sha256": sha256,
+            "content": content,
+            "business": business,
+            "by": connection,
+            "person": False,
+            "records": {},
+            "reading": reading,
+            "status": "read" if reading == "full" else "searchable",
+            "created_at": now(),
+        }
+        self.files[file["id"]] = file
+        return file
+
+    def _event(self, kind, file):
+        self.events.append((len(self.events) + 1, kind, now(), dict(file)))
+
+    def text(self, file):
+        pages = self.pages.get(file["sha256"])
+        if pages is None:
+            words = re.findall(rb"[\w\xc3-\xc3\x80-\xbf .,:\-/]{4,}", file["content"])
+            pages = [b" ".join(words).decode("utf-8", "ignore")]
+        return pages
+
+    # The API's side
+
+    def shown(self, file, connection):
+        document = self.documents.get(file["sha256"], {})
+        kind = document.get("kind")
+        full = file["status"] == "read"
+        return {
+            "id": file["id"],
+            "name": file["name"],
+            "sha256": file["sha256"],
+            "size_bytes": len(file["content"]),
+            "content_type": "application/pdf",
+            "status": file["status"],
+            "reason": None,
+            "documents": [{"id": file["id"], "kind": kind, "pages": [1]}]
+            if full and kind
+            else [],
+            "records": file["records"].get(connection["id"], []),
+            "created_at": file["created_at"],
+            "updated_at": file["created_at"],
+        }
+
+    def of(self, connection, file_id):
+        file = self.files.get(file_id)
+        if not file or file["business"] != connection["business"]["id"]:
+            raise Refusal(404)
+        return file
+
+    def send(self, connection, form):
+        content = form["file"][1]
+        if len(content) > 25 * 1024 * 1024:
+            raise Refusal(413, "urn:ocost:file:too_large")
+        if not content.startswith(READS):
+            raise Refusal(415, "urn:ocost:file:format")
+        records = json.loads(form.get("records") or "[]")
+        self._check(records)
+        sha256 = hashlib.sha256(content).hexdigest()
+        for file in self.files.values():
+            same = file["business"] == connection["business"]["id"]
+            if same and file["sha256"] == sha256:
+                before = file["records"].get(connection["id"], [])
+                refs = {r["ref"] for r in records}
+                kept = [r for r in before if r["ref"] not in refs]
+                file["records"][connection["id"]] = (kept + records)[:20]
+                return 200, self.shown(file, connection)
+        file = self._store(
+            form.get("name") or form["file"][0],
+            content,
+            connection["business"]["id"],
+            connection["id"],
+            form.get("reading") or "full",
+        )
+        file["records"][connection["id"]] = records
+        answer = self.shown(file, connection)
+        self._event("file.read", file)
+        return 202, {**answer, "status": "received", "documents": []}
+
+    def _check(self, records):
+        if not isinstance(records, list) or len(records) > 20:
+            raise Refusal(422)
+        for record in records:
+            named = [record, record.get("partner") or record]
+            if not all(1 <= len(x[k]) <= 200 for x in named for k in ("ref", "name")):
+                raise Refusal(422)
+            if record["kind"] not in KINDS:
+                raise Refusal(422)
+
+    def set_records(self, connection, file_id, records):
+        file = self.of(connection, file_id)
+        self._check(records)
+        file["records"][connection["id"]] = records
+        others = any(v for k, v in file["records"].items() if k != connection["id"])
+        ours = file["by"] == connection["id"]
+        if not records and ours and not file["person"] and not others:
+            del self.files[file_id]
+            return 204, b""
+        return 200, self.shown(file, connection)
+
+    def list_files(self, connection, query):
+        found = [
+            f
+            for f in self.files.values()
+            if f["business"] == connection["business"]["id"]
+        ]
+        if "hashes" in query:
+            hashes = {h for x in query["hashes"] for h in x.split(",")}
+            if len(hashes) > 500:
+                raise Refusal(422)
+            found = [f for f in found if f["sha256"] in hashes]
+        return 200, {
+            "files": [self.shown(f, connection) for f in found],
+            "next_cursor": None,
+            "more": False,
+        }
+
+    def feed(self, connection, after, limit):
+        if after and after.startswith("old"):
+            raise Refusal(410, "urn:ocost:events:gone")
+        at, events = int(after or 0), []
+        for number, kind, when, file in self.events[at:]:
+            at = number
+            mine = file["business"] == connection["business"]["id"]
+            records = file["records"].get(connection["id"], [])
+            told = file["by"] != connection["id"] if kind == "file.created" else True
+            if not mine or not told or (kind == "file.read" and not records):
+                continue
+            shown = self.shown(file, connection)
+            events.append(
+                {
+                    "id": str(number),
+                    "type": kind,
+                    "at": when,
+                    "file": {
+                        "id": shown["id"],
+                        "name": shown["name"],
+                        "content_hash": shown["sha256"],
+                        "status": shown["status"],
+                        "kind": self.documents.get(file["sha256"], {}).get("kind"),
+                        "records": records,
+                    },
+                }
+            )
+            if len(events) >= limit:
+                break
+        return 200, {
+            "events": events,
+            "cursor": str(at),
+            "more": at < len(self.events),
+        }
+
+    def document(self, connection, file_id):
+        file = self.of(connection, file_id)
+        document = self.documents.get(file["sha256"])
+        if document is None:
+            raise Refusal(404)
+        return 200, {
+            "schema": "ocost.document.v1",
+            "id": file["id"],
+            "file_id": file["id"],
+            "sources": {},
+            "belongs_to": [],
+            **document,
+        }
+
+    def search(self, connection, query):
+        words = re.findall(r"\w+", query["q"][0].lower())
+        exact, meant = [], []
+        for file in self.files.values():
+            if file["business"] != connection["business"]["id"]:
+                continue
+            document = self.documents.get(file["sha256"], {})
+            if file["status"] != "read":
+                document = {}
+            if "kind" in query and document.get("kind") not in query["kind"]:
+                continue
+            seller = document.get("seller") or {}
+            if "vat_id" in query and seller.get("vat_id") != query["vat_id"][0]:
+                continue
+            if "party" in query and seller.get("name") != query["party"][0]:
+                continue
+            day = document.get("issue_date") or ""
+            if "since" in query and day < query["since"][0]:
+                continue
+            if "until" in query and (not day or day > query["until"][0]):
+                continue
+            passages = []
+            for page, text in enumerate(self.text(file), 1):
+                marks, means = [], False
+                for word in words:
+                    marks += [
+                        [m.start(), m.end()]
+                        for m in re.finditer(re.escape(word), text.lower())
+                    ]
+                    near = next((a for a in ALIKE if word in a), set())
+                    means |= any(w in text.lower() for w in near)
+                if marks or means:
+                    marks = sorted(marks)
+                    start = max(0, marks[0][0] - 40) if marks else 0
+                    cut = text[start : start + 160]
+                    passages.append(
+                        {
+                            "page": page,
+                            "text": cut,
+                            "highlights": [
+                                [a - start, b - start]
+                                for a, b in marks
+                                if b - start <= len(cut)
+                            ],
+                            "found_by": "words" if marks else "meaning",
+                        }
+                    )
+            if passages:
+                passages.sort(key=lambda p: -len(p["highlights"]))
+                hit = {
+                    "file_id": file["id"],
+                    "file_name": file["name"],
+                    "content_hash": file["sha256"],
+                    "records": file["records"].get(connection["id"], []),
+                    "document_id": file["id"] if document else None,
+                    "kind": document.get("kind"),
+                    "number": document.get("number"),
+                    "seller": seller.get("name"),
+                    "issue_date": document.get("issue_date"),
+                    "gross": (document.get("totals") or {}).get("gross"),
+                    "currency": document.get("currency"),
+                    "pages": [1],
+                    "passages": passages[:5],
+                    "facts": [],
+                }
+                (exact if passages[0]["found_by"] == "words" else meant).append(hit)
+        found = exact + meant
+        limit, offset = int(query["limit"][0]), int(query.get("offset", ["0"])[0])
+        if limit > 50 or offset > 250:
+            raise Refusal(422)
+        return 200, {
+            "results": found[offset : offset + limit],
+            "total": len(found),
+            "truncated": False,
+            "meaning": "available",
+        }
+
+    # Connecting
+
+    def device(self, body):
+        if body.get("client") != "odoo" or not body.get("instance", {}).get("id"):
+            raise Refusal(422)
+        code = uuid.uuid4().hex
+        self.devices[code] = {"instance": body["instance"], "allowed": self.allow}
+        return 200, {
+            "device_code": code,
+            "user_code": "WDJB-MJHT",
+            "verification_uri": f"{self.base}/connect",
+            "verification_uri_complete": f"{self.base}/connect?code=WDJB-MJHT",
+            "expires_in": 900,
+            "interval": 1,
+        }
+
+    def token(self, form):
+        asked = self.devices.get(form.get("device_code"))
+        if not asked:
+            raise Refusal(400, error="expired_token")
+        if asked["allowed"] is None:
+            raise Refusal(400, error="access_denied")
+        if not asked["allowed"]:
+            raise Refusal(400, error="authorization_pending")
+        del self.devices[form["device_code"]]
+        token = f"ocost_sk_{uuid.uuid4().hex}"
+        connection = self.connect(token)
+        return 200, {
+            "access_token": token,
+            "token_type": "Bearer",
+            "scope": "documents:write documents:read search:read sync",
+            "business": connection["business"],
+            "connection_id": connection["id"],
+        }
+
+    def answer(self, method, url, headers, body):
+        parts = urlsplit(url)
+        path, query = parts.path, parse_qs(parts.query)
+        with self.lock:
+            self.calls.append((method, path, headers.get("Authorization")))
+            if self.fail:
+                self.fail(method, path)
+            if path == "/connect":
+                return 200, b"<h1>Ocost</h1>"
+            if path == "/arrive" and self.folder:  # the demo's button
+                name = query["name"][0].rsplit("/", 1)[-1]
+                with open(f"{self.folder}/{name}", "rb") as file:
+                    self.upload(name, file.read())
+                return 200, {}
+            if path == "/oauth/device":
+                return self.device(json.loads(body))
+            if path == "/oauth/token":
+                return self.token({k: v[0] for k, v in parse_qs(body.decode()).items()})
+            token = (headers.get("Authorization") or "").removeprefix("Bearer ")
+            connection = self.tokens.get(token)
+            if not connection:
+                raise Refusal(401, "urn:ocost:key:invalid")
+            step = path.removeprefix("/public/v1/").split("/")
+            match (method, *step):
+                case ("POST", "files"):
+                    return self.send(connection, form_of(headers, body))
+                case ("GET", "files"):
+                    return self.list_files(connection, query)
+                case ("GET", "files", file_id):
+                    return 200, self.shown(self.of(connection, file_id), connection)
+                case ("GET", "files", file_id, "content"):
+                    return 200, self.of(connection, file_id)["content"]
+                case ("GET", "files", file_id, "document"):
+                    return self.document(connection, file_id)
+                case ("PUT", "files", file_id, "records"):
+                    return self.set_records(
+                        connection, file_id, json.loads(body)["records"]
+                    )
+                case ("GET", "events"):
+                    after = query.get("after", [""])[0]
+                    return self.feed(connection, after, int(query["limit"][0]))
+                case ("GET", "search"):
+                    return self.search(connection, query)
+        raise Refusal(404)
+
+
+def form_of(headers, body):
+    """A multipart body's fields; the file as (name, bytes)."""
+    head = f"Content-Type: {headers['Content-Type']}\r\n\r\n".encode()
+    form = {}
+    for part in BytesParser(policy=HTTP).parsebytes(head + body).iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        data = part.get_payload(decode=True)
+        filename = part.get_filename()
+        form[name] = (filename, data) if name == "file" else data.decode()
+    return form
+
+
+def handler_of(ocost):
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *args):
+            pass
+
+        def _answer(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            headers = {}
+            try:
+                status, answer = ocost.answer(
+                    self.command, self.path, self.headers, body
+                )
+            except Refusal as e:
+                status, answer, headers = e.status, e.body, e.headers
+            plain = isinstance(answer, bytes)
+            data = answer if plain else json.dumps(answer).encode()
+            self.send_response(status)
+            kind = "application/octet-stream" if plain else "application/json"
+            if self.path.startswith("/connect"):
+                kind = "text/html"
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(data)))
+            for name, value in headers.items():
+                self.send_header(name, quote(str(value)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        do_GET = do_POST = do_PUT = do_DELETE = _answer
+
+    return Handler
+
+
+def serve(port=0, host="127.0.0.1"):
+    """Starts one in a thread: (what it holds, its server)."""
+    ocost = Ocost()
+    server = ThreadingHTTPServer((host, port), handler_of(ocost))
+    server.daemon_threads = True
+    ocost.base = f"http://{host}:{server.server_address[1]}"
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return ocost, server
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=8090)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--base", help="its address for a browser")
+    parser.add_argument("--arrives", help="a folder `/arrive?name=` takes from")
+    parser.add_argument("--texts", help="JSON: {sha256: {pages, document}}")
+    args = parser.parse_args()
+    held, running = serve(args.port, args.host)
+    held.base, held.folder = args.base or held.base, args.arrives
+    if args.texts:
+        with open(args.texts, encoding="utf-8") as f:
+            for sha, said in json.load(f).items():
+                held.pages[sha] = said["pages"]
+                if said.get("document"):
+                    held.documents[sha] = said["document"]
+    threading.Event().wait()

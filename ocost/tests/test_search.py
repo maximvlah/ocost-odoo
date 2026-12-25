@@ -1,0 +1,174 @@
+from odoo.exceptions import AccessError
+from odoo.tests import new_test_user, tagged
+
+from .common import OcostCase, pdf
+
+
+@tagged("post_install", "-at_install")
+class TestSearch(OcostCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.clerk = new_test_user(cls.env, "clerk", groups="base.group_user")
+        cls.portal = new_test_user(cls.env, "guest", groups="base.group_portal")
+
+    def setUp(self):
+        super().setUp()
+        self.contract = self.attach(
+            self.partner,
+            "The yearly lift maintenance covers both lifts",
+            "Contract.pdf",
+        )
+        self.scan = self.attach(self.partner, "a photo", "Scan.pdf")
+        sha = self.env["ocost.file"]
+        self.run_job()
+        self.assertTrue(sha.search([]))
+        self.ocost.pages[self.line(self.scan).sha256] = [
+            "Lieferschein",
+            "Fahrstuhl: Ersatzteile geliefert",
+        ]
+
+    def found(self, query, user=None, **filters):
+        search = self.env["ocost.connection"].with_user(user or self.clerk)
+        return search.search_documents(query, **filters)["results"]
+
+    def hide(self, record):
+        """A record rule that hides this one record."""
+        self.env["ir.access"].create(
+            {
+                "name": "Hidden",
+                "model_id": self.env["ir.model"]._get_id(record._name),
+                "operation": "crud",
+                "domain": f"[('id', '!=', {record.id})]",
+            }
+        )
+
+    def names(self, *args, **kw):
+        return [r["name"] for r in self.found(*args, **kw)]
+
+    def test_by_words_and_by_meaning_a_scan_too(self):
+        contract, scan = self.found("lift maintenance")
+        self.assertEqual((contract["name"], contract["words"]), ("Contract.pdf", True))
+        self.assertEqual((scan["name"], scan["words"]), ("Scan.pdf", False))
+        self.assertEqual(scan["passages"][0]["page"], 2)
+        self.assertIn(["lift", True], contract["passages"][0]["parts"])
+        [record] = contract["records"]
+        self.assertEqual(
+            (record["model"], record["id"]), ("res.partner", self.partner.id)
+        )
+
+    def test_marks_are_cut_as_python_counts(self):
+        parts = self.env["ocost.connection"]._parts(
+            {"text": "Ein 😀 Aufzug", "highlights": [[6, 12]]}
+        )
+        self.assertEqual(parts, [["Ein 😀 ", False], ["Aufzug", True]])
+
+    def test_a_portal_user_never(self):
+        with self.assertRaises(AccessError):
+            self.found("lift", self.portal)
+        with self.assertRaises(AccessError):
+            self.env["ocost.connection"].with_user(self.portal).search_records("West")
+
+    def test_a_record_rule_hides_its_file_and_says_nothing(self):
+        self.hide(self.partner)
+        search = self.env["ocost.connection"].with_user(self.clerk)
+        answer = search.search_documents("lift maintenance")
+        self.assertEqual(answer, {"results": [], "offline": False})
+        with self.ocost_down():
+            answer = search.search_documents("Contract")
+        self.assertEqual(answer, {"results": [], "offline": True})
+
+    def test_a_model_the_person_may_not_read(self):
+        group = self.env["res.groups"].create({"name": "Tags"})
+        category = self.env["res.partner.category"].create({"name": "Lifts"})
+        self.env["ocost.scope"]._refresh()
+        self.attach(category, "lift for few", "Few.pdf")
+        self.env["ocost.scope"]._refresh()
+        self.env["ocost.scope"].search([("model", "=", category._name)]).enabled = True
+        model = self.env["ir.model"]._get_id(category._name)
+        access = self.env["ir.access"].search([("model_id", "=", model)])
+        access.write({"active": False})
+        self.env["ir.access"].create(
+            {"name": "Few", "model_id": model, "group_id": group.id, "operation": "r"}
+        )
+        self.run_job()
+        self.assertNotIn("Few.pdf", self.names("lift"))
+        self.clerk.group_ids += group
+        self.assertIn("Few.pdf", self.names("lift"))
+
+    def test_public_files_follow_their_record_too(self):
+        self.contract.public = True
+        self.hide(self.partner)
+        self.assertFalse(self.found("lift maintenance"))
+
+    def test_another_company(self):
+        second = self.env["res.company"].create({"name": "Zweite GmbH"})
+        self.connect(second, "ocost_sk_second", "Zweite GmbH")
+        partner = self.env["res.partner"].create(
+            {"name": "Only there", "company_id": second.id}
+        )
+        self.attach(partner, "lift of the second", "Second.pdf")
+        self.run_job()
+        self.assertNotIn("Second.pdf", self.names("lift"))
+        self.clerk.company_ids += second
+        both = self.env["ocost.connection"].with_user(self.clerk)
+        both = both.with_context(allowed_company_ids=self.company.ids)
+        one = both.search_documents("lift")["results"]
+        self.assertNotIn("Second.pdf", [r["name"] for r in one], "not switched to it")
+        both = both.with_context(allowed_company_ids=(self.company + second).ids)
+        names = [r["name"] for r in both.search_documents("lift")["results"]]
+        self.assertIn("Second.pdf", names)
+        self.assertIn("Contract.pdf", names)
+
+    def test_a_file_odoo_does_not_have_is_not_shown(self):
+        self.ocost.upload("Only in Ocost.pdf", pdf("lift in Ocost alone"))
+        self.assertNotIn("Only in Ocost.pdf", self.names("lift"))
+
+    def test_deleted_here_not_there_yet(self):
+        self.contract.unlink()
+        self.assertNotIn("Contract.pdf", self.names("lift"))
+
+    def test_asks_for_more_when_some_fall_away(self):
+        hidden = self.env["res.partner"].create({"name": "Hidden"})
+        for i in range(60):
+            self.attach(hidden, f"cement {i}", f"H{i}.pdf")
+        self.attach(self.partner, "cement for all", "Last.pdf")
+        self.hide(hidden)
+        self.run_job()
+        self.assertEqual(self.names("cement"), ["Last.pdf"])
+
+    def test_filters(self):
+        self.ocost.documents[self.line(self.contract).sha256] = {
+            "kind": "contract",
+            "issue_date": "2024-03-03",
+            "seller": {"name": "Aufzug West KG"},
+        }
+        for file in self.ocost.files.values():
+            file["status"] = "read"
+        self.assertEqual(self.names("lift", kind="contract"), ["Contract.pdf"])
+        self.assertEqual(self.names("lift", until="2024-12-31"), ["Contract.pdf"])
+        self.assertEqual(self.names("lift", since="2024-12-31"), ["Scan.pdf"])
+        other = self.env["res.partner"].create({"name": "Other"})
+        self.assertFalse(self.names("lift", partner_id=other.id))
+        self.assertEqual(len(self.names("lift", partner_id=self.partner.id)), 2)
+
+    def test_a_partners_files_before_asking(self):
+        self.assertEqual(
+            self.names("", partner_id=self.partner.id), ["Scan.pdf", "Contract.pdf"]
+        )
+        self.assertEqual(self.names(""), [])
+
+    def test_without_ocost_by_name(self):
+        with self.ocost_down():
+            answer = (
+                self.env["ocost.connection"]
+                .with_user(self.clerk)
+                .search_documents("contr")
+            )
+        self.assertTrue(answer["offline"])
+        self.assertEqual([r["name"] for r in answer["results"]], ["Contract.pdf"])
+
+    def test_records_by_name(self):
+        found = self.env["ocost.connection"].with_user(self.clerk)
+        names = [r["name"] for r in found.search_records("Aufzug West")]
+        self.assertIn("Aufzug West KG", names)

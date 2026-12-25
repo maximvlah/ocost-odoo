@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ocost.Passage">
+        <span class="o_ocost_passage text-muted">
+            <span t-if="passage.page" class="badge rounded border fw-normal text-reset me-1">p. <t t-out="passage.page"/></span>
+            <t t-foreach="passage.parts" t-as="part" t-key="part_index"><mark t-if="part[1]" class="o_ocost_hit" t-out="part[0]"/><t t-else="" t-out="part[0]"/></t>
+        </span>
+    </t>
+
+    <t t-name="ocost.Search">
+        <div class="o_action o_ocost_search h-100">
+            <Layout display="this.display">
+                <div class="d-flex flex-column h-100">
+                    <div t-if="!this.info.connected" class="alert alert-info mb-0 rounded-0 d-flex flex-wrap align-items-center gap-2" role="status">
+                        <span class="flex-grow-1">Sample documents. Connect Ocost and this finds your own.</span>
+                        <button t-if="this.info.admin" type="button" class="btn btn-primary" t-on-click="this.connect">Connect to Ocost</button>
+                    </div>
+                    <div t-if="!this.state.open or !this.ui.isSmall" class="o_ocost_bar d-flex flex-wrap gap-2 p-3 border-bottom">
+                        <div class="o_ocost_field input-group flex-grow-1">
+                            <span class="input-group-text bg-transparent border-end-0"><t t-call="ocost.Mark"/></span>
+                            <input type="search" class="form-control border-start-0" t-ref="this.queryRef" t-att-value="this.state.query" placeholder="Search every document: words, a number, or what it means" aria-label="Search every document" t-on-input="this.onInput" t-on-keydown="this.onKeydown"/>
+                        </div>
+                        <select class="o_ocost_kind form-select w-auto" aria-label="Kind" t-on-change="(ev) => this.set('kind', ev.target.value)">
+                            <option value="" t-att-selected="!this.state.kind">Every kind</option>
+                            <option t-foreach="this.info.kinds" t-as="kind" t-key="kind[0]" t-att-value="kind[0]" t-att-selected="this.state.kind === kind[0]" t-out="kind[1]"/>
+                        </select>
+                        <div t-if="this.info.connected" class="o_ocost_partner">
+                            <RecordSelector resModel="'res.partner'" resId="this.state.partnerId" update="(id) => this.set('partnerId', id)" placeholder.translate="Partner"/>
+                        </div>
+                        <Dropdown t-if="this.info.connected">
+                            <button type="button" class="o_ocost_date btn btn-light border" t-out="this.dates"/>
+                            <t t-set-slot="content">
+                                <div class="p-3 d-grid gap-2">
+                                    <label>From <input type="date" class="form-control" t-att-value="this.state.since" t-on-change="(ev) => this.set('since', ev.target.value)"/></label>
+                                    <label>Until <input type="date" class="form-control" t-att-value="this.state.until" t-on-change="(ev) => this.set('until', ev.target.value)"/></label>
+                                </div>
+                            </t>
+                        </Dropdown>
+                    </div>
+                    <div t-if="this.state.offline" class="o_ocost_offline px-3 py-2 border-bottom text-muted" role="status">Ocost can't be reached just now. These are files by their name.</div>
+                    <div class="o_ocost_two flex-grow-1">
+                        <div t-if="!this.state.open or !this.ui.isSmall" class="o_ocost_results border-end" t-att-aria-busy="this.state.loading ? 'true' : 'false'" t-att-class="{ 'o_ocost_loading': this.state.loading }">
+                            <t t-foreach="this.groups" t-as="group" t-key="group.name">
+                                <div class="o_ocost_group d-flex justify-content-between px-3 py-2 bg-200 fw-bold"><span t-out="group.name"/><span class="text-muted" t-out="group.results.length"/></div>
+                                <button t-foreach="group.results" t-as="result" t-key="result.id" type="button" class="o_ocost_result btn d-block w-100 text-start rounded-0 border-bottom px-3 py-2" t-att-class="{ 'o_ocost_on bg-200': result.id === this.state.selected and !this.ui.isSmall }" t-att-aria-current="result.id === this.state.selected ? 'true' : 'false'" t-on-click="() => this.select(result)" t-on-dblclick="() => this.openRecord(result.records[0])">
+                                    <span class="d-flex gap-2 justify-content-between"><b class="text-truncate" t-out="result.name"/><span class="badge text-bg-secondary flex-shrink-0 align-self-start" t-out="result.kind_name"/></span>
+                                    <span class="d-block text-muted text-truncate"><t t-out="result.line"/><t t-if="result.records.length and !result.line.startsWith(result.records[0].name)"> · <t t-out="result.records[0].name"/><t t-if="result.records[0].archived"> (archived)</t></t></span>
+                                    <t t-if="result.passages.length" t-call="ocost.Passage" passage="result.passages[0]"/>
+                                </button>
+                            </t>
+                            <div t-if="!this.groups.length" class="o_ocost_empty p-4 text-muted" role="status">
+                                <t t-if="this.state.loading">Searching…</t>
+                                <t t-elif="this.state.failed">That didn't work. Please try again.</t>
+                                <t t-elif="this.state.asked">Nothing found. Try other words, or what it is about.</t>
+                                <t t-else="">
+                                    <p>Type a word, a number or what it is about.</p>
+                                    <div t-if="!this.info.connected" class="d-flex flex-wrap gap-2">
+                                        <button t-foreach="this.examples" t-as="text" t-key="text_index" type="button" class="o_ocost_example btn btn-secondary" t-on-click="() => this.example(text)" t-out="text"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                        <div t-if="this.selected and (this.state.open or !this.ui.isSmall)" class="o_ocost_preview d-flex flex-column gap-2 p-3 bg-200">
+                            <div class="d-flex align-items-center gap-2">
+                                <button t-if="this.ui.isSmall" type="button" class="o_ocost_back btn btn-light" aria-label="Back to the results" t-on-click="() => this.state.open = false"><i class="oi" data-icon="chevron_left"/></button>
+                                <b class="flex-grow-1 text-truncate" t-out="this.selected.name"/>
+                                <button t-if="this.selected.records.length" type="button" class="o_ocost_open btn btn-primary text-truncate" t-att-disabled="this.selected.sample" t-on-click="() => this.openRecord(this.selected.records[0])">Open <t t-out="this.selected.records[0].name"/></button>
+                            </div>
+                            <div t-if="this.selected.records.length > 1" class="d-flex flex-wrap gap-2 align-items-center">Also on
+                                <button t-foreach="this.selected.records.slice(1)" t-as="record" t-key="record.model + record.id" type="button" class="btn btn-link p-0" t-on-click="() => this.openRecord(record)" t-out="record.name"/>
+                            </div>
+                            <div class="o_ocost_passages d-grid gap-1">
+                                <button t-foreach="this.selected.passages" t-as="passage" t-key="passage_index" type="button" class="o_ocost_to_page btn p-0 text-start fw-normal" t-on-click="() => this.state.page = passage.page"><t t-call="ocost.Passage" passage="passage"/></button>
+                            </div>
+                            <t t-if="!this.selected.sample">
+                                <img t-if="this.isImage" class="o_ocost_page mw-100" t-att-src="this.previewUrl" t-att-alt="this.selected.name"/>
+                                <iframe t-elif="this.isShown" t-key="this.previewUrl" class="o_ocost_page flex-grow-1 border-0" t-att-src="this.previewUrl" t-att-title="this.selected.name"/>
+                                <a t-else="" t-att-href="this.previewUrl" target="_blank" rel="noopener">Download the file</a>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </Layout>
+        </div>
+    </t>
+</templates>

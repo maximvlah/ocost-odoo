@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ocost.Code">
+        <div class="d-grid gap-3 justify-items-start" t-if="this.data.user_code">
+            <p class="mb-0">Open Ocost, compare this code and choose your business. An owner or the accountant says yes.</p>
+            <div class="o_ocost_code fw-bold" t-out="this.data.user_code"/>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <a class="o_ocost_go btn btn-primary" t-att-href="this.data.verification_url" target="_blank" rel="noopener"><t t-call="ocost.Mark"/> Open Ocost</a>
+                <span class="text-muted" role="status"><i class="oi oi-spin me-1" data-icon="autorenew"/>Waiting for the yes in Ocost</span>
+            </div>
+        </div>
+    </t>
+</templates>

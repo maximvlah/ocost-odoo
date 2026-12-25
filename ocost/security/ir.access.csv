@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+access_connection_system,ocost.connection system,ocost.connection,base.group_system,cru,
+access_connection_company,ocost.connection of one's companies,ocost.connection,,crud,"[('company_id', 'in', company_ids)]"
+access_scope_system,ocost.scope system,ocost.scope,base.group_system,ru,
+access_outbox_system,ocost.outbox system,ocost.outbox,base.group_system,r,
+access_file_system,ocost.file system,ocost.file,base.group_system,r,
+access_file_aside,ocost.file that fits no record,ocost.file,ocost.group_from_ocost,r,"[('res_model', '=', 'ocost.file')]"
+access_file_company,ocost.file of one's companies,ocost.file,,crud,"[('company_id', 'in', company_ids)]"

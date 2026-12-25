@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="partner_form" model="ir.ui.view">
+        <field name="model">res.partner</field>
+        <!-- Before the other apps' buttons, which fold away on a phone. -->
+        <field name="priority">1</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <field name="ocost_connected" invisible="1"/>
+                <button name="action_ocost_documents" type="object" class="oe_stat_button" icon="fa-search" invisible="not ocost_connected">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Search documents</span>
+                    </div>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

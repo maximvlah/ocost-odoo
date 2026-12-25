@@ -1,0 +1,586 @@
+import contextlib
+import logging
+import pathlib
+import uuid
+from datetime import datetime, timedelta
+
+import pytz
+from dateutil.relativedelta import relativedelta
+from psycopg2 import IntegrityError
+from psycopg2.extensions import TransactionRollbackError
+
+from odoo import api, fields, models, release
+from odoo.exceptions import AccessError, UserError
+from odoo.fields import NO_ACCESS
+from odoo.tools import config
+
+from ..client import Client, OcostError, is_ours
+from .scope import OWN
+
+_logger = logging.getLogger(__name__)
+
+NIGHT = (20, 6)  # From 8 in the evening to 6 in the morning, their time.
+GONE = "urn:ocost:events:gone"
+
+
+def _server_mark():
+    """A random word this server keeps in its data folder."""
+    path = pathlib.Path(config["data_dir"]) / "ocost_server"
+    with contextlib.suppress(FileExistsError), path.open("x", encoding="ascii") as file:
+        file.write(uuid.uuid4().hex)
+    return path.read_text("ascii")
+
+
+class OcostConnection(models.Model):
+    """One Odoo company and one business in Ocost."""
+
+    _name = "ocost.connection"
+    _description = "Connection to Ocost"
+    _rec_name = "company_id"
+
+    company_id = fields.Many2one(
+        "res.company",
+        required=True,
+        readonly=True,
+        ondelete="cascade",
+        default=lambda self: self.env.company,
+    )
+    state = fields.Selection(
+        [
+            ("new", "Not connected"),
+            ("asking", "Waiting for your yes in Ocost"),
+            ("choosing", "Connected, nothing sent yet"),
+            ("on", "Connected"),
+            ("revoked", "Disconnected in Ocost"),
+            ("copy", "Paused: this is a copy"),
+        ],
+        default="new",
+        readonly=True,
+        required=True,
+    )
+    # Nobody reads these through Odoo, an administrator neither: only this
+    # module's own code, as superuser. So no export or call returns them.
+    token = fields.Char(groups=NO_ACCESS, copy=False, exportable=False)
+    device_code = fields.Char(groups=NO_ACCESS, copy=False, exportable=False)
+
+    user_code = fields.Char(string="Code", readonly=True, copy=False)
+    verification_url = fields.Char(readonly=True, copy=False)
+    code_until = fields.Datetime(readonly=True, copy=False)
+    poll_every = fields.Integer(default=5, readonly=True)
+    poll_next = fields.Datetime(readonly=True)
+
+    business_name = fields.Char(string="Business in Ocost", readonly=True)
+    instance = fields.Char(readonly=True, copy=False)
+    ocost_id = fields.Char(readonly=True, copy=False)
+    connected_at = fields.Datetime(readonly=True)
+
+    full_months = fields.Selection(
+        [("0", "None"), ("3", "3 months"), ("6", "6 months"), ("12", "12 months")],
+        string="Read in full",
+        default="3",
+        required=True,
+        help="Files of these last months are read in full. Older ones can be found "
+        "by their text, which costs less.",
+    )
+    at_night = fields.Boolean(
+        string="At night only", help="Files that are there already go over at night."
+    )
+    import_paused = fields.Boolean(readonly=True)
+    import_next = fields.Integer(readonly=True, copy=False)
+    import_done = fields.Boolean(readonly=True, copy=False)
+
+    cursor = fields.Char(readonly=True, copy=False)
+    looked_at = fields.Datetime(string="Last looked", readonly=True, copy=False)
+    compared_at = fields.Datetime(string="Last compared", readonly=True, copy=False)
+    compare_next = fields.Integer(readonly=True, copy=False)
+    retry_at = fields.Datetime(readonly=True, copy=False)
+    fails = fields.Integer(readonly=True, copy=False)
+    problem = fields.Char(readonly=True, copy=False)
+
+    files_total = fields.Integer(compute="_compute_files", string="Files in Odoo")
+    files_there = fields.Integer(compute="_compute_files", string="Searchable")
+    files_waiting = fields.Integer(compute="_compute_files", string="On the way")
+    scope_ids = fields.Many2many(
+        "ocost.scope", compute="_compute_scope", inverse="_inverse_scope"
+    )
+
+    _company_uniq = models.Constraint(
+        "unique (company_id)", "A company has one connection to Ocost."
+    )
+
+    # What the rest of Odoo asks, at every upload: kept in memory.
+
+    @api.model
+    @api.ormcache()
+    def _running(self):
+        """The connections whose files go over, by company."""
+        # sudo: every upload asks, whoever makes it.
+        found = self.sudo().search([("state", "in", ("on", "revoked"))])
+        return {c.company_id.id: c.id for c in found}
+
+    @api.model
+    def _for_company(self, company):
+        """The connection of this company or of the one it is a branch of. A
+        file of no company goes over only where there is one connection."""
+        running = self._running()
+        if not company:
+            return self.browse(running.values() if len(running) == 1 else ()).sudo()
+        for one in reversed(company.sudo().parent_ids):
+            if one.id in running:
+                return self.browse(running[one.id]).sudo()
+        return self
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        res = super().create(vals_list)
+        self.env.transaction.invalidate_ormcache()
+        return res
+
+    def write(self, vals):
+        res = super().write(vals)
+        if "state" in vals:
+            self.env.transaction.invalidate_ormcache()
+        return res
+
+    def unlink(self):
+        res = super().unlink()
+        self.env.transaction.invalidate_ormcache()
+        return res
+
+    def _speaking(self):
+        """In the company's language: what a job writes is read by people."""
+        lang = self.company_id.partner_id.lang
+        return self.with_context(lang=lang) if lang else self
+
+    # Which Odoo this is
+
+    def _this_instance(self):
+        """This database, on this server, and company. A copy has another
+        name, another `database.uuid` or, restored elsewhere, another server's
+        data folder, which no backup of a database holds."""
+        self.ensure_one()
+        # sudo: the database's own id, which only administrators may read.
+        uid = self.env["ir.config_parameter"].sudo().get_str("database.uuid")
+        parts = [uid, self.env.cr.dbname, str(self.company_id.id)]
+        if self.env["ir.attachment"]._storage() == "file":
+            # Its files lie in that folder, so it outlives a restart.
+            parts.append(_server_mark())
+        return str(uuid.uuid5(uuid.NAMESPACE_OID, ":".join(parts)))
+
+    def _client(self):
+        """The way to Ocost, or none: a copy of the database must not go on
+        as the original, neither sending nor searching."""
+        self.ensure_one()
+        connection = self.sudo()  # the token
+        if connection.state not in ("on", "choosing") or not connection.token:
+            raise OcostError("revoked")
+        # sudo: set by Odoo when it neutralizes a copy.
+        params = self.env["ir.config_parameter"].sudo()
+        if (
+            params.get_bool("database.is_neutralized")
+            or connection.instance != connection._this_instance()
+        ):
+            raise OcostError("copy")
+        return Client(connection.token)
+
+    def _failed(self, error):
+        """A call that didn't work, said in plain words; when it is not this
+        one file's fault, the connection waits, longer each time."""
+        self.ensure_one()
+        self.problem = self._words(error)
+        if error.kind == "revoked":
+            self.state = "revoked"
+            return
+        if error.kind == "copy":
+            self.state = "copy"
+            return
+        self.fails += 1
+        wait = 0
+        if error.kind == "busy":
+            wait = error.retry_after
+        elif error.kind == "offline" or self.fails >= 3:
+            wait = min(30 * 2 ** min(self.fails, 7), 3600)
+        if wait:
+            self.retry_at = fields.Datetime.now() + timedelta(seconds=wait)
+            self.env.ref("ocost.cron_send").sudo()._trigger(self.retry_at)
+
+    def _worked(self):
+        if self.fails or self.problem or self.retry_at:
+            self.write({"fails": 0, "problem": False, "retry_at": False})
+
+    @api.model
+    def _words(self, error):
+        if error.kind == "offline":
+            return self.env._(
+                "Ocost can't be reached. Everything waits and goes over later."
+            )
+        if error.kind == "busy":
+            return self.env._("Ocost asked to go slower. It goes on by itself.")
+        if error.kind == "revoked":
+            return self.env._(
+                "The connection was ended in Ocost. Connect again to go on."
+            )
+        if error.kind == "copy":
+            return self.env._("This database is a copy, so it doesn't sync.")
+        if error.kind == "server":
+            return self.env._("Ocost had a problem. It is tried again by itself.")
+        return {
+            403: self.env._("This connection may not do that in Ocost."),
+            404: self.env._("Ocost doesn't have this file any more."),
+            409: self.env._(
+                "Ocost has this file where this connection may not see it."
+            ),
+            413: self.env._("Larger than 25 MB."),
+            415: self.env._("A kind of file Ocost doesn't read."),
+        }.get(error.status, self.env._("Ocost didn't take it."))
+
+    # Connecting: a code to compare, no key to copy
+
+    @api.model
+    def action_settings(self):
+        """The current company's connection, made on first use."""
+        if not self.env.user.has_group("base.group_system"):
+            raise AccessError(self.env._("Only an administrator sets up Ocost."))
+        connection = self.search([("company_id", "=", self.env.company.id)])
+        if not connection:
+            connection = self.create({"company_id": self.env.company.id})
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Settings"),
+            "res_model": self._name,
+            "res_id": connection.id,
+            "views": [(False, "form")],
+        }
+
+    def action_connect(self):
+        self.ensure_one()
+        self.check_access("write")
+        # sudo: reads Odoo's own address and version for Ocost's page.
+        sudo = self.sudo()
+        module = sudo.env.ref("base.module_ocost")
+        enterprise = sudo.env["ir.module.module"]._get("web_enterprise")
+        instance = {
+            "id": self._this_instance(),
+            "url": sudo.get_base_url(),
+            "version": release.series,
+            "edition": "enterprise" if enterprise.state == "installed" else "community",
+            "company": self.company_id.name,
+            "company_id": str(self.company_id.id),
+        }
+        if self.company_id.vat:
+            instance["vat_id"] = self.company_id.vat
+        if sudo.env["ir.config_parameter"].get_bool("database.is_neutralized"):
+            raise UserError(
+                self.env._("This is a test copy of a database. It stays apart.")
+            )
+        try:
+            asked = Client().device(module.installed_version or None, instance)
+        except OcostError as e:
+            raise UserError(self._words(e)) from None
+        url = asked.get("verification_uri_complete") or asked["verification_uri"]
+        if not is_ours(url):
+            raise UserError(
+                self.env._("Ocost answered with an address that isn't its own.")
+            )
+        now = fields.Datetime.now()
+        sudo.write(
+            {
+                "state": "asking",
+                "device_code": asked["device_code"],
+                "user_code": asked["user_code"],
+                "verification_url": url,
+                "code_until": now + timedelta(seconds=int(asked["expires_in"])),
+                "poll_every": int(asked.get("interval") or 5),
+                "poll_next": now,
+                "instance": instance["id"],
+                "problem": False,
+            }
+        )
+        return True
+
+    def poll(self):
+        """Asks whether the owner said yes in Ocost; the state after it."""
+        self.ensure_one()
+        self.check_access("write")
+        sudo = self.sudo()  # the device code
+        now = fields.Datetime.now()
+        if sudo.state != "asking" or (sudo.poll_next and sudo.poll_next > now):
+            return sudo.state
+        sudo.poll_next = now + timedelta(seconds=sudo.poll_every)
+        try:
+            answer = Client().token(sudo.device_code)
+        except OcostError as e:
+            if e.error == "slow_down":
+                sudo.poll_every += 5
+            elif e.error == "authorization_pending" or e.kind in (
+                "offline",
+                "busy",
+                "server",
+            ):
+                if sudo.code_until < now:
+                    sudo._ask_ended(
+                        self.env._("The code has run out. Press Connect again.")
+                    )
+            elif e.error == "access_denied":
+                sudo._ask_ended(self.env._("Refused in Ocost."))
+            else:
+                sudo._ask_ended(
+                    self.env._("The code has run out. Press Connect again.")
+                )
+            return sudo.state
+        business = answer.get("business") or {}
+        if sudo.ocost_id != answer.get("connection_id"):
+            # Another connection: what the former one knew says nothing here,
+            # and its feed starts anew. The same one goes on where it was.
+            sudo._forget_files()
+            sudo.write({"cursor": False, "connected_at": now})
+        sudo.write(
+            {
+                "state": "choosing",
+                "token": answer["access_token"],
+                "business_name": business.get("name"),
+                "ocost_id": answer.get("connection_id"),
+                "fails": 0,
+                "retry_at": False,
+            }
+        )
+        sudo._ask_ended(False)
+        self.env["ocost.scope"]._refresh()
+        return sudo.state
+
+    def action_original(self):
+        """Moved or renamed, not copied: an administrator says so."""
+        self.ensure_one()
+        self.check_access("write")
+        sudo = self.sudo()  # whether there is still a token
+        if sudo.state == "copy" and sudo.token:
+            sudo.write(
+                {"state": "on", "instance": self._this_instance(), "problem": False}
+            )
+            sudo._wake()
+
+    def _ask_ended(self, problem):
+        self.write(
+            {
+                "state": "new" if self.state == "asking" else self.state,
+                "device_code": False,
+                "user_code": False,
+                "verification_url": False,
+                "problem": problem,
+            }
+        )
+
+    def action_cancel(self):
+        self.check_access("write")
+        self.sudo()._ask_ended(False)
+
+    def action_start(self):
+        """The yes that lets files go over: nothing is sent before it."""
+        self.ensure_one()
+        self.check_access("write")
+        if self.state != "choosing":
+            return
+        self.sudo().write(
+            {"state": "on", "import_next": 0, "import_done": False, "compare_next": 0}
+        )
+        rows = self.env["ocost.file"].sudo()  # the job's lines, asked anew
+        rows.search([("connection_id", "=", self.id)]).write(
+            {"state": "todo", "next_try": fields.Datetime.now(), "told": False}
+        )
+        self._wake()
+
+    def action_pause(self):
+        self.check_access("write")
+        for connection in self.sudo():
+            connection.import_paused = not connection.import_paused
+        self._wake()
+
+    def action_disconnect(self):
+        """Forgets the key here. What Ocost has stays there until somebody
+        ends the connection in Ocost, which the message says."""
+        self.check_access("write")
+        sudo = self.sudo()  # the token
+        sudo._forget_files()
+        sudo.write(
+            {
+                "state": "new",
+                "token": False,
+                "device_code": False,
+                "business_name": False,
+                "ocost_id": False,
+                "cursor": False,
+                "problem": self.env._(
+                    "Disconnected here. End it in Ocost under Settings too."
+                ),
+            }
+        )
+
+    def _forget_files(self):
+        """What Ocost knew of the files. Those it brought that fit no record
+        stay in their list: Odoo has them nowhere else."""
+        rows = self.env["ocost.file"].search([("connection_id", "in", self.ids)])
+        kept = rows.filtered(lambda r: r.res_model == OWN)
+        kept.write({"ocost_id": False, "told": False, "withdrawn": False})
+        (rows - kept).unlink()
+
+    def _wake(self):
+        # sudo: waking the job needs no right on scheduled actions.
+        self.env.ref("ocost.cron_send").sudo()._trigger()
+
+    # What the settings show
+
+    def _compute_scope(self):
+        scopes = self.env["ocost.scope"].search([])
+        for connection in self:
+            connection.scope_ids = scopes
+
+    def _inverse_scope(self):
+        """The switches write themselves (`ocost.scope`)."""
+
+    def _compute_files(self):
+        File = self.env["ocost.file"].sudo()  # counts, for administrators only
+        Attachment = self.env["ir.attachment"].sudo()
+        for connection in self:
+            mine = [("connection_id", "=", connection.id)]
+            connection.files_there = File.search_count(
+                [*mine, ("ocost_id", "!=", False), ("withdrawn", "=", False)]
+            )
+            connection.files_waiting = File.search_count(
+                [*mine, ("state", "in", ("todo", "reading"))]
+            )
+            domain = Attachment._ocost_domain()
+            if len(self._running()) > 1:
+                domain.append(("company_id", "=", connection.company_id.id))
+            connection.files_total = max(
+                Attachment.search_count(domain), connection.files_there
+            )
+
+    # What is new in Ocost: every minute
+
+    @api.model
+    def _cron_fetch(self):
+        for connection in self.search([("state", "in", ("on", "asking"))]):
+            connection = connection._speaking()
+            if connection.state == "asking":
+                connection.poll()
+            elif (
+                not connection.retry_at or connection.retry_at <= fields.Datetime.now()
+            ):
+                connection._alone(connection._fetch)
+            self.env["ir.cron"]._commit_progress(1)
+        self.env["ocost.file"]._bring_all()
+
+    def _alone(self, work):
+        """Two jobs met on one line: this one lets go. Its cursor wasn't kept
+        either, so what it read is read again the next minute."""
+        try:
+            return work()
+        except (TransactionRollbackError, IntegrityError):
+            self.env.cr.rollback()
+            return False
+
+    def _fetch(self):
+        """Reads the feed to its end; the cursor is kept with what it told."""
+        self.ensure_one()
+        try:
+            client = self._client()
+            while True:
+                page = client.events(self.cursor)
+                for event in page.get("events", []):
+                    self._event(event)
+                self.cursor = page.get("cursor") or self.cursor
+                self.looked_at = fields.Datetime.now()
+                self._worked()
+                self.env["ir.cron"]._commit_progress()
+                if not page.get("more"):
+                    return True
+        except OcostError as e:
+            if e.urn == GONE:
+                # Away for longer than Ocost keeps the feed: compare instead.
+                self.write({"cursor": False, "compared_at": False})
+                self.env.ref("ocost.cron_compare").sudo()._trigger()
+            else:
+                self._failed(e)
+            return False
+
+    def _event(self, event):
+        file, kind = event.get("file") or {}, event.get("type")
+        rows = self.env["ocost.file"].search(
+            [("connection_id", "=", self.id), ("ocost_id", "=", file.get("id"))]
+        )
+        if kind == "file.created":
+            if self._since_connected(event.get("at")):
+                rows._announced(self, file)
+        elif kind in ("file.read", "file.not_read", "file.failed"):
+            rows.filtered("forgotten").forgotten = False  # back from the Trash
+            rows._learn(file)
+        elif kind == "file.deleted":
+            rows._forgotten()
+
+    def _since_connected(self, at):
+        """What was in Ocost before stays there: connecting makes no bills."""
+        if not at or not self.connected_at:
+            return True
+        when = datetime.fromisoformat(at)
+        if when.tzinfo:
+            when = when.astimezone(pytz.utc).replace(tzinfo=None)
+        return when >= self.connected_at - timedelta(minutes=5)
+
+    # What is there already, and the nightly comparison: between the new ones
+
+    @api.model
+    def _cron_compare(self):
+        """Every night: new models listed, both sides compared again."""
+        self.env["ocost.scope"]._refresh()
+        for connection in self.search([("state", "=", "on")]):
+            connection = connection._speaking()
+            if connection._alone(connection._fetch):
+                connection._alone(connection._bring_missed)
+            connection.write(
+                {"compare_next": 0, "compared_at": False, "import_done": False}
+            )
+            connection.import_next = 0
+            self.env["ir.cron"]._commit_progress(1)
+        self._wake()
+
+    def _bring_missed(self):
+        """Files in Ocost since the last comparison that no event told of."""
+        since = max(
+            self.connected_at, fields.Datetime.now() - relativedelta(days=30)
+        ).isoformat()
+        try:
+            client, cursor = self._client(), None
+            while True:
+                page = client.changed_files(since + "Z", cursor)
+                for file in page.get("files", []):
+                    if file.get("status") == "read" and self._since_connected(
+                        file.get("created_at")
+                    ):
+                        file["content_hash"] = file.get("sha256")
+                        self.env["ocost.file"].search(
+                            [
+                                ("connection_id", "=", self.id),
+                                ("ocost_id", "=", file["id"]),
+                            ]
+                        )._announced(self, file)
+                cursor = page.get("next_cursor")
+                if not page.get("more") or not cursor:
+                    return
+        except OcostError as e:
+            self._failed(e)
+
+    def _import_now(self):
+        """Whether files that were there before may go over now."""
+        if self.import_paused:
+            return False
+        if not self.at_night:
+            return True
+        zone = pytz.timezone(self.company_id.partner_id.tz or self.env.user.tz or "UTC")
+        hour = datetime.now(zone).hour
+        return hour >= NIGHT[0] or hour < NIGHT[1]
+
+    def _reading(self, attachment):
+        """What came since connecting in full, and the last months; what is
+        older for the search alone."""
+        since = self.connected_at - relativedelta(months=int(self.full_months))
+        return "full" if attachment.create_date >= since else "search"

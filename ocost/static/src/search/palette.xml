@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ocost.Command">
+        <div class="o_ocost_command o_command_default d-block px-4 py-2 cursor-pointer">
+            <span class="d-flex justify-content-between gap-2"><b class="text-truncate" t-out="this.props.result.name"/><span class="badge text-bg-secondary flex-shrink-0" t-out="this.props.result.kind_name"/></span>
+            <span class="d-block text-muted small text-truncate" t-out="this.props.result.line"/>
+            <t t-if="this.props.result.passages.length" t-call="ocost.Passage" passage="this.props.result.passages[0]"/>
+        </div>
+    </t>
+</templates>
