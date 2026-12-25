@@ -85,4 +85,6 @@ class TestFolder(OcostCase):
         search = self.env["ocost.connection"].with_user(user).search_documents
         self.assertFalse(search("lift")["results"])
         document.access_internal = "view"
+        self.env.flush_all()
+        self.env.invalidate_all()  # as the next request would find it
         self.assertTrue(search("lift")["results"])
