@@ -73,6 +73,7 @@ class Ocost:
         self.fail = None  # a function of (method, path) that may raise
         self.allow = True  # the owner says yes at once
         self.folder = None
+        self.placed = {}  # sha256: the folders the demo's files arrive in
 
     # The owner's side
 
@@ -430,7 +431,9 @@ class Ocost:
             if path == "/arrive" and self.folder:  # the demo's button
                 name = query["name"][0].rsplit("/", 1)[-1]
                 with open(f"{self.folder}/{name}", "rb") as file:
-                    self.upload(name, file.read())
+                    content = file.read()
+                sha256 = hashlib.sha256(content).hexdigest()
+                self.upload(name, content, folders=self.placed.get(sha256, []))
                 return 200, {}
             if path == "/oauth/device":
                 return self.device(json.loads(body))
@@ -532,6 +535,7 @@ if __name__ == "__main__":
         with open(args.texts, encoding="utf-8") as f:
             for sha, said in json.load(f).items():
                 held.pages[sha] = said["pages"]
+                held.placed[sha] = said.get("folders", [])
                 if said.get("document"):
                     held.documents[sha] = said["document"]
     threading.Event().wait()
