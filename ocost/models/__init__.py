@@ -1,1 +1,1 @@
-from . import attachment, connection, file, scope, search
+from . import attachment, connection, file, folder, scope, search

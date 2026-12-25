@@ -15,7 +15,7 @@ class TestOutbox(OcostCase):
     def noted(self):
         self.env.flush_all()
         self.env.cr.precommit.run()
-        self.env.cr.execute("SELECT attachment FROM ocost_outbox")
+        self.env.cr.execute("SELECT attachment FROM ocost_outbox WHERE attachment > 0")
         return {r[0] for r in self.env.cr.fetchall()}
 
     def test_no_call_in_a_persons_transaction(self):

@@ -56,8 +56,12 @@ class TestScope(OcostCase):
         self.assertEqual(len(self.ocost.files), 1)
         scope.enabled = False
         self.run_job()
-        self.assertFalse(self.ocost.files, "switched off, they leave the search")
         self.assertEqual(self.line(attachment).state, "gone")
+        [file] = self.ocost.files.values()
+        self.assertFalse(file["said"]["records"])
+        self.assertNotIn("deleted", file["said"], "it is still in Odoo")
+        found = self.env["ocost.connection"].search_documents("Hello")["results"]
+        self.assertFalse(found, "switched off, they leave the search")
 
     def test_what_is_never_sent(self):
         """Of a person, of a channel, of a field, a link, too large, too small

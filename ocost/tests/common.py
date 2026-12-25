@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from odoo.tests import TransactionCase
 
+from ..seal import seal
 from . import fake_ocost
 from .fake_ocost import Refusal
 
@@ -45,13 +46,14 @@ class WithOcost:
         connection.sudo().write(
             {
                 "state": "on",
-                "token": token,
+                "token": seal(cls.env, token),
                 "ocost_id": held["id"],
                 "business_name": business,
                 "instance": connection._this_instance(),
                 "connected_at": "2026-01-01 00:00:00",
                 "import_done": True,
                 "compared_at": "2026-01-01 00:00:00",
+                "list_until": "2099-01-01 00:00:00",
             }
         )
         cls.env["ocost.scope"]._refresh()
@@ -91,11 +93,11 @@ class WithOcost:
         return [c for c in self.ocost.calls if c[0] == method and c[1].startswith(path)]
 
     @contextmanager
-    def ocost_down(self, status=None, **headers):
+    def ocost_down(self, status=None, urn="about:blank", **headers):
         """Ocost answers with this status, or not at all."""
 
         def fail(_method, _path):
-            raise Refusal(status, headers=headers)
+            raise Refusal(status, urn, headers=headers)
 
         if status:
             self.ocost.fail = fail

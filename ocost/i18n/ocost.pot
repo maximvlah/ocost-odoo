@@ -48,6 +48,13 @@ msgid "6 months"
 msgstr ""
 
 #. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid ""
+"<span class=\"flex-grow-1\">Files from Ocost lie in the folder “Ocost”. So "
+"far only administrators see them.</span>"
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.partner_form
 msgid "<span class=\"o_stat_text\">Search documents</span>"
 msgstr ""
@@ -63,9 +70,29 @@ msgid "A digest of the records Ocost was last told."
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_outbox__folder
+msgid "A folder: the job looks what lies in it."
+msgstr ""
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "A kind of file Ocost doesn't read."
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.folder_form
+msgid ""
+"Administrators always see it. It holds confidential files: share it only "
+"with those who may read all of them."
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.folder_form
+msgid ""
+"Administrators always see it. New folders below it start with the same "
+"people. Folders with pay slips and people's papers, private contracts and "
+"bank statements stay closed: share each on its own."
 msgstr ""
 
 #. module: ocost
@@ -117,6 +144,11 @@ msgid "Back to the results"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__bank
+msgid "Bank statements"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model,name:ocost.model_base
 msgid "Base"
 msgstr ""
@@ -159,12 +191,23 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__company_id
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__company_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__company_id
 msgid "Company"
 msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__compare_next
 msgid "Compare Next"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__confidential
+msgid "Confidential"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__confidential
+msgid "Confidential in Ocost, and not in a closed folder here."
 msgstr ""
 
 #. module: ocost
@@ -199,6 +242,7 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__connection_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__connection_id
 msgid "Connection"
 msgstr ""
 
@@ -229,6 +273,7 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_uid
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__create_uid
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_uid
 msgid "Created by"
 msgstr ""
@@ -236,6 +281,7 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_date
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__create_date
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_date
 msgid "Created on"
 msgstr ""
@@ -255,6 +301,17 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Date"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__put_away
+msgid "Deleted in Ocost, out of sight here."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Deleted in Ocost, put away here."
 msgstr ""
 
 #. module: ocost
@@ -300,6 +357,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:ocost.field_ir_attachment__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_outbox__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__display_name
 #: model:ir.model.fields,field_description:ocost.field_res_partner__display_name
@@ -336,8 +394,18 @@ msgid "Download the file"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.constraint,message:ocost.constraint_ocost_folder_ocost_uniq
+msgid "Each folder is there once."
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.constraint,message:ocost.constraint_ocost_scope_model_uniq
 msgid "Each model is listed once."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_folder__ocost_id
+msgid "Empty for the one above them all."
 msgstr ""
 
 #. module: ocost
@@ -364,6 +432,13 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__files
 msgid "Files"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.actions.act_window,help:ocost.action_folders
+msgid ""
+"Files from Ocost lie in folders of their own. Administrators see them, and "
+"whom they share them with."
 msgstr ""
 
 #. module: ocost
@@ -398,12 +473,27 @@ msgstr ""
 
 #. module: ocost
 #: model_terms:ir.actions.act_window,help:ocost.action_aside
-msgid "Files that arrive in Ocost and fit no record for sure wait here."
+msgid ""
+"Files that arrive in Ocost lie here in its folders. You see those shared "
+"with you."
 msgstr ""
 
 #. module: ocost
 #: model:ir.model,name:ocost.model_ocost_outbox
 msgid "Files that changed"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__folder_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__folder
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__folder
+#: model_terms:ir.ui.view,arch_db:ocost.file_search
+msgid "Folder"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ocost_folder
+msgid "Folder from Ocost"
 msgstr ""
 
 #. module: ocost
@@ -424,6 +514,7 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.actions.act_window,name:ocost.action_aside
+#: model:ir.actions.server,name:ocost.action_open_folder
 #: model:ir.ui.menu,name:ocost.menu_aside
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "From Ocost"
@@ -437,6 +528,11 @@ msgstr ""
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "From Odoo"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__given_name
+msgid "Given Name"
 msgstr ""
 
 #. module: ocost
@@ -456,6 +552,11 @@ msgid "Goes to Ocost"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__group_ids
+msgid "Groups who see it"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Holds the words"
@@ -465,6 +566,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:ocost.field_ir_attachment__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_outbox__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__id
 #: model:ir.model.fields,field_description:ocost.field_res_partner__id
@@ -487,6 +589,11 @@ msgid "Import Paused"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__old
+msgid "In Ocost before the two were connected, or made there."
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__full
 msgid "In full"
 msgstr ""
@@ -500,7 +607,7 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.xml:0
-msgid "In “From Ocost”, no record fits for sure"
+msgid "In the folder “"
 msgstr ""
 
 #. module: ocost
@@ -517,9 +624,15 @@ msgid "Invoice"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_folder__given_name
+msgid "Its name in Ocost, to know a new name in Odoo."
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__kind
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__kind
 msgid "Kind"
 msgstr ""
 
@@ -532,6 +645,7 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_uid
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__write_uid
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_uid
 msgid "Last Updated by"
 msgstr ""
@@ -539,6 +653,7 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_date
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__write_date
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_date
 msgid "Last Updated on"
 msgstr ""
@@ -554,6 +669,16 @@ msgid "Last looked"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__list_cursor
+msgid "List Cursor"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__list_until
+msgid "List Until"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Means the same"
@@ -561,6 +686,7 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__name
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__name
 msgid "Name"
 msgstr ""
 
@@ -580,6 +706,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/palette.js:0
 msgid "No document found"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.actions.act_window,help:ocost.action_folders
+msgid "No folder yet"
 msgstr ""
 
 #. module: ocost
@@ -627,6 +758,8 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__ocost_id
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__ocost_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__ocost_id
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__root
 #: model:ir.ui.menu,name:ocost.menu_root
 msgid "Ocost"
 msgstr ""
@@ -692,6 +825,14 @@ msgid "Ocost has this file where this connection may not see it."
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid ""
+"Ocost says these files are confidential. In Odoo they lie where more people "
+"may see them. You decide."
+msgstr ""
+
+#. module: ocost
 #: model:ir.actions.server,name:ocost.action_settings
 msgid "Ocost settings"
 msgstr ""
@@ -732,6 +873,11 @@ msgid "Odoo → Ocost"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__old
+msgid "Old"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__files_waiting
 msgid "On the way"
 msgstr ""
@@ -755,9 +901,18 @@ msgid "Only employees search here."
 msgstr ""
 
 #. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid ""
+"Only if this database was moved or renamed and the former one is gone. Two "
+"that sync as one would each make their own bills. Go on here?"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
+#: code:addons/ocost/static/src/sync/sync.xml:0
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
+#: model_terms:ir.ui.view,arch_db:ocost.file_list_folder
 msgid "Open"
 msgstr ""
 
@@ -788,9 +943,24 @@ msgid "Order confirmation"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__parent_id
+msgid "Parent"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__parent_path
+msgid "Parent Path"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Partner"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__complete_name
+msgid "Path"
 msgstr ""
 
 #. module: ocost
@@ -810,6 +980,16 @@ msgid "Paused: this is a copy"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__user_ids
+msgid "People who see it"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__people
+msgid "People's papers"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__poll_every
 msgid "Poll Every"
 msgstr ""
@@ -825,6 +1005,11 @@ msgid "Priority"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__private
+msgid "Private contracts"
+msgstr ""
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Pro forma"
@@ -833,6 +1018,21 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__problem
 msgid "Problem"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__project
+msgid "Project"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__put_away
+msgid "Put Away"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__put_in_id
+msgid "Put In"
 msgstr ""
 
 #. module: ocost
@@ -963,8 +1163,10 @@ msgid "Searching…"
 msgstr ""
 
 #. module: ocost
-#: model:res.groups,name:ocost.group_from_ocost
-msgid "Sees files from Ocost that fit no record"
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__confidential__seen
+msgid "Seen"
 msgstr ""
 
 #. module: ocost
@@ -990,6 +1192,16 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__sha256
 msgid "Sha256"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Share the folder"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__shared
+msgid "Shared"
 msgstr ""
 
 #. module: ocost
@@ -1073,6 +1285,16 @@ msgid "This is a test copy of a database. It stays apart."
 msgstr ""
 
 #. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "This is the original"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__confidential__told
+msgid "To look at"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__token
 msgid "Token"
 msgstr ""
@@ -1150,6 +1372,23 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__record_name
 msgid "Where"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__put_in_id
+msgid "Where Ocost last had it."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Who sees the folder"
+msgstr ""
+
+#. module: ocost
+#: model:ir.actions.act_window,name:ocost.action_folders
+#: model:ir.ui.menu,name:ocost.menu_folders
+msgid "Who sees the folders"
 msgstr ""
 
 #. module: ocost

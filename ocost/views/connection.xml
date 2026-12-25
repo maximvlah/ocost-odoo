@@ -19,6 +19,7 @@
                 </div>
                 <sheet>
                     <field name="import_paused" invisible="1"/>
+                    <field name="shared" invisible="1"/>
                     <field name="import_done" invisible="1"/>
                     <field name="verification_url" invisible="1"/>
                     <div class="oe_title">
@@ -31,6 +32,10 @@
                     </div>
                     <div invisible="state != 'asking'">
                         <field name="user_code" widget="ocost_code"/>
+                    </div>
+                    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status" invisible="state != 'on' or shared">
+                        <span class="flex-grow-1">Files from Ocost lie in the folder “Ocost”. So far only administrators see them.</span>
+                        <button name="action_share" type="object" class="btn btn-secondary" string="Share the folder"/>
                     </div>
                     <group invisible="state not in ('choosing', 'on')">
                         <group string="What is there already">

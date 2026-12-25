@@ -28,7 +28,7 @@ chrome=${CHROME_DIR:-$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linu
 docker image inspect "$image" >/dev/null 2>&1 ||
   docker build -q -t "$image" --build-arg VERSION="$version" "$here/dev" >/dev/null
 docker network inspect ocost-odoo >/dev/null 2>&1 || docker network create ocost-odoo >/dev/null
-if ! docker inspect ocost-odoo-db >/dev/null 2>&1; then
+if ! docker container inspect ocost-odoo-db >/dev/null 2>&1; then
   docker run -d --name ocost-odoo-db --network ocost-odoo -v ocost-odoo-db:/var/lib/postgresql/data \
     -e POSTGRES_USER=odoo -e POSTGRES_PASSWORD=odoo -e POSTGRES_DB=postgres postgres:17.10 >/dev/null
 fi

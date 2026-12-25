@@ -160,6 +160,14 @@ ARRIVES = [
         ],
     ),
     (
+        "Grundriss_Turm_B.pdf",
+        False,
+        None,
+        {"kind": "other", "issue_date": "2026-11-02"},
+        ["Tower B\nFloor plan, lift shaft and machine room"],
+        [{"id": "p-1", "name": "Tower B", "kind": "project"}],
+    ),
+    (
         "Letter of 9 November.pdf",
         False,
         None,
@@ -207,13 +215,14 @@ if __name__ == "__main__":
     folder = pathlib.Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
     texts, listed = {}, []
-    for name, scan, where, document, pages in FILES + ARRIVES:
+    for name, scan, where, document, pages, *folders in FILES + ARRIVES:
         content = scanned(name, pages) if scan else written(pages)
         (folder / name).write_bytes(content)
         sha256 = hashlib.sha256(content).hexdigest()
         texts[sha256] = {
             "pages": [p.replace("\n", " · ") for p in pages],
             "document": document,
+            "folders": folders[0] if folders else [],
         }
         listed.append({"name": name, "where": where, "sha256": sha256})
     (folder / "texts.json").write_text(json.dumps(texts), "utf-8")

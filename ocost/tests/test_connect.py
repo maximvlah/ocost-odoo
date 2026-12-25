@@ -1,6 +1,8 @@
 import logging
 import pathlib
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import MagicMock as Mock
 from unittest.mock import patch
 
 from odoo.exceptions import AccessError, UserError
@@ -8,6 +10,7 @@ from odoo.tests import new_test_user, tagged
 from odoo.tools import config, file_path
 
 from ..client import Client, OcostError, is_ours
+from ..seal import seal, server_mark, unseal
 from .common import TOKEN, OcostCase
 
 
@@ -71,7 +74,7 @@ class TestConnect(OcostCase):
             connection.read(["state"])
 
     def test_nobody_reads_the_token(self):
-        self.connection.token = TOKEN
+        self.connection.token = seal(self.env, TOKEN)
         connection = self.connection.with_user(self.env.ref("base.user_admin"))
         with self.assertRaises(AccessError):
             connection.read(["token"])
@@ -90,7 +93,8 @@ class TestConnect(OcostCase):
             with self.ocost_down():
                 self.connection._fetch()
             logging.getLogger("test").debug("at least one line")
-        self.assertNotIn(self.connection.sudo().token, "\n".join(logs.output))
+        token = unseal(self.env, self.connection.sudo().token)
+        self.assertNotIn(token, "\n".join(logs.output))
         with self.ocost_down(), self.assertRaises(OcostError) as e:
             Client(TOKEN).search({"q": "a secret question"})
         self.assertNotIn(TOKEN, repr(e.exception))
@@ -106,7 +110,7 @@ class TestConnect(OcostCase):
 
     def copied(self):
         """The same database under another name or id."""
-        self.connection.sudo().write({"state": "on", "token": TOKEN})
+        self.connection.sudo().write({"state": "on", "token": seal(self.env, TOKEN)})
         self.connection.instance = self.connection._this_instance()
         self.env["ir.config_parameter"].set_str("database.uuid", "another")
 
@@ -129,7 +133,7 @@ class TestConnect(OcostCase):
 
     def test_restored_on_another_server(self):
         """The same name and `database.uuid`, as a plain restore keeps them."""
-        self.connection.sudo().write({"state": "on", "token": TOKEN})
+        self.connection.sudo().write({"state": "on", "token": seal(self.env, TOKEN)})
         self.connection.instance = self.connection._this_instance()
         self.connection._client()
         with (
@@ -140,6 +144,30 @@ class TestConnect(OcostCase):
             self.connection._client()
         self.assertEqual(e.exception.kind, "copy")
 
+    def test_the_secret_is_there_whole_for_every_worker(self):
+        with (
+            tempfile.TemporaryDirectory() as fresh,
+            patch.dict(config.options, {"data_dir": fresh}),
+            ThreadPoolExecutor(16) as workers,
+        ):
+            env = Mock()
+            env.__getitem__.return_value._storage.return_value = "file"
+            marks = set(workers.map(lambda _i: server_mark(env), range(64)))
+            self.assertEqual(len(marks), 1)
+            self.assertEqual(len(list(pathlib.Path(fresh).iterdir())), 1)
+
+    def test_the_key_is_sealed_with_what_is_not_in_the_database(self):
+        self.connection.token = seal(self.env, TOKEN)
+        self.env.flush_all()
+        self.env.cr.execute("SELECT token FROM ocost_connection")
+        self.assertNotIn(TOKEN, str(self.env.cr.fetchall()))
+        with (
+            tempfile.TemporaryDirectory() as elsewhere,
+            patch.dict(config.options, {"data_dir": elsewhere}),
+            self.assertRaises(OcostError),
+        ):
+            unseal(self.env, self.connection.token)
+
     def test_a_copy_does_not_search(self):
         self.copied()
         self.ocost.calls.clear()
@@ -148,7 +176,7 @@ class TestConnect(OcostCase):
         self.assertFalse(self.ocost.calls)
 
     def test_neutralized(self):
-        self.connection.sudo().write({"state": "on", "token": TOKEN})
+        self.connection.sudo().write({"state": "on", "token": seal(self.env, TOKEN)})
         self.env.flush_all()
         sql = pathlib.Path(file_path("ocost/data/neutralize.sql")).read_text("utf-8")
         self.env.cr.execute(sql)
@@ -161,7 +189,9 @@ class TestConnect(OcostCase):
             self.connection.action_connect()
 
     def test_ended_in_ocost(self):
-        self.connection.sudo().write({"state": "on", "token": "ocost_sk_gone"})
+        self.connection.sudo().write(
+            {"state": "on", "token": seal(self.env, "ocost_sk_gone")}
+        )
         self.connection.instance = self.connection._this_instance()
         self.run_job("fetch")
         self.assertEqual(self.connection.state, "revoked")

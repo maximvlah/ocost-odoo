@@ -11,6 +11,15 @@
                     <button t-if="this.state.status.state !== 'on'" type="button" class="btn btn-primary" t-on-click="this.settings">Settings</button>
                 </div>
                 <div t-if="this.state.status.problem" class="alert alert-warning mb-0 rounded-0" role="status" t-out="this.state.status.problem"/>
+                <div t-if="this.state.status.look.length" class="o_ocost_look alert alert-warning mb-0 rounded-0 d-grid gap-2" role="status">
+                    <span>Ocost says these files are confidential. In Odoo they lie where more people may see them. You decide.</span>
+                    <div t-foreach="this.state.status.look" t-as="row" t-key="row.id" class="d-flex flex-wrap align-items-center gap-2">
+                        <b class="text-truncate" t-out="row.name"/>
+                        <span t-if="row.where" class="flex-grow-1 text-truncate" t-out="row.where"/>
+                        <button type="button" class="btn btn-secondary btn-sm" t-on-click="() => this.open(row)">Open</button>
+                        <button type="button" class="btn btn-link btn-sm" t-on-click="() => this.seen(row)">Seen</button>
+                    </div>
+                </div>
                 <div t-if="this.state.status.importing" class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom">
                     <span>What is there already, newest first</span>
                     <div class="progress flex-grow-1" role="progressbar" aria-label="What is there already" t-att-aria-valuenow="this.percent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" t-attf-style="width: {{this.percent}}%"/></div>
@@ -20,7 +29,7 @@
                     <button t-foreach="this.state.status.rows" t-as="row" t-key="row.id" type="button" class="o_ocost_row btn d-flex flex-wrap flex-md-nowrap gap-2 w-100 text-start rounded-0 px-3 py-2" t-on-click="() => this.open(row)">
                         <span class="text-muted text-nowrap"><t t-if="row.in">Ocost → Odoo</t><t t-else="">Odoo → Ocost</t></span>
                         <b class="flex-grow-1 text-truncate" t-out="row.name"/>
-                        <span class="o_ocost_where text-truncate"><t t-if="row.aside">In “From Ocost”, no record fits for sure</t><t t-elif="row.reason" t-out="row.reason"/><t t-else="" t-out="row.where"/></span>
+                        <span class="o_ocost_where text-truncate"><t t-if="row.folder">In the folder “<t t-out="row.folder"/>”</t><t t-elif="row.reason" t-out="row.reason"/><t t-else="" t-out="row.where"/></span>
                         <span class="badge flex-shrink-0 align-self-center" t-att-class="this.tone(row)" t-out="row.state_name"/>
                     </button>
                 </div>
