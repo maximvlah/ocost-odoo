@@ -1,6 +1,6 @@
 # version: 19.0 | 20.0 (the branch's own), edition: community | enterprise
 
-# Odoo with the addon, at http://localhost:8219 (enterprise 8319)
+# Odoo with the addon, at http://localhost:8719 (enterprise 8819)
 up version="19.0" edition="community":
     dev/odoo.sh {{version}} {{edition}} up
 

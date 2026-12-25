@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One Odoo for this repository: `odoo.sh <version> <edition> <up|test|demo|shell|down> …`.
-# Its containers, ports (127.0.0.1 alone) and volumes are its own.
+# Its containers, ports (127.0.0.1 alone, none from 8190 to 8699 or 3190 to
+# 3699, which are the Ocost repository's journeys') and volumes are its own.
 set -euo pipefail
 version=$1 edition=$2 what=$3
 shift 3
@@ -8,8 +9,8 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 enterprise=${ODOO_ENTERPRISE:-$here/../odoo-enterprise}/$version
 image=ocost-odoo:$version
 name=ocost-odoo-${version%.0}-$edition
-port=82${version%.0}
-[[ $edition == enterprise ]] && port=83${version%.0}
+port=87${version%.0}
+[[ $edition == enterprise ]] && port=88${version%.0}
 modules=ocost,ocost_account,ocost_purchase
 apps=account,purchase_stock,sale_management,project
 paths=/addons
