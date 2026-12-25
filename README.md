@@ -9,6 +9,8 @@ Find every document in Odoo, scans too, by words and by meaning; files go betwee
 
 One branch per Odoo version (`19.0`, `20.0`), Community and Enterprise, on an own server or Odoo.sh. Needs an Ocost account.
 
+**Documentation:** [ocost.io/docs/en/odoo](https://ocost.io/docs/en/odoo) · [Deutsch](https://ocost.io/docs/de/odoo) · [Ocost](https://ocost.io)
+
 | Module | Does |
 | --- | --- |
 | `ocost` | Connecting with a code, the sync, the search page, Ctrl K, a search on each partner, "In sync" |
