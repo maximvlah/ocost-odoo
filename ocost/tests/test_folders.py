@@ -1,0 +1,299 @@
+from odoo.exceptions import AccessError
+from odoo.tests import HttpCase, new_test_user, tagged
+
+from .common import WithOcost, pdf
+
+TOWER = {"id": "f-1", "name": "Tower B", "kind": "project"}
+GARAGE = {"id": "f-2", "name": "Garage", "kind": "project"}
+PLANS = {"id": "f-3", "name": "Plans", "kind": "folder"}
+PAPERS = {"id": "f-4", "name": "Pay slips", "kind": "people"}
+PRIVATE = {"id": "f-5", "name": "Private contracts", "kind": "private"}
+
+
+@tagged("post_install", "-at_install")
+class TestFolders(WithOcost, HttpCase):
+    """Files from Ocost in Odoo: where they lie, who gets at them by every way
+    there is, and what a change on either side does to the other. The same tests
+    with the addon's own list and with Enterprise's Documents."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.start_ocost()
+        cls.documents = "documents.document" in cls.env
+        cls.member, cls.clerk = (
+            new_test_user(cls.env, name, groups="base.group_user", password=name * 2)
+            for name in ("member", "clerk")
+        )
+        cls.partner = cls.env["res.partner"].create({"name": "Aufzug West KG"})
+
+    def arrive(self, name="Plan.pdf", text="lift plan", folders=(TOWER,), **document):
+        file_id = self.ocost.upload(name, pdf(text), folders=folders, **document)
+        self.sync()
+        return self.env["ocost.file"].search([("ocost_id", "=", file_id)])
+
+    def sync(self):
+        self.run_job("fetch")
+        self.run_job()
+
+    def file(self, row):
+        return self.env["ir.attachment"].browse(row.attachment)
+
+    def folder(self, step=None):
+        kind = [("ocost_id", "=", step["id"])] if step else [("kind", "=", "root")]
+        return self.env["ocost.folder"].search(kind)
+
+    def share(self, folder, user, on=True):
+        """As an administrator does it, by Odoo's own means."""
+        if self.documents:
+            role = ("view" if on else False, False)
+            folder._document().action_update_access_rights(
+                partners={user.partner_id.id: role}
+            )
+        else:
+            change = (4 if on else 3, user.id)
+            folder.with_user(self.env.ref("base.user_admin")).write(
+                {"user_ids": [change]}
+            )
+
+    def ways(self, user, row):
+        """Every way to a file, and whether it opened."""
+        self.env.flush_all()
+        self.env.invalidate_all()
+        env = self.env(user=user, su=False)
+        file = env["ir.attachment"].browse(row.attachment)
+        ask = env["ocost.connection"].search_documents
+        word = self.file(row).name[:6]
+        ways = {"search": file.id in [r["id"] for r in ask("lift")["results"]]}
+        with self.ocost_down():
+            ways["name"] = file.id in [r["id"] for r in ask(word)["results"]]
+        ways["id"] = file.has_access("read")
+        ways["list"] = bool(env["ir.attachment"].search([("id", "=", file.id)]))
+        pages = {"download": f"/web/content/{file.id}?download=1"}
+        pages["preview"] = f"/web/content/{file.id}"
+        if self.documents:
+            document = self.env["documents.document"].search(
+                [("attachment_id", "=", file.id)]
+            )
+            ways["app"] = bool(
+                env["documents.document"].search([("id", "=", document.id)])
+            )
+            for page in ("content", "thumbnail"):
+                token = document.access_token
+                pages[f"link {page}"] = f"/documents/{page}/{token}"
+        else:
+            ways["app"] = bool(env["ocost.file"].search([("id", "=", row.id)]))
+        self.authenticate(user.login, user.login * 2)
+        for way, page in pages.items():
+            answer = self.url_open(page)
+            ways[way] = answer.ok and answer.content.startswith(b"%PDF")
+        if not ways.pop("link thumbnail", False):
+            return ways
+        return {**ways, "link thumbnail": True}
+
+    def assertOpen(self, user, row):
+        ways = self.ways(user, row)
+        self.assertEqual(ways, dict.fromkeys(ways, True))
+
+    def assertClosed(self, user, row):
+        ways = self.ways(user, row)
+        self.assertEqual(ways, dict.fromkeys(ways, False))
+
+    # Who sees it
+
+    def test_administrators_alone_until_it_is_shared(self):
+        row = self.arrive()
+        self.assertClosed(self.clerk, row)
+        self.assertFalse(self.connection.shared)
+        self.share(self.folder(TOWER), self.member)
+        self.env.invalidate_all()
+        self.assertTrue(self.connection.shared)
+        self.assertOpen(self.member, row)
+        self.assertClosed(self.clerk, row)
+        self.share(self.folder(TOWER), self.member, on=False)
+        self.assertClosed(self.member, row)
+        with self.assertRaises(AccessError):
+            self.file(row).with_user(self.clerk).read(["raw"])
+
+    def test_a_new_folder_starts_as_the_one_above_it(self):
+        self.arrive("First.pdf", "first", [])
+        self.share(self.folder(), self.member)
+        row = self.arrive()
+        self.assertOpen(self.member, row)
+        self.assertClosed(self.clerk, row)
+
+    def test_confidential_folders_start_closed_and_stay_so(self):
+        """Under a shared one, and when the one above is shared after."""
+        self.arrive("First.pdf", "first", [])
+        self.share(self.folder(), self.member)
+        slip = self.arrive("Payslip.pdf", "lift slip", [PAPERS])
+        contract = self.arrive("Contract.pdf", "lift contract", [PRIVATE, PLANS])
+        for row in (slip, contract):
+            self.assertClosed(self.member, row)
+        self.share(self.folder(), self.clerk)
+        if self.documents:
+            self.folder()._document().action_update_access_rights(
+                access_internal="view"
+            )
+        for row in (slip, contract):
+            self.assertClosed(self.clerk, row)
+            self.assertClosed(self.member, row)
+        self.share(self.folder(PAPERS), self.clerk)
+        self.assertOpen(self.clerk, slip)
+        self.assertClosed(self.clerk, contract)
+        self.assertClosed(self.member, slip)
+
+    def test_confidential_files_are_no_bill_and_on_no_record(self):
+        belongs = [{"record": {"ref": f"res.partner,{self.partner.id}"}}]
+        for name, folder in (("A.pdf", PAPERS), ("B.pdf", PRIVATE)):
+            row = self.arrive(
+                name,
+                name,
+                [folder],
+                kind="invoice",
+                direction="incoming",
+                belongs_to=belongs,
+            )
+            self.assertTrue(row.aside)
+            self.assertNotIn(row.res_model, ("account.move", "res.partner"))
+
+    def test_a_sync_never_touches_the_sharing(self):
+        row = self.arrive()
+        self.share(self.folder(TOWER), self.member)
+        self.ocost.rename_folder({**TOWER, "name": "Tower Beta"})
+        self.ocost.change(row.ocost_id, "file.read")
+        self.arrive("Second.pdf", "second", [{**TOWER, "name": "Tower Beta"}])
+        self.assertEqual(self.folder(TOWER).name, "Tower Beta")
+        self.assertOpen(self.member, row)
+
+    def test_nobody_shares_but_who_may(self):
+        self.arrive()
+        with self.assertRaises(AccessError):
+            self.folder(TOWER).with_user(self.clerk).write({"name": "Mine"})
+        with self.assertRaises(AccessError):
+            self.connection.with_user(self.clerk).action_share()
+
+    # What changes on one side
+
+    def test_moved_in_ocost(self):
+        row = self.arrive()
+        self.share(self.folder(TOWER), self.member)
+        self.ocost.change(row.ocost_id, folders=[GARAGE])
+        self.sync()
+        self.assertEqual(row.folder_id, self.folder(GARAGE))
+        self.assertClosed(self.member, row)
+
+    def test_moved_in_odoo_first(self):
+        row = self.arrive()
+        self.arrive("Other.pdf", "other", [GARAGE])
+        self.arrive("Third.pdf", "third", [PLANS])
+        self.move(row, self.folder(GARAGE))
+        self.sync()
+        said = self.ocost.files[row.ocost_id]["said"]["folders"]
+        self.assertEqual([f["name"] for f in said], ["Garage"])
+        self.assertEqual(said[0]["id"], GARAGE["id"])
+        self.ocost.change(row.ocost_id, folders=[PLANS])
+        self.sync()
+        said = self.ocost.files[row.ocost_id]["said"]["folders"]
+        self.assertEqual([f["name"] for f in said], ["Garage"], "Odoo's stands")
+
+    def move(self, row, folder):
+        if self.documents:
+            row._document().folder_id = folder._document()
+        else:
+            row.with_user(self.env.ref("base.user_admin")).folder_id = folder
+
+    def test_renamed_on_either_side(self):
+        row = self.arrive()
+        self.ocost.change(row.ocost_id, "file.renamed", name="Plan 2.pdf")
+        self.sync()
+        self.assertEqual(self.file(row).name, "Plan 2.pdf")
+        self.file(row).name = "Plan 3.pdf"
+        self.ocost.change(row.ocost_id, "file.renamed", name="Plan 4.pdf")
+        self.sync()
+        self.assertEqual(self.file(row).name, "Plan 3.pdf", "both at once: Odoo's")
+        self.assertEqual(self.ocost.files[row.ocost_id]["name"], "Plan 3.pdf")
+
+    def test_a_folder_renamed_in_odoo(self):
+        row = self.arrive()
+        self.folder(TOWER).name = "Turm B"
+        self.ocost.rename_folder({**TOWER, "name": "Tower Beta"})
+        self.sync()
+        self.assertEqual(self.folder(TOWER).name, "Turm B")
+        said = self.ocost.files[row.ocost_id]["said"]["folders"]
+        self.assertEqual([f["name"] for f in said], ["Turm B"])
+
+    def test_deleted_and_restored_in_ocost(self):
+        row = self.arrive()
+        self.share(self.folder(TOWER), self.member)
+        self.ocost.delete(row.ocost_id)
+        self.sync()
+        self.assertTrue(self.file(row).exists(), "put away, not destroyed")
+        self.assertFalse(self.ways(self.member, row)["app"])
+        self.assertFalse(self.ways(self.member, row)["search"])
+        self.assertFalse(self.sent(), "not sent back")
+        self.ocost.restore(row.ocost_id)
+        self.sync()
+        self.assertOpen(self.member, row)
+
+    def test_deleted_in_odoo(self):
+        row = self.arrive()
+        self.file(row).unlink()
+        self.sync()
+        self.assertIn(row.ocost_id, self.ocost.trash)
+        self.assertTrue(self.ocost.trash[row.ocost_id]["said"]["deleted"])
+
+    def test_deleted_in_ocost_it_stays_on_its_record(self):
+        attachment = self.attach(self.partner, "lift offer", "Offer.pdf")
+        self.sync()
+        row = self.line(attachment)
+        self.ocost.delete(row.ocost_id)
+        self.sync()
+        self.assertTrue(attachment.exists())
+        self.assertTrue(row.forgotten)
+
+    def test_the_same_change_twice(self):
+        row = self.arrive()
+        for _i in range(2):
+            self.ocost.change(row.ocost_id, folders=[GARAGE])
+        self.sync()
+        self.sync()
+        self.assertEqual(len(self.env["ocost.file"].search([])), 1)
+        puts = len(self.sent("PUT"))
+        self.connection.cursor = False
+        self.sync()
+        self.assertEqual(row.folder_id, self.folder(GARAGE))
+        self.assertEqual(len(self.sent("PUT")), puts, "nothing new to say")
+
+    def test_hours_apart(self):
+        """No line for hours: everything is done once it is back."""
+        row = self.arrive()
+        with self.ocost_down():
+            mine = self.attach(self.partner, "sent later", "Later.pdf")
+            self.file(row).name = "Named meanwhile.pdf"
+            self.sync()
+        self.ocost.upload("Meanwhile.pdf", pdf("meanwhile"), folders=[TOWER])
+        self.connection.retry_at = "2026-01-01 00:00:00"
+        self.sync()
+        self.sync()
+        names = {f["name"] for f in self.ocost.files.values()}
+        self.assertEqual(names, {"Named meanwhile.pdf", "Later.pdf", "Meanwhile.pdf"})
+        self.assertTrue(self.line(mine).ocost_id)
+        self.assertEqual(self.env["ocost.file"].search_count([]), 3)
+
+    def test_two_companies_two_folders(self):
+        second = self.env["res.company"].create({"name": "Zweite GmbH"})
+        other = self.connect(second, "ocost_sk_second", "Zweite GmbH")
+        self.ocost.upload("Theirs.pdf", pdf("lift theirs"), "Zweite GmbH")
+        self.arrive()
+        row = self.env["ocost.file"].search([("connection_id", "=", other.id)])
+        self.assertEqual(row.company_id, second)
+        self.env.ref("base.user_admin").company_ids += second
+        self.assertNotEqual(row.folder_id, self.folder(TOWER).parent_id)
+        if self.documents:  # to all employees: those of that company
+            row.folder_id._document().action_update_access_rights(
+                access_internal="view"
+            )
+        else:
+            self.share(row.folder_id, self.member)
+        self.assertClosed(self.member, row)

@@ -143,10 +143,11 @@ class Client:
             timeout=UPLOAD_TIMEOUT,
         )
 
-    def set_records(self, file_id, records):
-        """Those and no others: with none left, the file goes from there."""
+    def set_records(self, file_id, records, **about):
+        """All that Odoo holds of a file: those records and no others, its
+        `name` and `folders`, or that it was `deleted` here."""
         return self.call(
-            "PUT", f"{API}/files/{file_id}/records", json={"records": records}
+            "PUT", f"{API}/files/{file_id}/records", json={"records": records, **about}
         )
 
     def document(self, file_id):
@@ -168,7 +169,9 @@ class Client:
         return known
 
     def changed_files(self, since, cursor=None):
-        params = {"cursor": cursor} if cursor else {"updated_since": since}
+        params = {"cursor": cursor} if cursor else {}
+        if since and not cursor:
+            params["updated_since"] = since
         return self.call("GET", f"{API}/files", params={**params, "limit": 100})
 
     def events(self, after):

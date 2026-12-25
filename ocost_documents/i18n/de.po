@@ -6,14 +6,15 @@ msgstr ""
 "Language: de\n"
 
 #. module: ocost_documents
-#: model:ir.model,name:ocost_documents.model_res_company
-msgid "Companies"
-msgstr "Unternehmen"
+#: model:ir.model,name:ocost_documents.model_ocost_connection
+msgid "Connection to Ocost"
+msgstr "Verbindung zu Ocost"
 
 #. module: ocost_documents
 #. odoo-python
 #: code:addons/ocost_documents/models/file.py:0
 #: model:ir.model,name:ocost_documents.model_documents_document
+#: model:ir.model.fields,field_description:ocost_documents.field_ocost_folder__document_id
 msgid "Document"
 msgstr "Dokument"
 
@@ -23,7 +24,6 @@ msgid "File in Ocost"
 msgstr "Datei in Ocost"
 
 #. module: ocost_documents
-#. odoo-python
-#: code:addons/ocost_documents/models/company.py:0
-msgid "From Ocost"
-msgstr "Aus Ocost"
+#: model:ir.model,name:ocost_documents.model_ocost_folder
+msgid "Folder from Ocost"
+msgstr "Ordner aus Ocost"

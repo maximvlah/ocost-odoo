@@ -167,6 +167,7 @@ class TestSync(OcostCase):
         self.env.invalidate_all()
         missed = self.ocost.upload("missed.pdf", pdf("missed"))
         self.ocost.events.pop()
+        self.connection.list_until = "2026-01-01 00:00:00"
         self.run_job("compare")
         self.run_job()
         self.run_job("fetch")
@@ -223,25 +224,40 @@ class TestSync(OcostCase):
         [file_id] = self.ocost.files
         self.ocost.delete(file_id)
         self.run_job("fetch")
+        self.run_job()
         attachment.name = "Another name.pdf"
         self.run_job()
         self.assertTrue(attachment.exists())
         self.assertFalse(self.ocost.files, "not sent again")
 
-    def test_what_was_there_before_connecting_stays(self):
+    def test_what_was_there_before_connecting_comes_too(self):
+        """Once, by the list, and into its folder alone: never as a bill."""
         self.connection.connected_at = "2099-01-01 00:00:00"
-        self.ocost.upload("Old.pdf", pdf("old"))
+        self.ocost.upload(
+            "Old.pdf",
+            pdf("old"),
+            kind="invoice",
+            direction="incoming",
+            belongs_to=[{"record": {"ref": f"res.partner,{self.partner.id}"}}],
+        )
+        self.ocost.events.clear()
+        self.connection.list_until = False
         self.run_job("fetch")
-        self.assertFalse(self.env["ocost.file"].search([]))
-        self.assertTrue(self.connection.cursor)
+        self.run_job()
+        row = self.env["ocost.file"].search([])
+        self.assertEqual((row.state, row.folder_id.kind), ("filed", "root"))
+        self.assertFalse(self.sent())
+        self.connection.list_until = False
+        self.run_job("fetch")
+        self.assertEqual(self.env["ocost.file"].search_count([]), 1)
 
     def test_away_longer_than_the_feed_is_kept(self):
         self.ocost.upload("Missed.pdf", pdf("missed"))
         self.ocost.events.clear()
         self.connection.cursor = "old"
         self.run_job("fetch")
-        self.assertFalse(self.connection.cursor)
         self.run_job("compare")
+        self.run_job()
         self.run_job("fetch")
         self.assertTrue(self.env["ocost.file"].search([]).attachment)
 

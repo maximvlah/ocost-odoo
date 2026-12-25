@@ -17,6 +17,19 @@
             </list>
         </field>
     </record>
+    <record id="file_list_folder" model="ir.ui.view">
+        <field name="model">ocost.file</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" multi_edit="1" default_order="changed_at desc, id desc">
+                <field name="name"/>
+                <field name="folder_id" options="{'no_create': True, 'no_open': True}"/>
+                <field name="record_name"/>
+                <field name="changed_at" readonly="1"/>
+                <button name="action_open" type="object" string="Open" class="btn-link"/>
+            </list>
+        </field>
+    </record>
     <record id="file_kanban" model="ir.ui.view">
         <field name="model">ocost.file</field>
         <field name="arch" type="xml">
@@ -40,6 +53,8 @@
                 <filter name="from_ocost" string="From Ocost" domain="[('direction', '=', 'in')]"/>
                 <filter name="to_ocost" string="From Odoo" domain="[('direction', '=', 'out')]"/>
                 <separator/>
+                <filter name="by_folder" string="Folder" context="{'group_by': 'folder_id'}"/>
+                <separator/>
                 <filter name="waiting" string="Waiting" domain="[('state', 'in', ('todo', 'reading'))]"/>
                 <filter name="not_searchable" string="Not taken or not read" domain="[('state', 'in', ('held', 'unread'))]"/>
             </search>
@@ -53,13 +68,14 @@
     </record>
     <record id="action_aside" model="ir.actions.act_window">
         <field name="name">From Ocost</field>
-        <field name="path">from-ocost</field>
         <field name="res_model">ocost.file</field>
         <field name="view_mode">list,kanban</field>
-        <field name="domain">[('res_model', '=', 'ocost.file')]</field>
+        <field name="domain">[('folder_id', '!=', False), ('forgotten', '=', False), ('attachment', '!=', False)]</field>
+        <field name="context">{'search_default_by_folder': 1}</field>
+        <field name="view_ids" eval="[Command.clear(), Command.create({'view_mode': 'list', 'view_id': ref('file_list_folder')}), Command.create({'view_mode': 'kanban', 'view_id': ref('file_kanban')})]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Nothing here</p>
-            <p>Files that arrive in Ocost and fit no record for sure wait here.</p>
+            <p>Files that arrive in Ocost lie here in its folders. You see those shared with you.</p>
         </field>
     </record>
 </odoo>

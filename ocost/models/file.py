@@ -94,7 +94,7 @@ class OcostFile(models.Model):
     sha1 = fields.Char(readonly=True)
     sha256 = fields.Char(index=True, readonly=True)
 
-    name = fields.Char(readonly=True)
+    name = fields.Char()
     direction = fields.Selection(
         [("out", "Odoo → Ocost"), ("in", "Ocost → Odoo")], required=True, default="out"
     )
@@ -120,6 +120,13 @@ class OcostFile(models.Model):
     changed_at = fields.Datetime(default=fields.Datetime.now, index=True)
 
     aside = fields.Boolean(help="From Ocost, and no record fits it for sure.")
+    old = fields.Boolean(help="In Ocost before the two were connected.")
+    folder_id = fields.Many2one(
+        "ocost.folder", string="Folder", index="btree_not_null", ondelete="set null"
+    )
+    put_in_id = fields.Many2one(
+        "ocost.folder", ondelete="set null", help="Where Ocost last had it."
+    )
     reading = fields.Selection([("full", "In full"), ("search", "For the search")])
     priority = fields.Integer(default=URGENT)
     next_try = fields.Datetime(default=fields.Datetime.now)
@@ -131,6 +138,31 @@ class OcostFile(models.Model):
     _attachment_uniq = models.UniqueIndex("(attachment)")
     _in_uniq = models.UniqueIndex("(connection_id, ocost_id) WHERE direction = 'in'")
     _todo_idx = models.Index("(priority, id) WHERE state = 'todo'")
+
+    def write(self, vals):
+        """An administrator renames a file or moves it to another folder. The
+        jobs are the superuser and write what they learned."""
+        res = super().write(vals)
+        if not self.env.su:
+            for row in self.sudo():  # the write above checked the rights
+                if "name" in vals and row.attachment:
+                    self.env["ir.attachment"].browse(row.attachment).name = row.name
+            self.sudo()._again()
+        return res
+
+    def _again(self):
+        """Compared with Ocost once more, soon."""
+        rows = self.filtered("attachment")
+        rows.write(
+            {
+                "state": "todo",
+                "tries": 0,
+                "priority": URGENT,
+                "next_try": fields.Datetime.now(),
+            }
+        )
+        if rows:
+            rows.connection_id[0]._wake()
 
     # The job
 
@@ -346,12 +378,25 @@ class OcostFile(models.Model):
                 records[record["ref"]] = record
         return [records[k] for k in sorted(records)][:RECORDS]
 
+    def _folders(self, rows):
+        """The folders the file lies in, the top one first."""
+        for row in rows:
+            path, folder = [], row.folder_id
+            while folder and folder.kind != "root":
+                step = {"ref": f"ocost.folder,{folder.id}", "name": folder.name}
+                path.insert(0, {**step, "id": folder.ocost_id})
+                folder = folder.parent_id
+            if path:
+                return path
+        return []
+
     def _tell(self, attachment):
         client = self.connection_id._client()
         alike = self._alike()
         records = self._records(self | alike)
+        about = {"name": attachment.name, "folders": self._folders(self | alike)}
         digest = hashlib.sha256(
-            json.dumps(records, sort_keys=True).encode()
+            json.dumps([records, about], sort_keys=True).encode()
         ).hexdigest()
         known = alike.filtered(lambda r: r.ocost_id and not r.forgotten)[:1]
         if (not self.ocost_id or self.withdrawn) and known:
@@ -359,7 +404,7 @@ class OcostFile(models.Model):
         if self.ocost_id and not self.withdrawn:
             if self.told != digest:
                 try:
-                    file = client.set_records(self.ocost_id, records)
+                    file = client.set_records(self.ocost_id, records, **about)
                 except OcostError as e:
                     if e.status != 404:
                         raise
@@ -380,20 +425,23 @@ class OcostFile(models.Model):
             self.reading or "full",
         )
         self.write({"ocost_id": file["id"], "told": digest, "withdrawn": False})
-        # The same bytes sent again keep the records they had: set ours.
-        if {r["ref"] for r in file.get("records", [])} != {r["ref"] for r in records}:
-            client.set_records(self.ocost_id, records)
+        # Sending says neither its folder nor, for bytes Ocost had already,
+        # which of the records it knew are gone.
+        kept = {r["ref"] for r in file.get("records", [])}
+        if about["folders"] or kept != {r["ref"] for r in records}:
+            client.set_records(self.ocost_id, records, **about)
         self._learn(file)
 
     def _withdraw(self):
-        """Tells Ocost the records that are left: with none, it takes the file
-        out of its search, unless somebody there holds it too."""
+        """Tells Ocost what is left of the file here; with nothing left, that
+        it was deleted, which puts it into Ocost's Trash."""
         if not self.ocost_id or self.withdrawn or self.forgotten:
             return
+        left = self._alike()
+        records = self._records(left)
+        about = {"folders": self._folders(left)} if records else {"deleted": True}
         try:
-            self.connection_id._client().set_records(
-                self.ocost_id, self._records(self._alike())
-            )
+            self.connection_id._client().set_records(self.ocost_id, records, **about)
         except OcostError as e:
             if e.status != 404:
                 raise
@@ -415,20 +463,65 @@ class OcostFile(models.Model):
                 row._set(state, reason, kind=kind or row.kind)
 
     def _forgotten(self):
-        """Deleted in Ocost: Odoo keeps its file, and never sends it again."""
+        """Deleted in Ocost: put away here too where Odoo can put a file away.
+        On a record it can't, so there it stays, and Ocost is told so."""
         for row in self:
             if not row.attachment:
                 row.unlink()  # Never arrived here: nothing to keep.
-            elif not row.withdrawn:
-                row._set(
-                    "done",
-                    self.env._("Not in Ocost any more, kept in Odoo."),
-                    forgotten=True,
+            elif not row.withdrawn and not row.forgotten:
+                kept = self.env._("Not in Ocost any more, kept in Odoo.")
+                if row._put_away():
+                    kept = self.env._("Deleted in Ocost, put away here.")
+                row._set("done", kept, forgotten=True)
+
+    def _put_away(self):
+        """In the addon's own list: out of sight for all but administrators."""
+        return self.res_model == OWN
+
+    def _back(self):
+        """Restored in Ocost: back here too, fetched again if it is gone."""
+        for row in self:
+            if self.env["ir.attachment"].browse(row.attachment).exists():
+                row._set("filed" if row.aside else "done", forgotten=False)
+            elif row.direction == "in":
+                row.write(
+                    {
+                        "attachment": False,
+                        "state": "todo",
+                        "forgotten": False,
+                        "withdrawn": False,
+                        "told": False,
+                        "next_try": fields.Datetime.now(),
+                    }
                 )
+
+    def _changed_there(self, connection, file):
+        """Moved, renamed or restored in Ocost. What a person changed in Odoo
+        since stands, and is what Ocost is told next."""
+        Folder = self.env["ocost.folder"]
+        self.filtered(lambda r: r.forgotten or r.withdrawn)._back()
+        for row in self:
+            attachment = self.env["ir.attachment"].browse(row.attachment).exists()
+            name = file.get("name")
+            if attachment and name and name != row.name and attachment.name == row.name:
+                attachment.name = row.name = name
+            if row.direction == "in" and ("folders" in file or "project" in file):
+                folder, former = Folder._of(connection, file), row.put_in_id
+                if folder != former:
+                    row.put_in_id = folder
+                    if not row.attachment or row._lies_in(former):
+                        row._move(folder)
+        self._again()
+
+    def _lies_in(self, folder):
+        return self.folder_id == folder
+
+    def _move(self, folder):
+        self.folder_id = folder
 
     # One file from Ocost
 
-    def _announced(self, connection, file):
+    def _announced(self, connection, file, old=False):
         """A file that is new in Ocost: a line to fetch it by, once. `self`
         are the lines that have it already."""
         if self or not file.get("id"):
@@ -443,6 +536,7 @@ class OcostFile(models.Model):
         if alike:
             alike.filtered(lambda r: not r.forgotten).write({"ocost_id": file["id"]})
             return
+        folder = self.env["ocost.folder"]._of(connection, file)
         self.create(
             {
                 "connection_id": connection.id,
@@ -451,6 +545,9 @@ class OcostFile(models.Model):
                 "sha256": file.get("content_hash"),
                 "name": file.get("name"),
                 "kind": file.get("kind"),
+                "folder_id": folder.id,
+                "put_in_id": folder.id,
+                "old": old,
             }
         )
 
@@ -473,13 +570,16 @@ class OcostFile(models.Model):
     def _bring(self):
         """Fetches a file and puts it where it belongs, all or nothing."""
         connection = self.connection_id
-        client = connection._client()
-        try:
-            document = client.document(self.ocost_id)
-        except OcostError as e:
-            if e.status not in (404, 409):
-                raise
-            document = {}
+        client, document = connection._client(), {}
+        # What was in Ocost before connecting was booked long ago: no bills of
+        # it. People's papers and private contracts go on no record either.
+        alone = self.old or self.folder_id._is_closed()
+        if not alone:
+            try:
+                document = client.document(self.ocost_id)
+            except OcostError as e:
+                if e.status not in (403, 404, 409):
+                    raise
         try:
             content = client.content(self.ocost_id)
         except OcostError as e:
@@ -498,12 +598,17 @@ class OcostFile(models.Model):
             allowed_company_ids=company.ids, tracking_disable=False
         )
         if not attachment:
-            attachment = place._place(document, content)
+            if alone:
+                attachment = place._place_in_folder(content)
+            else:
+                attachment = place._place(document, content)
         row = self.search([("attachment", "=", attachment.id)])
         if row:  # On its way out as this came in: one line is enough.
             row.write({"ocost_id": self.ocost_id, "sha256": sha256})
             self.unlink()
             return
+        if not self.aside:
+            place._also_in_folder(attachment)
         record = attachment._ocost_parent()
         self.write(
             {
@@ -556,11 +661,17 @@ class OcostFile(models.Model):
         record = self._named(document)
         if record:
             return self._attach(record, content)
-        self.aside = True
-        return self._place_aside(document, content)
+        return self._place_in_folder(content)
 
-    def _place_aside(self, document, content):
+    def _place_in_folder(self, content):
+        self.aside = True
         return self._attach(self, content)
+
+    def _also_in_folder(self, attachment):
+        """A project's file on a record lies in the project's folder as well,
+        one file and not two. Here its line says so."""
+        if self.folder_id.kind == "root":
+            self.folder_id = False
 
     def _named(self, document, models_=()):
         """The one record of this company the document names (`belongs_to`),
@@ -677,7 +788,9 @@ class OcostFile(models.Model):
             if row.attachment not in here:
                 row.write(again)
             elif row.sha256 not in known:
-                if row.state != "held":
+                if row.aside:
+                    row._forgotten()  # Deleted in Ocost, and never heard of it.
+                elif row.state != "held":
                     row.write({**again, "ocost_id": False, "told": False})
             else:
                 file = known[row.sha256]

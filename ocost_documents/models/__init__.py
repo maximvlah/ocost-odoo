@@ -1,1 +1,1 @@
-from . import company, document, file
+from . import connection, document, file, folder

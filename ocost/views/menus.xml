@@ -19,8 +19,9 @@
     </record>
     <menuitem id="menu_root" name="Ocost" web_icon="ocost,static/description/icon.png" sequence="30" groups="base.group_user">
         <menuitem id="menu_search" name="Search" action="action_search" sequence="10"/>
-        <menuitem id="menu_aside" name="From Ocost" action="action_aside" sequence="20" groups="ocost.group_from_ocost"/>
+        <menuitem id="menu_aside" name="From Ocost" action="action_open_folder" sequence="20"/>
         <menuitem id="menu_sync" name="In sync" action="action_sync" sequence="30" groups="base.group_system"/>
+        <menuitem id="menu_folders" name="Who sees the folders" action="action_folders" sequence="35" groups="base.group_system"/>
         <menuitem id="menu_settings" name="Settings" action="action_settings" sequence="40" groups="base.group_system"/>
     </menuitem>
 </odoo>
