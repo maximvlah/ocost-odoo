@@ -1,0 +1,29 @@
+# German for Odoo's words of this module.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+
+#. module: ocost_documents
+#: model:ir.model,name:ocost_documents.model_res_company
+msgid "Companies"
+msgstr "Unternehmen"
+
+#. module: ocost_documents
+#. odoo-python
+#: code:addons/ocost_documents/models/file.py:0
+#: model:ir.model,name:ocost_documents.model_documents_document
+msgid "Document"
+msgstr "Dokument"
+
+#. module: ocost_documents
+#: model:ir.model,name:ocost_documents.model_ocost_file
+msgid "File in Ocost"
+msgstr "Datei in Ocost"
+
+#. module: ocost_documents
+#. odoo-python
+#: code:addons/ocost_documents/models/company.py:0
+msgid "From Ocost"
+msgstr "Aus Ocost"

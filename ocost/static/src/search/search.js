@@ -1,0 +1,192 @@
+import { Dropdown } from "@web/core/dropdown/dropdown";
+import { _t } from "@web/core/l10n/translation";
+import { RecordSelector } from "@web/core/record_selectors/record_selector";
+import { registry } from "@web/core/registry";
+import { user } from "@web/core/user";
+import { KeepLast } from "@web/core/utils/concurrency";
+import { useAutofocus, useService } from "@web/core/utils/hooks";
+import { useDebounced } from "@web/core/utils/timing";
+import { useSetupAction } from "@web/search/action_hook";
+import { Layout } from "@web/search/layout";
+import { standardActionServiceProps } from "@web/webclient/actions/action_service";
+
+import { searchSamples } from "./samples";
+
+import { Component, onWillStart, useState } from "@odoo/owl";
+
+const EXAMPLES = [_t("lift maintenance"), _t("cement"), _t("notice period")];
+
+/** The file as its page shows it: a PDF opens at the page, its words marked. */
+export function previewUrl(result, page) {
+    const file = `/web/content/${result.id}`;
+    if (result.mimetype !== "application/pdf") {
+        return file;
+    }
+    const hash = new URLSearchParams({
+        page: page || result.passages[0]?.page || 1,
+        zoom: "page-width",
+    });
+    const marked = new Set(
+        result.passages.flatMap((p) => p.parts.filter(([, on]) => on).map(([text]) => text))
+    );
+    if (marked.size) {
+        hash.set("search", [...marked].join(" "));
+    }
+    return `/web/static/lib/pdfjs/web/viewer.html?file=${encodeURIComponent(file)}#${hash}`;
+}
+
+export class OcostSearch extends Component {
+    static template = "ocost.Search";
+    static components = { Dropdown, Layout, RecordSelector };
+    static props = { ...standardActionServiceProps };
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.ui = useService("ui");
+        this.keepLast = new KeepLast();
+        this.examples = EXAMPLES;
+        this.display = { controlPanel: {} };
+        useAutofocus({ refName: "query" });
+        const context = this.props.action.context || {};
+        const [partnerId, partnerName] = context.ocost_partner || [];
+        this.state = useState({
+            query: context.ocost_query || "",
+            kind: "",
+            partnerId: partnerId || false,
+            partnerName: partnerName || "",
+            since: "",
+            until: "",
+            results: [],
+            selected: null,
+            page: null, // the page pressed, else the best one
+            open: false, // the document over the list, on a phone
+            offline: false,
+            loading: false,
+            asked: false,
+            failed: false,
+            ...(this.props.state?.search || {}),
+        });
+        useSetupAction({ getLocalState: () => ({ search: { ...this.state, loading: false } }) });
+        this.searchSoon = useDebounced(() => this.search(), 300);
+        onWillStart(async () => {
+            this.info = await this.orm.call("ocost.connection", "search_info", []);
+            if (!this.state.asked && (this.state.query || this.state.partnerId)) {
+                this.search();
+            }
+        });
+    }
+
+    get groups() {
+        const words = this.state.results.filter((r) => r.words);
+        const meaning = this.state.results.filter((r) => !r.words);
+        const latest = !this.state.query.trim() || this.state.offline;
+        return [
+            { name: latest ? _t("Documents") : _t("Holds the words"), results: words },
+            { name: _t("Means the same"), results: meaning },
+        ].filter((group) => group.results.length);
+    }
+
+    get selected() {
+        return this.state.results.find((r) => r.id === this.state.selected);
+    }
+
+    get dates() {
+        const { since, until } = this.state;
+        return since || until ? `${since || "…"} – ${until || "…"}` : _t("Date");
+    }
+
+    get isImage() {
+        return this.selected?.mimetype?.startsWith("image/");
+    }
+
+    get isShown() {
+        return this.isImage || this.selected?.mimetype === "application/pdf";
+    }
+
+    get previewUrl() {
+        return previewUrl(this.selected, this.state.page);
+    }
+
+    async search() {
+        const { query, kind, partnerId, since, until } = this.state;
+        if (query.trim().length < 2 && !partnerId) {
+            this.keepLast.add(Promise.resolve());
+            Object.assign(this.state, { results: [], selected: null, asked: false });
+            return;
+        }
+        this.state.loading = true;
+        this.state.failed = false;
+        try {
+            const found = await this.keepLast.add(
+                this.info.connected
+                    ? this.orm.silent.call("ocost.connection", "search_documents", [query], {
+                          kind: kind || false,
+                          partner_id: partnerId || false,
+                          since: since || false,
+                          until: until || false,
+                          context: user.context,
+                      })
+                    : Promise.resolve(searchSamples(query, kind))
+            );
+            Object.assign(this.state, {
+                ...found,
+                asked: true,
+                loading: false,
+                open: false,
+                page: null,
+                selected: found.results[0]?.id ?? null,
+            });
+        } catch {
+            Object.assign(this.state, { loading: false, failed: true, results: [] });
+        }
+    }
+
+    onInput(ev) {
+        this.state.query = ev.target.value;
+        this.searchSoon();
+    }
+
+    onKeydown(ev) {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
+        if (step) {
+            ev.preventDefault();
+            const order = this.groups.flatMap((g) => g.results.map((r) => r.id));
+            const at = order.indexOf(this.state.selected) + step;
+            this.state.selected = order[Math.min(Math.max(at, 0), order.length - 1)] ?? null;
+            this.state.page = null;
+        } else if (ev.key === "Enter" && !this.ui.isSmall && this.selected) {
+            this.openRecord(this.selected.records[0]);
+        }
+    }
+
+    set(field, value) {
+        this.state[field] = value;
+        this.search();
+    }
+
+    example(text) {
+        this.set("query", text.toString());
+    }
+
+    select(result) {
+        Object.assign(this.state, { selected: result.id, page: null, open: true });
+    }
+
+    openRecord(record) {
+        if (record?.model) {
+            this.action.doAction({
+                type: "ir.actions.act_window",
+                res_model: record.model,
+                res_id: record.id,
+                views: [[false, "form"]],
+            });
+        }
+    }
+
+    connect() {
+        this.action.doAction("ocost.action_settings");
+    }
+}
+
+registry.category("actions").add("ocost.search", OcostSearch);

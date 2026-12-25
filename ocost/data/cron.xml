@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="cron_send" model="ir.cron">
+        <field name="name">Ocost: send files that changed</field>
+        <field name="model_id" ref="model_ocost_file"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="cron_fetch" model="ir.cron">
+        <field name="name">Ocost: fetch what is new</field>
+        <field name="model_id" ref="model_ocost_connection"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_fetch()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="cron_compare" model="ir.cron">
+        <field name="name">Ocost: compare both sides</field>
+        <field name="model_id" ref="model_ocost_connection"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_compare()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(DateTime.now() + timedelta(days=1)).strftime('%Y-%m-%d 01:30:00')"/>
+    </record>
+</odoo>

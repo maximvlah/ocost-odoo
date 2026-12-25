@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_from_ocost" model="res.groups">
+        <field name="name">Sees files from Ocost that fit no record</field>
+    </record>
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('ocost.group_from_ocost'))]"/>
+    </record>
+</odoo>

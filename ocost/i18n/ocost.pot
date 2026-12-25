@@ -1,0 +1,1224 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* ocost
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0+e-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s on the way"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "(archived)"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid ""
+"). Never: files of employees and applicants, private messages, Odoo's own "
+"files. Nothing is sent before you choose and press Start."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__12
+msgid "12 months"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__3
+msgid "3 months"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__6
+msgid "6 months"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.partner_form
+msgid "<span class=\"o_stat_text\">Search documents</span>"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.constraint,message:ocost.constraint_ocost_connection_company_uniq
+msgid "A company has one connection to Ocost."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__told
+msgid "A digest of the records Ocost was last told."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "A kind of file Ocost doesn't read."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/palette.js:0
+msgid "All documents for “%s”"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+#: model:ir.actions.act_window,name:ocost.action_files
+msgid "All files"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "All in sync"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Also on"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__aside
+msgid "Aside"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__at_night
+msgid "At night only"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ir_attachment
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__attachment
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__attachment
+msgid "Attachment"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Back to the results"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_base
+msgid "Base"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__reading
+msgid "Being read"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__business_name
+msgid "Business in Ocost"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Business in Ocost:"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Cancel"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__changed_at
+msgid "Changed At"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__user_code
+msgid "Code"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__code_until
+msgid "Code Until"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__company_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__company_id
+msgid "Company"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__compare_next
+msgid "Compare Next"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid ""
+"Connect once and every document on a record can be found by its words and "
+"its meaning, scans too. An invoice that arrives in Ocost becomes a draft "
+"bill here."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Connect to Ocost"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__on
+msgid "Connected"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__connected_at
+msgid "Connected At"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__choosing
+msgid "Connected, nothing sent yet"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__connection_id
+msgid "Connection"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ocost_connection
+msgid "Connection to Ocost"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_res_partner
+msgid "Contact"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/samples.js:0
+msgid "Contract"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Corrected invoice"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Credit note"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__cursor
+msgid "Cursor"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Date"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__forgotten
+msgid "Deleted in Ocost: stays in Odoo, not sent again."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/samples.js:0
+msgid "Delivery note"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__device_code
+msgid "Device Code"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__direction
+msgid "Direction"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Disconnect"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Disconnected here. End it in Ocost under Settings too."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__revoked
+msgid "Disconnected in Ocost"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ir_attachment__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__display_name
+#: model:ir.model.fields,field_description:ocost.field_res_partner__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0 code:addons/ocost/models/search.py:0
+msgid "Document"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Documents"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/palette.js:0
+msgid "Documents (Ocost)"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__done
+msgid "Done"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Download the file"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.constraint,message:ocost.constraint_ocost_scope_model_uniq
+msgid "Each model is listed once."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Every kind"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__fails
+msgid "Fails"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ocost_file
+msgid "File in Ocost"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__filed
+msgid "Filed"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__files
+msgid "Files"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__files_total
+msgid "Files in Odoo"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/scope.py:0
+msgid "Files of %s never go to Ocost."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_connection__full_months
+msgid ""
+"Files of these last months are read in full. Older ones can be found by "
+"their text, which costs less."
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid ""
+"Files on these records. Files of employees and applicants, private messages "
+"and Odoo's own files never do."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_connection__at_night
+msgid "Files that are there already go over at night."
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.actions.act_window,help:ocost.action_aside
+msgid "Files that arrive in Ocost and fit no record for sure wait here."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ocost_outbox
+msgid "Files that changed"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__search
+msgid "For the search"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__forgotten
+msgid "Forgotten"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "From"
+msgstr ""
+
+#. module: ocost
+#: model:ir.actions.act_window,name:ocost.action_aside
+#: model:ir.ui.menu,name:ocost.menu_aside
+#: model_terms:ir.ui.view,arch_db:ocost.file_search
+msgid "From Ocost"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__aside
+msgid "From Ocost, and no record fits it for sure."
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.file_search
+msgid "From Odoo"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Go on"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Go on with older files"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__enabled
+msgid "Goes to Ocost"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Holds the words"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ir_attachment__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__id
+#: model:ir.model.fields,field_description:ocost.field_res_partner__id
+msgid "ID"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__import_done
+msgid "Import Done"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__import_next
+msgid "Import Next"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__import_paused
+msgid "Import Paused"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__full
+msgid "In full"
+msgstr ""
+
+#. module: ocost
+#: model:ir.actions.client,name:ocost.action_sync
+#: model:ir.ui.menu,name:ocost.menu_sync
+msgid "In sync"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "In “From Ocost”, no record fits for sure"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__instance
+msgid "Instance"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/samples.js:0
+msgid "Invoice"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__kind
+msgid "Kind"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Larger than 25 MB."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__compared_at
+msgid "Last compared"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__looked_at
+msgid "Last looked"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Means the same"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__name
+msgid "Name"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid ""
+"New files no longer go over, and nobody can search in Ocost from here. The "
+"files in Odoo stay. Disconnect?"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__next_try
+msgid "Next Try"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/palette.js:0
+msgid "No document found"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__0
+msgid "None"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__new
+msgid "Not connected"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Not in Ocost any more, kept in Odoo."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__unread
+msgid "Not read"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__held
+msgid "Not taken"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.file_search
+msgid "Not taken or not read"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Nothing found. Try other words, or what it is about."
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.actions.act_window,help:ocost.action_aside
+msgid "Nothing here"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__ocost_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__ocost_id
+#: model:ir.ui.menu,name:ocost.menu_root
+msgid "Ocost"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_res_partner__ocost_connected
+#: model:ir.model.fields,field_description:ocost.field_res_users__ocost_connected
+msgid "Ocost Connected"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Ocost answered with an address that isn't its own."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Ocost asked to go slower. It goes on by itself."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Ocost can't be reached just now. These are files by their name."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Ocost can't be reached. Everything waits and goes over later."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Ocost couldn't read it."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Ocost didn't take it."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Ocost doesn't have this file any more."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Ocost had a problem. It is tried again by itself."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Ocost has this file where this connection may not see it."
+msgstr ""
+
+#. module: ocost
+#: model:ir.actions.server,name:ocost.action_settings
+msgid "Ocost settings"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__direction__in
+msgid "Ocost → Odoo"
+msgstr ""
+
+#. module: ocost
+#: model:ir.actions.server,name:ocost.cron_compare_ir_actions_server
+msgid "Ocost: compare both sides"
+msgstr ""
+
+#. module: ocost
+#: model:ir.actions.server,name:ocost.cron_fetch_ir_actions_server
+msgid "Ocost: fetch what is new"
+msgstr ""
+
+#. module: ocost
+#: model:ir.actions.server,name:ocost.cron_send_ir_actions_server
+msgid "Ocost: send files that changed"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/connect/code.js:0
+msgid "Ocost: the code to compare"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__direction__out
+msgid "Odoo → Ocost"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__files_waiting
+msgid "On the way"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Only an administrator sends files again."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Only an administrator sets up Ocost."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Only employees search here."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+#: model_terms:ir.ui.view,arch_db:ocost.file_list
+msgid "Open"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/connect/code.xml:0
+msgid "Open Ocost"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/connect/code.xml:0
+msgid ""
+"Open Ocost, compare this code and choose your business. An owner or the "
+"accountant says yes."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Order"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Order confirmation"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Partner"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Pause"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Pause older files"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__copy
+msgid "Paused: this is a copy"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__poll_every
+msgid "Poll Every"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__poll_next
+msgid "Poll Next"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__priority
+msgid "Priority"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Pro forma"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__problem
+msgid "Problem"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Quote"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__full_months
+msgid "Read in full"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__reading
+msgid "Reading"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__reason
+msgid "Reason"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Receipt"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__name
+msgid "Records"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/palette.js:0
+msgid "Records (Odoo)"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ocost_scope
+msgid "Records whose files Ocost finds"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Refused in Ocost."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Reminder"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__gone
+msgid "Removed"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__res_id
+msgid "Res"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__res_model
+msgid "Res Model"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__retry_at
+msgid "Retry At"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Sample documents. Connect Ocost and this finds your own."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__scope_ids
+msgid "Scope"
+msgstr ""
+
+#. module: ocost
+#: model:ir.actions.client,name:ocost.action_search
+#: model:ir.ui.menu,name:ocost.menu_search
+msgid "Search"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/palette.js:0
+msgid "Search documents for “%s”"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Search every document"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Search every document: words, a number, or what it means"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/palette.js:0
+msgid "Search every document…"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__files_there
+msgid "Searchable"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Searching…"
+msgstr ""
+
+#. module: ocost
+#: model:res.groups,name:ocost.group_from_ocost
+msgid "Sees files from Ocost that fit no record"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.file_list
+msgid "Send again"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+#: code:addons/ocost/static/src/sync/sync.xml:0
+#: model:ir.ui.menu,name:ocost.menu_settings
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Settings"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__sha1
+msgid "Sha1"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__sha256
+msgid "Sha256"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "So far"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Something went wrong in Odoo. It is tried again."
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Start"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__state
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__state
+msgid "State"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Statement"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__withdrawn
+msgid "Taken out of Ocost: gone in Odoo."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Tax invoice"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__model
+msgid "Technical Name"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "That didn't work. Please try again."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "The code has run out. Press Connect again."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "The connection was ended in Ocost. Connect again to go on."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "This connection may not do that in Ocost."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "This database is a copy, so it doesn't sync."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "This is a test copy of a database. It stays apart."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__token
+msgid "Token"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__told
+msgid "Told"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__tries
+msgid "Tries"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Type a word, a number or what it is about."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Until"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__verification_url
+msgid "Verification Url"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__todo
+#: model_terms:ir.ui.view,arch_db:ocost.file_search
+msgid "Waiting"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/connect/code.xml:0
+msgid "Waiting for the yes in Ocost"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__asking
+msgid "Waiting for your yes in Ocost"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "What goes over"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "What goes over, and where it lands, shows here."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "What is there already"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "What is there already, newest first"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__record_name
+msgid "Where"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__withdrawn
+msgid "Withdrawn"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid ""
+"Your files go to Ocost, a service in the EU that needs an account and a plan"
+" ("
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "cement"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/palette.js:0
+msgid "documents"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "documents searchable"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "last looked %s minutes ago"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "last looked %s seconds ago"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "lift maintenance"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "notice period"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "ocost.io"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "of"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "p."
+msgstr ""

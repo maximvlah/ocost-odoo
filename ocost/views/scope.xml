@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="scope_list" model="ir.ui.view">
+        <field name="model">ocost.scope</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" editable="bottom">
+                <field name="name" readonly="1"/>
+                <field name="model" readonly="1" optional="hide"/>
+                <field name="files"/>
+                <field name="enabled" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+</odoo>
