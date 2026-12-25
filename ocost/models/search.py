@@ -399,6 +399,7 @@ class OcostConnection(models.Model):
             [("connection_id", "=", connection.id)], limit=30
         )
         states = rows._statuses()
+        left, minutes = connection._pace() if connection else (0, None)
         return {
             "id": connection.id,
             "state": connection.state or "new",
@@ -412,6 +413,8 @@ class OcostConnection(models.Model):
             "total": connection.files_total,
             "there": connection.files_there,
             "waiting": connection.files_waiting,
+            "left": left,
+            "minutes": minutes,
             "importing": connection.state == "on" and not connection.import_done,
             "paused": connection.import_paused,
             "deletions": len(connection._waiting()),

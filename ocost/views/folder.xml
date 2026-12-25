@@ -23,8 +23,8 @@
                         <field name="group_ids" widget="many2many_tags" options="{'no_create': True}"/>
                         <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"/>
                     </group>
-                    <p class="text-muted" invisible="kind in ('people', 'private', 'bank')">Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts and bank statements stay closed: share each on its own.</p>
-                    <p class="text-muted" invisible="kind not in ('people', 'private', 'bank')">Administrators always see it. It holds confidential files: share it only with those who may read all of them.</p>
+                    <p class="text-muted" invisible="kind in ('people', 'private', 'bank', 'unread')">Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts, bank statements and files Ocost could not read stay closed: share each on its own.</p>
+                    <p class="text-muted" invisible="kind not in ('people', 'private', 'bank', 'unread')">Administrators always see it. It holds confidential files: share it only with those who may read all of them.</p>
                 </sheet>
             </form>
         </field>

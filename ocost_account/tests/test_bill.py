@@ -60,9 +60,8 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         self.assertEqual(str(move.invoice_date_due), "2026-12-12")
         self.assertEqual(move.message_main_attachment_id.id, line.attachment)
         self.assertEqual(move.company_id, self.company)
-        self.assertIn(
-            "Baustoff Keller GmbH", move.message_ids[0].body + move.message_ids[-1].body
-        )
+        said = " ".join(move.message_ids.mapped("body"))
+        self.assertIn("Baustoff Keller GmbH", said)
         [file] = self.ocost.files.values()
         record = file["records"][self.ocost.tokens[TOKEN]["id"]][0]
         self.assertEqual(record["kind"], "bill", "Ocost learns where it went")
@@ -82,6 +81,10 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         chf.active = True
         _line, move = self.arrive(currency="CHF")
         self.assertEqual(move.currency_id, chf)
+        self.env.ref("base.JPY").active = False
+        _line, move = self.arrive("Yen.pdf", currency="JPY", number="Y-1")
+        self.assertEqual(move.currency_id, self.company.currency_id)
+        self.assertIn("JPY", " ".join(move.message_ids.mapped("body")))
 
     def test_never_a_partner_by_name_alone(self):
         _line, move = self.arrive(seller={"name": "Baustoff Keller GmbH"})

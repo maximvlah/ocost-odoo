@@ -16,6 +16,24 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left, about %s hours at this pace"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left, about %s minutes at this pace"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
 msgid "%s on the way"
 msgstr ""
 
@@ -91,8 +109,9 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
 msgid ""
 "Administrators always see it. New folders below it start with the same "
-"people. Folders with pay slips and people's papers, private contracts and "
-"bank statements stay closed: share each on its own."
+"people. Folders with pay slips and people's papers, private contracts, bank "
+"statements and files Ocost could not read stay closed: share each on its "
+"own."
 msgstr ""
 
 #. module: ocost
@@ -766,6 +785,7 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__unread
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__unread
 msgid "Not read"
 msgstr ""
 

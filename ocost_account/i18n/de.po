@@ -15,3 +15,9 @@ msgstr "Datei in Ocost"
 #: code:addons/ocost_account/models/file.py:0
 msgid "From Ocost: %s"
 msgstr "Aus Ocost: %s"
+
+#. module: ocost_account
+#. odoo-python
+#: code:addons/ocost_account/models/file.py:0
+msgid "This document is in %s, which isn't switched on in Odoo. The draft has your company's currency."
+msgstr "Dieses Dokument ist in %s, das in Odoo nicht aktiviert ist. Der Entwurf hat die Währung Ihres Unternehmens."

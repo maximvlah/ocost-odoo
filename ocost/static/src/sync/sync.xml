@@ -27,6 +27,7 @@
                 </div>
                 <div t-if="this.state.status.importing" class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom">
                     <span>What is there already, newest first</span>
+                    <span class="o_ocost_left text-muted" t-out="this.left"/>
                     <div class="progress flex-grow-1" role="progressbar" aria-label="What is there already" t-att-aria-valuenow="this.percent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" t-attf-style="width: {{this.percent}}%"/></div>
                     <button type="button" class="o_ocost_pause btn btn-secondary" t-on-click="this.pause"><t t-if="this.state.status.paused">Go on</t><t t-else="">Pause</t></button>
                 </div>
