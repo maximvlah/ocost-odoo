@@ -414,7 +414,7 @@ class OcostConnection(models.Model):
                     "state_name": states[r.state],
                     "reason": r.reason,
                     "where": r.res_model != OWN and r.record_name,
-                    "aside": r.res_model == OWN,
+                    "aside": r.aside,
                 }
                 for r in rows
             ],

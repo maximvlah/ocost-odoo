@@ -52,7 +52,7 @@ def is_ours(url):
     """Whether a page the server names may be opened in the browser."""
     host = urlsplit(url).hostname or ""
     if server() != SERVER:
-        return host == urlsplit(server()).hostname
+        return host in (urlsplit(server()).hostname, "localhost")
     return url.startswith("https://") and (
         host == "ocost.io" or host.endswith(".ocost.io")
     )

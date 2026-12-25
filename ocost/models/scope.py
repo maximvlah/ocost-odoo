@@ -7,7 +7,6 @@ from odoo.exceptions import ValidationError
 # start. Any other model is off until an administrator switches it on.
 KINDS = {
     "account.asset": "other",
-    "account.bank.statement": "other",
     "account.move": "bill",
     "account.payment": "other",
     "crm.lead": "other",

@@ -48,13 +48,13 @@
                         <h3>What goes over</h3>
                         <p class="text-muted">Files on these records. Files of employees and applicants, private messages and Odoo's own files never do.</p>
                         <field name="scope_ids" nolabel="1" mode="list,kanban" readonly="0">
-                            <list create="false" delete="false" editable="bottom" limit="80">
+                            <list create="false" delete="false" link="false" unlink="false" editable="bottom" limit="80">
                                 <field name="name" readonly="1"/>
                                 <field name="model" readonly="1" optional="hide"/>
                                 <field name="files"/>
                                 <field name="enabled" widget="boolean_toggle"/>
                             </list>
-                            <kanban create="false" delete="false">
+                            <kanban create="false" delete="false" link="false" unlink="false">
                                 <templates>
                                     <t t-name="card">
                                         <div class="d-flex justify-content-between align-items-center">

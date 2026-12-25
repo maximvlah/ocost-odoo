@@ -58,7 +58,7 @@ class Ocost:
         self.documents = {}  # sha256: what the document says
         self.fail = None  # a function of (method, path) that may raise
         self.allow = True  # the owner says yes at once
-        self.cap = None
+        self.folder = None
 
     # The owner's side
 
@@ -308,7 +308,7 @@ class Ocost:
                         }
                     )
             if passages:
-                passages.sort(key=lambda p: p["found_by"] != "words")
+                passages.sort(key=lambda p: -len(p["highlights"]))
                 hit = {
                     "file_id": file["id"],
                     "file_name": file["name"],
@@ -381,6 +381,11 @@ class Ocost:
                 self.fail(method, path)
             if path == "/connect":
                 return 200, b"<h1>Ocost</h1>"
+            if path == "/arrive" and self.folder:  # the demo's button
+                name = query["name"][0].rsplit("/", 1)[-1]
+                with open(f"{self.folder}/{name}", "rb") as file:
+                    self.upload(name, file.read())
+                return 200, {}
             if path == "/oauth/device":
                 return self.device(json.loads(body))
             if path == "/oauth/token":
@@ -472,11 +477,11 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--base", help="its address for a browser")
+    parser.add_argument("--arrives", help="a folder `/arrive?name=` takes from")
     parser.add_argument("--texts", help="JSON: {sha256: {pages, document}}")
     args = parser.parse_args()
     held, running = serve(args.port, args.host)
-    if args.base:
-        held.base = args.base
+    held.base, held.folder = args.base or held.base, args.arrives
     if args.texts:
         with open(args.texts, encoding="utf-8") as f:
             for sha, said in json.load(f).items():

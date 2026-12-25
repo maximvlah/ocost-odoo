@@ -17,13 +17,15 @@ import { Component, onWillStart, useState } from "@odoo/owl";
 const EXAMPLES = [_t("lift maintenance"), _t("cement"), _t("notice period")];
 
 /** The file as its page shows it: a PDF opens at the page, its words marked. */
-export function previewUrl(result) {
+export function previewUrl(result, page) {
     const file = `/web/content/${result.id}`;
     if (result.mimetype !== "application/pdf") {
         return file;
     }
-    const passage = result.passages[0];
-    const hash = new URLSearchParams({ page: passage?.page || 1, zoom: "page-width" });
+    const hash = new URLSearchParams({
+        page: page || result.passages[0]?.page || 1,
+        zoom: "page-width",
+    });
     const marked = new Set(
         result.passages.flatMap((p) => p.parts.filter(([, on]) => on).map(([text]) => text))
     );
@@ -57,6 +59,7 @@ export class OcostSearch extends Component {
             until: "",
             results: [],
             selected: null,
+            page: null, // the page pressed, else the best one
             open: false, // the document over the list, on a phone
             offline: false,
             loading: false,
@@ -102,7 +105,7 @@ export class OcostSearch extends Component {
     }
 
     get previewUrl() {
-        return previewUrl(this.selected);
+        return previewUrl(this.selected, this.state.page);
     }
 
     async search() {
@@ -131,6 +134,7 @@ export class OcostSearch extends Component {
                 asked: true,
                 loading: false,
                 open: false,
+                page: null,
                 selected: found.results[0]?.id ?? null,
             });
         } catch {
@@ -150,6 +154,7 @@ export class OcostSearch extends Component {
             const order = this.groups.flatMap((g) => g.results.map((r) => r.id));
             const at = order.indexOf(this.state.selected) + step;
             this.state.selected = order[Math.min(Math.max(at, 0), order.length - 1)] ?? null;
+            this.state.page = null;
         } else if (ev.key === "Enter" && !this.ui.isSmall && this.selected) {
             this.openRecord(this.selected.records[0]);
         }
@@ -165,8 +170,7 @@ export class OcostSearch extends Component {
     }
 
     select(result) {
-        this.state.selected = result.id;
-        this.state.open = true;
+        Object.assign(this.state, { selected: result.id, page: null, open: true });
     }
 
     openRecord(record) {

@@ -44,7 +44,7 @@
                                 <div class="o_ocost_group d-flex justify-content-between px-3 py-2 bg-200 fw-bold"><span t-esc="group.name"/><span class="text-muted" t-esc="group.results.length"/></div>
                                 <button t-foreach="group.results" t-as="result" t-key="result.id" type="button" class="o_ocost_result btn d-block w-100 text-start rounded-0 border-bottom px-3 py-2" t-att-class="{ active: result.id === state.selected }" t-att-aria-current="result.id === state.selected ? 'true' : 'false'" t-on-click="() => this.select(result)" t-on-dblclick="() => this.openRecord(result.records[0])">
                                     <span class="d-flex gap-2 justify-content-between"><b class="text-truncate" t-esc="result.name"/><span class="badge text-bg-secondary flex-shrink-0 align-self-start" t-esc="result.kind_name"/></span>
-                                    <span class="d-block text-muted text-truncate"><t t-esc="result.line"/><t t-if="result.records.length"> · <t t-esc="result.records[0].name"/><t t-if="result.records[0].archived"> (archived)</t></t></span>
+                                    <span class="d-block text-muted text-truncate"><t t-esc="result.line"/><t t-if="result.records.length and !result.line.startsWith(result.records[0].name)"> · <t t-esc="result.records[0].name"/><t t-if="result.records[0].archived"> (archived)</t></t></span>
                                     <t t-if="result.passages.length" t-call="ocost.Passage"><t t-set="passage" t-value="result.passages[0]"/></t>
                                 </button>
                             </t>
@@ -70,7 +70,7 @@
                                 <button t-foreach="selected.records.slice(1)" t-as="record" t-key="record.model + record.id" type="button" class="btn btn-link p-0" t-on-click="() => this.openRecord(record)" t-esc="record.name"/>
                             </div>
                             <div class="o_ocost_passages d-grid gap-1">
-                                <t t-foreach="selected.passages" t-as="passage" t-key="passage_index"><t t-call="ocost.Passage"/></t>
+                                <button t-foreach="selected.passages" t-as="passage" t-key="passage_index" type="button" class="o_ocost_to_page btn p-0 text-start fw-normal" t-on-click="() => this.state.page = passage.page"><t t-call="ocost.Passage"/></button>
                             </div>
                             <t t-if="!selected.sample">
                                 <img t-if="isImage" class="o_ocost_page mw-100" t-att-src="previewUrl" t-att-alt="selected.name"/>

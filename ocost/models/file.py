@@ -115,6 +115,7 @@ class OcostFile(models.Model):
     record_name = fields.Char(string="Where", readonly=True)
     changed_at = fields.Datetime(default=fields.Datetime.now, index=True)
 
+    aside = fields.Boolean(help="From Ocost, and no record fits it for sure.")
     reading = fields.Selection([("full", "In full"), ("search", "For the search")])
     priority = fields.Integer(default=URGENT)
     next_try = fields.Datetime(default=fields.Datetime.now)
@@ -303,6 +304,8 @@ class OcostFile(models.Model):
                 self.write({"ocost_id": False, "told": False, "forgotten": False})
             self.write({"sha1": attachment.checksum, "sha256": sha256})
         record = attachment._ocost_parent()
+        if (self.res_model, self.res_id) != (record._name, record.id):
+            self.aside = False  # Somebody put it where it belongs.
         self.write(
             {
                 "name": attachment.name,
@@ -363,7 +366,7 @@ class OcostFile(models.Model):
                     self._learn(file)
                     return
             if self.state == "todo":
-                self._set("filed" if self.res_model == OWN else "done")
+                self._set("filed" if self.aside else "done")
             return
         file = client.send_file(
             attachment.name,
@@ -401,7 +404,7 @@ class OcostFile(models.Model):
                 continue
             state, reason = "reading", False
             if status in READ:
-                state = "filed" if row.res_model == OWN else "done"
+                state = "filed" if row.aside else "done"
             elif status in ("not_read", "failed", "needs_company"):
                 state, reason = "unread", _("Ocost couldn't read it.")
             if (row.state, row.kind or False) != (state, kind or row.kind or False):
@@ -543,6 +546,7 @@ class OcostFile(models.Model):
         record = self._named(document)
         if record:
             return self._attach(record, content)
+        self.aside = True
         return self._place_aside(document, content)
 
     def _place_aside(self, document, content):

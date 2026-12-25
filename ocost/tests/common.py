@@ -7,12 +7,23 @@ from odoo.tests import TransactionCase
 from . import fake_ocost
 from .fake_ocost import Refusal
 
-PDF = b"%%PDF-1.4\n%s\n"
+# One page with a line of text, enough for a PDF viewer.
+PDF = b"""%%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 400]/Contents 4 0 R/Resources
+<</Font<</F1<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj
+4 0 obj<</Length %d>>stream
+%s
+endstream endobj
+trailer<</Root 1 0 R/Size 5>>
+"""
 TOKEN = "ocost_sk_abcdefghijkl_secret"
 
 
 def pdf(text):
-    return PDF % text.encode()
+    line = b"BT /F1 12 Tf 20 300 Td (%s) Tj ET" % text.encode()
+    return PDF % (len(line), line)
 
 
 class WithOcost:
@@ -45,6 +56,12 @@ class WithOcost:
         )
         cls.env["ocost.scope"]._refresh()
         return connection
+
+    def setUp(self):
+        super().setUp()
+        connections = dict(self.ocost.tokens)
+        self.ocost.reset()
+        self.ocost.tokens = connections
 
     def run_job(self, name="send"):
         """Runs a scheduled job as Odoo does, after the commit it waits for."""
@@ -108,9 +125,6 @@ class OcostCase(WithOcost, TransactionCase):
 
     def setUp(self):
         super().setUp()
-        connections = dict(self.ocost.tokens)
-        self.ocost.reset()
-        self.ocost.tokens = connections
         manager = self.enter_registry_test_mode()
         manager.__enter__()
         self.addCleanup(manager.__exit__, None, None, None)

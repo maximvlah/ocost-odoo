@@ -8,7 +8,8 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 enterprise=${ODOO_ENTERPRISE:-$here/../odoo-enterprise}/$version
 image=ocost-odoo:$version
 name=ocost-odoo-${version%.0}-$edition
-port=$((8000 + 10#${version%.0} * 10 + $([[ $edition == enterprise ]] && echo 5 || echo 0)))
+port=82${version%.0}
+[[ $edition == enterprise ]] && port=83${version%.0}
 modules=ocost,ocost_account,ocost_purchase
 apps=account,purchase_stock,sale_management,project
 paths=/addons
@@ -54,7 +55,7 @@ test)
   docker exec ocost-odoo-db dropdb -U odoo --if-exists "$name-test"
   docker exec ocost-odoo-db createdb -U odoo -T "$name-apps" "$name-test"
   tags=${TAGS:-/ocost,/ocost_account,/ocost_purchase,/ocost_documents}
-  "${run[@]}" ${SHOTS:+-v "$SHOTS:/shots"} -e OCOST_SHOTS="${SHOTS:+/shots}" "$image" odoo --addons-path "$paths" -d "$name-test" -i "$modules" \
+  "${run[@]}" "$image" odoo --addons-path "$paths" -d "$name-test" -i "$modules" \
     --test-tags "$tags" --stop-after-init --log-level=warn --log-handler odoo.tests:INFO --log-handler odoo.addons.ocost:INFO "$@"
   ;;
 shell)
