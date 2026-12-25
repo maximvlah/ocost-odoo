@@ -93,6 +93,7 @@ class Ocost:
         self.fail: Callable[[str, str], None] | None = (
             None  # a function of (method, path) that may raise
         )
+        self.open = True  # connecting is
         self.allow = True  # the owner says yes at once
         self.folder: str | None = None
         self.placed: dict[
@@ -466,7 +467,13 @@ class Ocost:
 
     # Connecting
 
+    def _opened(self) -> None:
+        if not self.open:
+            said = "Connecting opens soon."
+            raise Refusal(403, error="not_open_yet", error_description=said)
+
     def device(self, body: Json) -> Answer:
+        self._opened()
         if body.get("client") != "odoo" or not body.get("instance", {}).get("id"):
             raise Refusal(422)
         code = uuid.uuid4().hex
@@ -481,6 +488,7 @@ class Ocost:
         }
 
     def token(self, form: dict[str, str]) -> Answer:
+        self._opened()
         asked = self.devices.get(form.get("device_code"))
         if not asked:
             raise Refusal(400, error="expired_token")

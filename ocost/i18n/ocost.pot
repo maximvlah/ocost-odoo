@@ -281,6 +281,11 @@ msgid "Connected, nothing sent yet"
 msgstr ""
 
 #. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Connecting to Ocost opens soon."
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__connection_id
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__connection_id
 msgid "Connection"
@@ -1021,6 +1026,11 @@ msgid ""
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__opens_soon
+msgid "Opens Soon"
+msgstr ""
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Order"
@@ -1512,6 +1522,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.xml:0
 msgid "What is there already, newest first"
+msgstr ""
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "What it does, and how"
 msgstr ""
 
 #. module: ocost

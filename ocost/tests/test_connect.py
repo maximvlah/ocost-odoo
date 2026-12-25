@@ -90,6 +90,34 @@ class TestConnect(OcostCase):
         self.connection.poll()
         self.assertEqual(len(self.sent(path="/oauth/token")), 1)
 
+    def test_connecting_opens_soon(self):
+        """News, no failure: nothing is asked again before somebody tries."""
+        self.ocost.open = False
+        with self.assertNoLogs("odoo.addons.ocost", "WARNING"):
+            self.connection.action_connect()
+            self.assertTrue(self.connection.opens_soon)
+            self.assertEqual(self.connection.state, "new")
+            self.env["res.lang"]._activate_lang("de_DE")
+            for lang, page in (("en_US", "en"), ("de_DE", "de")):
+                docs = self.connection.with_context(lang=lang).action_docs()
+                self.assertEqual(docs["url"], f"https://ocost.io/docs/{page}/odoo")
+            self.assertFalse(self.connection.problem)
+            asked = len(self.ocost.calls)
+            self.run_job("fetch")
+            self.run_job()
+            self.assertEqual(len(self.ocost.calls), asked)
+            # Closed again while a code waits for its yes.
+            self.ocost.open, self.ocost.allow = True, False
+            self.ask()
+            self.assertFalse(self.connection.opens_soon)
+            self.ocost.open = False
+            self.assertEqual(self.connection.poll(), "new")
+            self.assertTrue(self.connection.opens_soon)
+            self.assertFalse(self.connection.problem)
+        self.ocost.open = self.ocost.allow = True
+        self.ask()
+        self.assertEqual(self.connection.poll(), "choosing")
+
     def test_refused(self):
         self.ocost.allow = None
         self.ask()
