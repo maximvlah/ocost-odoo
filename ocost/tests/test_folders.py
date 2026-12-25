@@ -360,6 +360,50 @@ class TestFolders(WithOcost, HttpCase):
         self.assertEqual((row.state, row.over_plan), ("done", False))
         self.assertFalse(self.env["ocost.connection"].sync_status()["over_plan"])
 
+    def test_a_pay_slip_sent_for_the_search_alone(self):
+        """Nobody knows what it is until it is read in full, which waits for
+        the plan. All the while Odoo finds it, for whom Odoo lets open it."""
+        self.ocost.plan = {"included": 200, "left": 0, "renews_on": "2027-01-01"}
+        attachment = self.attach(self.partner, "lift wages", "Old.pdf")
+        self.env.cr.execute(
+            "UPDATE ir_attachment SET create_date = '2020-01-01' WHERE id = %s",
+            [attachment.id],
+        )
+        self.env.invalidate_all()
+        self.sync()
+        self.sync()  # what Ocost says of it comes a minute later
+        row = self.line(attachment)
+        connection = self.env["ocost.connection"]
+
+        def found(user=None):
+            asks = connection.with_user(user) if user else connection
+            hits = asks.search_documents("wages")["results"]
+            return attachment.id in [hit["id"] for hit in hits]
+
+        self.assertEqual(self.ocost.files[row.ocost_id]["status"], "searchable")
+        self.assertEqual((row.state, row.over_plan, found()), ("done", False, True))
+        # Asked for in full, past the plan.
+        self.ocost.change(
+            row.ocost_id, "file.not_read", status="not_read", reason="limit"
+        )
+        self.sync()
+        self.assertEqual(
+            (row.over_plan, row.confidential, found()), (True, False, True)
+        )
+        # Read: only now it is known for a pay slip, and said once.
+        self.ocost.change(
+            row.ocost_id, "file.read", status="read", reason=None, folders=[PAPERS]
+        )
+        self.sync()
+        self.assertEqual(
+            (row.over_plan, row.confidential, found()), (False, "told", True)
+        )
+        self.assertEqual(attachment.res_model, "res.partner")
+        self.assertTrue(found(self.member), "who may open the contact, as before")
+        self.hide(self.partner)
+        self.env.invalidate_all()
+        self.assertFalse(found(self.member), "nor by a word of it")
+
     def test_how_long_it_takes(self):
         """From the pace of the last minutes, never from a number we know."""
         for i in range(4):

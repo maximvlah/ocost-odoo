@@ -86,6 +86,16 @@ class WithOcost:
             }
         )
 
+    def hide(self, record):
+        """A record rule that hides this one record."""
+        self.env["ir.rule"].create(
+            {
+                "name": "Hidden",
+                "model_id": self.env["ir.model"]._get_id(record._name),
+                "domain_force": f"[('id', '!=', {record.id})]",
+            }
+        )
+
     def line(self, attachment):
         return self.env["ocost.file"].search([("attachment", "=", attachment.id)])
 
