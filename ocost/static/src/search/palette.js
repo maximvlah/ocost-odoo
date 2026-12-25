@@ -75,8 +75,9 @@ commandProvider.add("ocost_documents", {
 // hold up Odoo's own commands. It goes on with the documents themselves.
 commandProvider.add("ocost_ask", {
     provide: (env, options) => {
-        const query = (options.searchValue || "").trim();
-        return query.length < 2
+        // Named as it is typed, a space at its end too, or the palette drops it.
+        const query = options.searchValue || "";
+        return query.trim().length < 2
             ? []
             : [
                   {
