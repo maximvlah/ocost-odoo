@@ -71,6 +71,12 @@ class OcostFile(models.Model):
         document._ocost_set_access(there._ocost_access())
         return res
 
+    def _drop(self, attachment):
+        """Its document goes with it."""
+        documents = self.env["documents.document"].with_context(active_test=False)
+        documents.search([("attachment_id", "=", attachment.id)]).unlink()
+        return super()._drop(attachment.exists())
+
     def _put_away(self):
         """Into Documents' own trash, unless it hangs on a record."""
         document = self._document()
