@@ -7,7 +7,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
-from odoo.tools import SQL
+from odoo.tools import SQL, format_date
 
 from ..client import KEPT, OcostError
 from .scope import OWN
@@ -132,6 +132,9 @@ class OcostFile(models.Model):
         index=True,
     )
     reason = fields.Char(readonly=True)
+    over_plan = fields.Boolean(
+        index="btree_not_null", help="Waits for the plan's next month."
+    )
     kind = fields.Char(readonly=True)
     res_model = fields.Char(readonly=True)
     res_id = fields.Many2oneReference(model_field="res_model", readonly=True)
@@ -501,12 +504,30 @@ class OcostFile(models.Model):
             if row.withdrawn or row.forgotten:
                 continue
             state, reason = "reading", False
+            over = status == "not_read" and file.get("reason") == "limit"
             if status in READ:
                 state = "filed" if row.aside else "done"
             elif status in ("not_read", "failed", "needs_company"):
                 state, reason = "unread", self.env._("Ocost couldn't read it.")
+            if over:
+                day = row._read_from(file)
+                reason = self.env._("Waits for your plan's next month.")
+                if day:
+                    reason = self.env._("Your plan is used up. Read from %s.", day)
             if (row.state, row.kind or False) != (state, kind or row.kind or False):
                 row._set(state, reason, kind=kind or row.kind)
+            if row.over_plan != over:
+                row.over_plan = over
+
+    def _read_from(self, file):
+        """The day Ocost reads on, which it says with the file; an event of
+        the feed doesn't, so what it last said of the plan has to do."""
+        connection = self.connection_id
+        if file.get("renews_on"):
+            connection.plan_renews = file["renews_on"]
+        elif not connection.plan_renews or connection.plan_renews < fields.Date.today():
+            connection._plan(prepare=False)
+        return connection.plan_renews and format_date(self.env, connection.plan_renews)
 
     def _forgotten(self, for_good=False, sure=False):
         """Deleted in Ocost: put away here too where Odoo can put a file away.

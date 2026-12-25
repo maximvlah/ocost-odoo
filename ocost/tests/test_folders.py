@@ -344,6 +344,25 @@ class TestFolders(WithOcost, HttpCase):
         self.sync()
         self.assertOpen(self.member, row)
 
+    def test_past_the_plan_a_file_waits_for_its_day(self):
+        self.ocost.plan = {"included": 200, "left": 1, "renews_on": "2027-01-01"}
+        self.attach(self.partner, "the last one")
+        self.run_job()
+        late = self.attach(self.partner, "one too many")
+        self.run_job()
+        self.sync()
+        row = self.line(late)
+        self.assertEqual((row.state, row.over_plan), ("unread", True))
+        self.assertEqual(row.reason, "Your plan is used up. Read from 01/01/2027.")
+        said = self.env["ocost.connection"].sync_status()["over_plan"]
+        self.assertIn("Documents that wait: 1.", said)
+        self.assertIn("01/01/2027", said)
+        self.ocost.files[row.ocost_id]["reason"] = None
+        self.ocost.change(row.ocost_id, "file.read", status="read")
+        self.sync()
+        self.assertEqual((row.state, row.over_plan), ("done", False))
+        self.assertFalse(self.env["ocost.connection"].sync_status()["over_plan"])
+
     def test_how_long_it_takes(self):
         """From the pace of the last minutes, never from a number we know."""
         for i in range(4):

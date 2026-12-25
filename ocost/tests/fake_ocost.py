@@ -72,6 +72,7 @@ class Ocost:
         self.calls = []  # (method, path, authorization)
         self.pages = {}  # sha256: [text per page], as OCR would read a scan
         self.documents = {}  # sha256: what the document says
+        self.plan = None  # {included, left, renews_on}; none: an older Ocost
         self.fail = None  # a function of (method, path) that may raise
         self.allow = True  # the owner says yes at once
         self.folder = None
@@ -171,7 +172,10 @@ class Ocost:
             "size_bytes": len(file["content"]),
             "content_type": "application/pdf",
             "status": file["status"],
-            "reason": None,
+            "reason": file.get("reason"),
+            "renews_on": self.plan["renews_on"]
+            if self.plan and file.get("reason") == "limit"
+            else None,
             "documents": [{"id": file["id"], "kind": kind, "pages": [1]}]
             if full and kind
             else [],
@@ -218,8 +222,14 @@ class Ocost:
         )
         file["records"][connection["id"]] = records
         file["said"] = {"records": records, "folders": folders}
+        if self.plan and file["status"] == "read":
+            if self.plan["left"] <= 0:
+                file.update(status="not_read", reason="limit")
+            else:
+                self.plan["left"] -= 1
         answer = self.shown(file, connection)
-        self._event("file.read", file)
+        kind = "file.not_read" if file["status"] == "not_read" else "file.read"
+        self._event(kind, file)
         return 202, {**answer, "status": "received", "documents": []}
 
     def _check(self, records, folders=None):
@@ -310,6 +320,7 @@ class Ocost:
                         "name": shown["name"],
                         "content_hash": shown["sha256"],
                         "status": shown["status"],
+                        "reason": shown["reason"],
                         "kind": self.documents.get(file["sha256"], {}).get("kind"),
                         "records": records,
                         "folders": file["folders"],
@@ -491,6 +502,8 @@ class Ocost:
                     return self.document(connection, file_id)
                 case ("PUT", "files", file_id, "records"):
                     return self.set_records(connection, file_id, json.loads(body))
+                case ("GET", "allowance") if self.plan:
+                    return 200, self.plan
                 case ("GET", "events"):
                     after = query.get("after", [""])[0]
                     return self.feed(connection, after, int(query["limit"][0]))
