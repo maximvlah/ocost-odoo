@@ -986,8 +986,8 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/connect/code.xml:0
 msgid ""
-"Open Ocost, compare this code and choose your business. An owner or the "
-"accountant says yes."
+"Open Ocost, compare this code and choose your business. Only the owner "
+"can allow it."
 msgstr ""
 
 #. module: ocost

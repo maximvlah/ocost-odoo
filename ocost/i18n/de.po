@@ -687,7 +687,7 @@ msgstr "Ocost öffnen"
 #. odoo-javascript
 #: code:addons/ocost/static/src/connect/code.xml:0
 msgid "Open Ocost, compare this code and choose your business. Only the owner can allow it."
-msgstr "Öffnen Sie Ocost, vergleichen Sie diesen Code und wählen Sie Ihr Unternehmen. Inhaber oder Buchhaltung stimmen zu."
+msgstr "Öffnen Sie Ocost, vergleichen Sie diesen Code und wählen Sie Ihr Unternehmen. Erlauben kann es nur die Inhaberin oder der Inhaber."
 
 #. module: ocost
 #. odoo-python
