@@ -59,19 +59,14 @@ msgid "A kind of file Ocost doesn't read."
 msgstr "Diese Art von Datei liest Ocost nicht."
 
 #. module: ocost
-#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__personal
-msgid "A person's own"
-msgstr "Persönliche Dateien"
-
-#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
 msgid "Administrators always see it. It holds confidential files: share it only with those who may read all of them."
 msgstr "Administratoren sehen ihn immer. Er enthält vertrauliche Dateien: Teilen Sie ihn nur mit Personen, die alle davon lesen dürfen."
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
-msgid "Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts, bank statements and personal files stay closed: share each on its own."
-msgstr "Administratoren sehen ihn immer. Neue Ordner darunter beginnen mit denselben Personen. Ordner mit Lohnabrechnungen und Personalunterlagen, privaten Verträgen, Kontoauszügen und persönlichen Dateien bleiben geschlossen: Teilen Sie jeden einzeln."
+msgid "Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts and bank statements stay closed: share each on its own."
+msgstr "Administratoren sehen ihn immer. Neue Ordner darunter beginnen mit denselben Personen. Ordner mit Lohnabrechnungen und Personalunterlagen, privaten Verträgen und Kontoauszügen bleiben geschlossen: Teilen Sie jeden einzeln."
 
 #. module: ocost
 #. odoo-javascript
@@ -327,6 +322,7 @@ msgstr "Dateien, die in Ocost ankommen, liegen hier in ihren Ordnern. Sie sehen 
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__folder_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__folder
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__folder
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "Folder"
@@ -562,6 +558,12 @@ msgid "Ocost has this file where this connection may not see it."
 msgstr "Ocost hat diese Datei, wo diese Verbindung sie nicht sehen darf."
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Ocost says these files are confidential. In Odoo they lie where more people may see them. You decide."
+msgstr "Laut Ocost sind diese Dateien vertraulich. In Odoo liegen sie dort, wo mehr Personen sie sehen können. Sie entscheiden."
+
+#. module: ocost
 #: model:ir.actions.server,name:ocost.action_settings
 msgid "Ocost settings"
 msgstr "Ocost-Einstellungen"
@@ -626,6 +628,7 @@ msgstr "Nur wenn diese Datenbank verschoben oder umbenannt wurde und es die frü
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
+#: code:addons/ocost/static/src/sync/sync.xml:0
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
 #: model_terms:ir.ui.view,arch_db:ocost.file_list_folder
 msgid "Open"
@@ -821,6 +824,13 @@ msgid "Searching…"
 msgstr "Suche läuft …"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__confidential__seen
+msgid "Seen"
+msgstr "Gesehen"
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
 msgid "Send again"
 msgstr "Erneut senden"
@@ -919,6 +929,11 @@ msgstr "Das ist eine Testkopie einer Datenbank. Sie bleibt für sich."
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "This is the original"
 msgstr "Das ist das Original"
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__confidential__told
+msgid "To look at"
+msgstr "Anzusehen"
 
 #. module: ocost
 #. odoo-javascript

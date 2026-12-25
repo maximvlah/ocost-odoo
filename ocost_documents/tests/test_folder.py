@@ -53,7 +53,8 @@ class TestFolder(OcostCase):
         self.assertEqual(len(self.ocost.files), 1)
         document.folder_id.write({"owner_id": user.id, "access_internal": "none"})
         self.run_job()
-        self.assertFalse(self.ocost.files)
+        [file] = self.ocost.files.values()
+        self.assertFalse(file["said"]["records"], "known, and on no record")
 
     def test_no_hr_folder(self):
         document = self.document()
@@ -96,6 +97,31 @@ class TestFolder(OcostCase):
         letter.write({"folder_id": False, "owner_id": self.env.user.id})
         self.run_job()
         self.assertFalse(self.ocost.trash)
+
+    def test_into_ones_own_drive_is_not_deleted(self):
+        document = self.document()
+        self.run_job()
+        document.write(
+            {"folder_id": False, "owner_id": self.env.ref("base.user_admin").id}
+        )
+        self.run_job()
+        [file] = self.ocost.files.values()
+        self.assertFalse(file["said"]["records"])
+
+    def test_a_full_folder_is_one_note(self):
+        document = self.document()
+        folder = document.folder_id
+        for i in range(5):
+            self.document(str(i), folder_id=folder.id)
+        self.run_job()
+        folder.name = "Technik 2"
+        self.env.flush_all()
+        self.env.cr.precommit.run()
+        self.env.cr.execute("SELECT count(*) FROM ocost_outbox")
+        self.assertLessEqual(self.env.cr.fetchone()[0], 2)
+        self.run_job()
+        names = {f["said"]["folders"][0]["name"] for f in self.ocost.files.values()}
+        self.assertEqual(names, {"Technik 2"})
 
     def test_thrown_away_and_back_in_odoo(self):
         file_id = self.ocost.upload("Letter.pdf", pdf("letter"))

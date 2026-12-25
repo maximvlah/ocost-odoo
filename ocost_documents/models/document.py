@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from odoo import models
 
 from odoo.addons.ocost.models.folder import CLOSED
@@ -14,10 +16,7 @@ class DocumentsDocument(models.Model):
             and self.env["ocost.connection"]._running()
             and any(d.type == "folder" for d in self)
         ):
-            # sudo: every file in it, whoever may see it.
-            inside = self.sudo().with_context(active_test=False)
-            inside = inside.search([("id", "child_of", self.ids)])
-            self.env["ocost.outbox"]._note_records(self._name, inside.ids)
+            self.env["ocost.outbox"]._note_folders(self.ids)
             if "name" in vals:
                 folders = self.env["ocost.folder"].sudo()  # their names follow
                 for folder in folders.search([("document_id", "in", self.ids)]):
@@ -38,8 +37,7 @@ class DocumentsDocument(models.Model):
         res = super().action_update_access_rights(*args, **kwargs)
         self.env.flush_all()
         apart.invalidate_recordset()
-        for document, access in before.items():
-            document._ocost_set_access(access)
+        apart._ocost_set_accesses(before)
         return res
 
     def _ocost_closed_below(self):
@@ -74,20 +72,28 @@ class DocumentsDocument(models.Model):
         return self.access_internal, self.access_via_link, people
 
     def _ocost_set_access(self, access):
-        """Sets exactly that, on this one alone."""
-        self.ensure_one()
-        internal, link, people = access
-        now = self._ocost_access()
-        if now == access:
-            return
-        change = dict.fromkeys(now[2].keys() - people.keys(), (False, False))
-        change |= {p: v for p, v in people.items() if now[2].get(p) != v}
-        self.action_update_access_rights(
-            access_internal=internal,
-            access_via_link=link,
-            partners=change or None,
-            no_propagation=True,
-        )
+        """Sets exactly that, on these alone and nothing below them."""
+        self._ocost_set_accesses(dict.fromkeys(self, access))
+
+    def _ocost_set_accesses(self, wanted):
+        """Each as wanted. Those that need the same change get it at once: a
+        closed folder may hold thousands."""
+        alike = defaultdict(self.browse)
+        for document in self:
+            internal, link, people = wanted[document]
+            now = document._ocost_access()
+            if now == wanted[document]:
+                continue
+            change = dict.fromkeys(now[2].keys() - people.keys(), (False, False))
+            change |= {p: v for p, v in people.items() if now[2].get(p) != v}
+            alike[internal, link, frozenset(change.items())] |= document
+        for (internal, link, change), documents in alike.items():
+            documents.action_update_access_rights(
+                access_internal=internal,
+                access_via_link=link,
+                partners=dict(change) or None,
+                no_propagation=True,
+            )
 
     # What goes to Ocost
 
@@ -125,3 +131,14 @@ class DocumentsDocument(models.Model):
             for name in names:
                 folders |= one[name]
         return folders
+
+
+class OcostOutbox(models.Model):
+    _inherit = "ocost.outbox"
+
+    def _inside(self, folders):
+        documents = self.env["documents.document"].with_context(active_test=False)
+        inside = documents.search(
+            [("id", "child_of", folders), ("attachment_id", "!=", False)]
+        )
+        return inside.attachment_id.ids if folders else []

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import pytz
 from dateutil.relativedelta import relativedelta
-from psycopg2 import IntegrityError
+from psycopg2 import IntegrityError, OperationalError
 from psycopg2.extensions import TransactionRollbackError
 
 from odoo import api, fields, models, release, tools
@@ -18,6 +18,7 @@ from .scope import OWN
 _logger = logging.getLogger(__name__)
 
 NIGHT = (20, 6)  # From 8 in the evening to 6 in the morning, their time.
+READ = ("read", "searchable")
 GONE = "urn:ocost:events:gone"
 
 
@@ -515,7 +516,7 @@ class OcostConnection(models.Model):
             while True:
                 page = client.events(self.cursor)
                 for event in page.get("events", []):
-                    self._event(event)
+                    self._heard(event)
                 self.cursor = page.get("cursor") or self.cursor
                 self.looked_at = fields.Datetime.now()
                 self._worked()
@@ -530,6 +531,17 @@ class OcostConnection(models.Model):
             else:
                 self._failed(e)
             return False
+
+    def _heard(self, event):
+        """One event that can't be followed holds up no other: the nightly
+        listing says again where its file is."""
+        try:
+            with self.env.cr.savepoint():
+                self._event(event)
+        except (OcostError, OperationalError):
+            raise
+        except Exception:
+            _logger.exception("Ocost: event %s couldn't be followed", event.get("id"))
 
     def _event(self, event):
         file, kind = event.get("file") or {}, event.get("type")
@@ -594,8 +606,8 @@ class OcostConnection(models.Model):
             while True:
                 page = client.changed_files(since, self.list_cursor)
                 for file in page.get("files", []):
-                    if file.get("status") in ("received", "reading"):
-                        continue  # The feed says when it is read.
+                    if file.get("status") not in READ:
+                        continue  # Nobody knows yet what it is, nor its folder.
                     file["content_hash"] = file.get("sha256")
                     rows = self.env["ocost.file"].search(
                         [

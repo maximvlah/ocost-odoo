@@ -20,6 +20,7 @@ HASHES = 100
 MAX_BYTES = 25 * 1024 * 1024
 API = "/public/v1"
 READING = "urn:ocost:file:reading"
+KEPT = "urn:ocost:file:kept"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 
 

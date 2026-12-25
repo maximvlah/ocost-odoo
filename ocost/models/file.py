@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+import re
 import time
 from datetime import timedelta
 
@@ -8,7 +9,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError
 from odoo.tools import SQL
 
-from ..client import OcostError
+from ..client import KEPT, OcostError
 from .scope import OWN
 
 _logger = logging.getLogger(__name__)
@@ -31,7 +32,8 @@ class OcostOutbox(models.Model):
     _description = "Files that changed"
     _log_access = False
 
-    attachment = fields.Integer(required=True)
+    attachment = fields.Integer()
+    folder = fields.Integer(help="A folder: the job looks what lies in it.")
 
     @api.model
     def _note(self, ids, model=None):
@@ -49,6 +51,16 @@ class OcostOutbox(models.Model):
     def _note_records(self, model, ids):
         self._note(ids, model)
 
+    @api.model
+    def _note_folders(self, ids):
+        """A folder moved or renamed: noted as itself, however full it is."""
+        self._note(ids, "folder")
+
+    @api.model
+    def _inside(self, folders):
+        """The attachments in these folders; the app that has them knows."""
+        return []
+
     def _write_down(self):
         cr = self.env.cr
         # Waking the job is most of what this costs. Where changes wait it is
@@ -60,6 +72,10 @@ class OcostOutbox(models.Model):
                 cr.execute(
                     "INSERT INTO ocost_outbox (attachment) SELECT unnest(%s)",
                     [list(ids)],
+                )
+            elif model == "folder":
+                cr.execute(
+                    "INSERT INTO ocost_outbox (folder) SELECT unnest(%s)", [list(ids)]
                 )
             else:
                 cr.execute(
@@ -137,6 +153,7 @@ class OcostFile(models.Model):
     tries = fields.Integer()
     told = fields.Char(help="A digest of the records Ocost was last told.")
     withdrawn = fields.Boolean(help="Taken out of Ocost: gone in Odoo.")
+    put_away = fields.Boolean(help="Deleted in Ocost, out of sight here.")
     forgotten = fields.Boolean(help="Deleted in Ocost: stays in Odoo, not sent again.")
 
     _attachment_uniq = models.UniqueIndex("(attachment)")
@@ -226,9 +243,12 @@ class OcostFile(models.Model):
         cr.execute(
             """DELETE FROM ocost_outbox WHERE id IN (
                  SELECT id FROM ocost_outbox ORDER BY id LIMIT 1000
-                    FOR UPDATE SKIP LOCKED) RETURNING attachment"""
+                    FOR UPDATE SKIP LOCKED) RETURNING attachment, folder"""
         )
-        ids = sorted({r[0] for r in cr.fetchall()})
+        noted = cr.fetchall()
+        ids = {attachment for attachment, _folder in noted if attachment}
+        folders = [folder for _attachment, folder in noted if folder]
+        ids = sorted(ids.union(self.env["ocost.outbox"]._inside(folders)))
         if not ids:
             return
         now = fields.Datetime.now()
@@ -279,10 +299,13 @@ class OcostFile(models.Model):
                 work()
             connection._worked()
         except OcostError as e:
-            if e.kind == "refused":
+            # Kept: out of our sight, or deleted there a moment ago, which the
+            # feed says within a minute or two.
+            soon = e.urn == KEPT and self.tries < 2
+            if e.kind == "refused" and not soon:
                 self._set("held", connection._words(e))
                 return
-            if e.kind == "waits":
+            if e.kind in ("waits", "refused"):
                 self._later(True)
                 return
             connection._failed(e)
@@ -322,7 +345,8 @@ class OcostFile(models.Model):
         attachment = self.env["ir.attachment"].browse(self.attachment).exists()
         wanted = attachment._ocost_connection() if attachment else None
         if not wanted:
-            self._withdraw()
+            record = attachment and attachment._ocost_parent()
+            self._withdraw(gone=not record or not record._ocost_there())
             self._set("gone", withdrawn=True)
             return
         if wanted != self.connection_id:
@@ -439,14 +463,17 @@ class OcostFile(models.Model):
             client.set_records(self.ocost_id, records, **about)
         self._learn(file)
 
-    def _withdraw(self):
-        """Tells Ocost what is left of the file here; with nothing left, that
-        it was deleted, which puts it into Ocost's Trash."""
+    def _withdraw(self, gone=True):
+        """Tells Ocost what is left of the file here. With nothing left, that
+        it was deleted, which puts it into Ocost's Trash: only when it is
+        `gone`, never because it isn't to be sent any more."""
         if not self.ocost_id or self.withdrawn or self.forgotten:
             return
         left = self._alike()
         records = self._records(left)
-        about = {"folders": self._folders(left)} if records else {"deleted": True}
+        about = {"folders": self._folders(left)}
+        if gone and not left:
+            about = {"deleted": True}
         try:
             self.connection_id._client().set_records(self.ocost_id, records, **about)
         except OcostError as e:
@@ -478,12 +505,13 @@ class OcostFile(models.Model):
                 row.unlink()  # Never arrived here: nothing to keep.
             elif row.withdrawn or row.forgotten:
                 continue
-            elif row._put_away():
-                said = self.env._("Deleted in Ocost, put away here.")
-                row._set("done", said, forgotten=True)
             elif for_good:
+                # Or only out of this connection's sight: nothing is put away.
                 said = self.env._("Not in Ocost any more, kept in Odoo.")
                 row._set("done", said, forgotten=True)
+            elif row._put_away():
+                said = self.env._("Deleted in Ocost, put away here.")
+                row._set("done", said, forgotten=True, put_away=True)
             else:
                 row.told = False
                 row._again()
@@ -495,7 +523,14 @@ class OcostFile(models.Model):
     def _back(self):
         """Restored in Ocost: back here too, fetched again if it is gone."""
         for row in self:
-            row.write({"forgotten": False, "withdrawn": False, "told": False})
+            row.write(
+                {
+                    "forgotten": False,
+                    "put_away": False,
+                    "withdrawn": False,
+                    "told": False,
+                }
+            )
             if self.env["ir.attachment"].browse(row.attachment).exists():
                 row._set("filed" if row.aside else "done")
             else:
@@ -516,7 +551,9 @@ class OcostFile(models.Model):
         for row in self:
             attachment = self.env["ir.attachment"].browse(row.attachment).exists()
             name = file.get("name")
-            if attachment and name and name != row.name and attachment.name == row.name:
+            # Ocost writes a name on one line and without slashes: no new name.
+            renamed = name and name != re.sub(r"[/\\]", "-", " ".join(row.name.split()))
+            if attachment and renamed and attachment.name == row.name:
                 attachment.name = row.name = name
             if row.direction == "in" and ("folders" in file or "project" in file):
                 folder, former = Folder._of(connection, file), row.put_in_id
@@ -525,7 +562,7 @@ class OcostFile(models.Model):
                     # Confidential from now on: into its closed folder, also
                     # from where a person had put it.
                     pulled = folder._is_closed() and not row._on_record()
-                    if not row.attachment:
+                    if not attachment:
                         row.folder_id = folder
                     elif pulled or row._lies_in(former):
                         row._move(folder)
@@ -833,10 +870,10 @@ class OcostFile(models.Model):
             if row.attachment not in here:
                 row.write(again)
             elif row.sha256 not in known:
-                if row.aside:
-                    row._forgotten()  # Deleted in Ocost, and never heard of it.
-                elif row.state != "held":
-                    row.write({**again, "ocost_id": False, "told": False})
+                # Deleted there, lost, or only out of our sight: told once more
+                # what Odoo holds, Ocost says which. Never sent again unasked.
+                if row.state != "held":
+                    row.write({**again, "told": False})
             else:
                 file = known[row.sha256]
                 if row.ocost_id != file["id"]:
@@ -858,6 +895,7 @@ class OcostFile(models.Model):
             {
                 "state": "todo",
                 "forgotten": False,
+                "put_away": False,
                 "ocost_id": False,
                 "told": False,
                 "tries": 0,

@@ -100,6 +100,17 @@ class TestSync(OcostCase):
         self.run_job()
         self.assertEqual(len(self.ocost.files), 1)
 
+    def test_sent_again_while_ocost_deletes_it(self):
+        """Kept, says Ocost, until its deletion was heard: asked once more."""
+        attachment = self.attach(self.partner)
+        with self.ocost_down(409, urn="urn:ocost:file:kept"):
+            self.run_job()
+        line = self.line(attachment)
+        self.assertEqual(line.state, "todo")
+        line.next_try = "2026-01-01 00:00:00"
+        self.run_job()
+        self.assertEqual(len(self.ocost.files), 1)
+
     def test_not_taken_said_once(self):
         attachment = self.attach(self.partner)
         with self.ocost_down(409):
@@ -172,10 +183,17 @@ class TestSync(OcostCase):
         self.run_job()
         self.run_job("fetch")
         self.run_job()
+        self.line(deleted).next_try = "2026-01-01 00:00:00"
+        self.run_job("fetch")
+        self.run_job()
         there = {f["content"] for f in self.ocost.files.values()}
-        on_records = {a._ocost_bytes() for a in (lost, kept, deleted, unseen)}
+        on_records = {a._ocost_bytes() for a in (kept, deleted, unseen)}
         self.assertEqual(there, on_records | {pdf("missed")}, "Odoo keeps its own")
         self.assertTrue(deleted.exists())
+        self.assertTrue(self.line(lost).forgotten, "never sent again unasked")
+        self.line(lost).action_again()
+        self.run_job()
+        self.assertIn(lost.name, {f["name"] for f in self.ocost.files.values()})
         brought = self.env["ocost.file"].search([("ocost_id", "=", missed)])
         self.assertTrue(brought.attachment)
 

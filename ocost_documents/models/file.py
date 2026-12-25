@@ -65,6 +65,8 @@ class OcostFile(models.Model):
         """Into another folder, and with it to those who see that one."""
         res = super()._move(folder)
         document, there = self._document(), folder._document()
+        if not document:
+            return res
         document.folder_id = there
         document._ocost_set_access(there._ocost_access())
         return res

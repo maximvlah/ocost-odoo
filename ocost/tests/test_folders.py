@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
+from odoo.tools import mute_logger
 
 from .common import WithOcost, pdf
 
@@ -285,6 +286,14 @@ class TestFolders(WithOcost, HttpCase):
         self.assertEqual(self.file(row).name, "Plan 3.pdf", "both at once: Odoo's")
         self.assertEqual(self.ocost.files[row.ocost_id]["name"], "Plan 3.pdf")
 
+    def test_a_name_ocost_writes_otherwise_is_no_new_name(self):
+        row = self.arrive()
+        self.file(row).name = "Plan A/B.pdf"
+        self.sync()
+        self.ocost.change(row.ocost_id, "file.renamed", name="Plan A-B.pdf")
+        self.sync()
+        self.assertEqual(self.file(row).name, "Plan A/B.pdf")
+
     def test_a_folder_renamed_in_odoo(self):
         row = self.arrive()
         self.folder(TOWER).name = "Turm B"
@@ -338,6 +347,40 @@ class TestFolders(WithOcost, HttpCase):
         self.sync()
         self.assertTrue(self.file(row).exists(), "fetched again")
         self.assertEqual(row.folder_id, self.folder())
+
+    def test_out_of_ocosts_sight_is_not_deleted(self):
+        """A connection that may see less from now on: Odoo keeps what it has,
+        where it was, for the same people."""
+        row = self.arrive()
+        self.share(self.folder(TOWER), self.member)
+        hidden = self.ocost.files.pop(row.ocost_id)
+        self.connection.compared_at = False
+        self.connection.compare_next = 0
+        self.sync()
+        self.assertFalse(self.sent(), "nor is it sent back")
+        self.ocost.files[row.ocost_id] = hidden
+        self.assertOpen(self.member, row)
+
+    def test_one_bad_event_holds_up_no_other(self):
+        row = self.arrive()
+        File = type(self.env["ocost.file"])
+        self.ocost.change(row.ocost_id, folders=[GARAGE])
+        self.ocost.upload("Next.pdf", pdf("next"))
+        with (
+            patch.object(File, "_changed_there", side_effect=ValueError("Boom")),
+            mute_logger("odoo.addons.ocost.models.connection"),
+        ):
+            self.sync()
+        self.assertTrue(self.env["ocost.file"].search([("name", "=", "Next.pdf")]))
+
+    def test_what_is_not_read_yet_waits(self):
+        """It could be a pay slip that nobody could read."""
+        file_id = self.ocost.upload("Unread.pdf", pdf("unread"))
+        self.ocost.files[file_id]["status"] = "not_read"
+        self.ocost.events.clear()
+        self.connection.list_until = False
+        self.sync()
+        self.assertFalse(self.env["ocost.file"].search([]))
 
     def test_the_same_change_twice(self):
         row = self.arrive()
