@@ -108,6 +108,37 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         _line, move = self.arrive("Next year.pdf", issue_date="2027-01-12")
         self.assertNotEqual(move, bill, "numbers start again each year")
 
+    def test_a_projects_invoice_is_a_bill_and_in_its_folder(self):
+        """One file, seen from both."""
+        tower = {"id": "f-1", "name": "Tower B", "kind": "project"}
+        line, move = self.arrive(folders=[tower])
+        self.assertEqual((move._name, move.state), ("account.move", "draft"))
+        self.assertEqual(line.folder_id.name, "Tower B")
+        files = self.env["ir.attachment"].search([("name", "=", "R-20884.pdf")])
+        self.assertEqual(len(files), 1)
+        if "documents.document" in self.env:
+            [seen] = line.sudo().folder_id.document_id.children_ids
+            target = seen.shortcut_document_id or seen
+            self.assertEqual(target.attachment_id, files)
+        said = self.ocost.files[line.ocost_id]["said"]
+        self.assertEqual([f["name"] for f in said["folders"]], ["Tower B"])
+
+    def test_the_books_facts_go_to_ocost(self):
+        line, move = self.arrive()
+        move.invoice_line_ids = [
+            (0, 0, {"name": "Cement", "price_unit": 100, "tax_ids": False})
+        ]
+        self.run_job()
+        [record] = self.ocost.files[line.ocost_id]["said"]["records"]
+        self.assertEqual(record["facts"]["state"], "draft")
+        self.assertIsNone(record["facts"]["number"])
+        move.action_post()
+        self.run_job()
+        [record] = self.ocost.files[line.ocost_id]["said"]["records"]
+        facts = record["facts"]
+        self.assertEqual((facts["state"], facts["number"]), ("posted", move.name))
+        self.assertEqual((facts["gross"], facts["paid"]), ("100.00", "no"))
+
     def test_a_credit_note(self):
         _line, move = self.arrive(kind="credit_note")
         self.assertEqual(move.move_type, "in_refund")

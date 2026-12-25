@@ -65,6 +65,7 @@ class Ocost:
         self.devices = {}  # device code: its asking
         self.tokens = {}  # token: connection
         self.files = {}  # id: file
+        self.trash = {}
         self.events = []
         self.calls = []  # (method, path, authorization)
         self.pages = {}  # sha256: [text per page], as OCR would read a scan
@@ -86,12 +87,14 @@ class Ocost:
         }
         return self.tokens[token]
 
-    def upload(self, name, content, business="Muster Handel GmbH", **document):
+    def upload(
+        self, name, content, business="Muster Handel GmbH", folders=(), **document
+    ):
         """A person's own upload in Ocost, read at once."""
         with self.lock:
             business_id = str(uuid.uuid5(uuid.NAMESPACE_OID, business))
             file = self._store(name, content, business_id, None, "full")
-            file["person"] = True
+            file.update(person=True, folders=list(folders))
             if document:
                 self.documents[file["sha256"]] = document
             self._event("file.created", file)
@@ -99,7 +102,23 @@ class Ocost:
 
     def delete(self, file_id):
         with self.lock:
-            self._event("file.deleted", self.files.pop(file_id))
+            self.trash[file_id] = self.files.pop(file_id)
+            self._event("file.deleted", self.trash[file_id])
+
+    def restore(self, file_id):
+        with self.lock:
+            self.files[file_id] = self.trash.pop(file_id)
+            self._event("file.moved", self.files[file_id])
+
+    def change(self, file_id, kind="file.moved", **what):
+        """A person moves (folders, project) or renames (name) a file."""
+        with self.lock:
+            self.files[file_id].update(what)
+            self._event(kind, self.files[file_id])
+
+    def rename_folder(self, folder):
+        with self.lock:
+            self.events.append((len(self.events) + 1, "folder.changed", now(), folder))
 
     def _store(self, name, content, business, connection, reading):
         sha256 = hashlib.sha256(content).hexdigest()
@@ -115,6 +134,7 @@ class Ocost:
             "reading": reading,
             "status": "read" if reading == "full" else "searchable",
             "created_at": now(),
+            "folders": [],
         }
         self.files[file["id"]] = file
         return file
@@ -147,6 +167,7 @@ class Ocost:
             if full and kind
             else [],
             "records": file["records"].get(connection["id"], []),
+            "folders": file["folders"],
             "created_at": file["created_at"],
             "updated_at": file["created_at"],
         }
@@ -196,14 +217,18 @@ class Ocost:
             if record["kind"] not in KINDS:
                 raise Refusal(422)
 
-    def set_records(self, connection, file_id, records):
+    def set_records(self, connection, file_id, body):
         file = self.of(connection, file_id)
+        records = body["records"]
         self._check(records)
+        for step in body.get("folders") or []:
+            if not step["ref"] or not step["name"]:
+                raise Refusal(422)
         file["records"][connection["id"]] = records
-        others = any(v for k, v in file["records"].items() if k != connection["id"])
-        ours = file["by"] == connection["id"]
-        if not records and ours and not file["person"] and not others:
-            del self.files[file_id]
+        file["said"] = body  # all Odoo holds of it, as it said last
+        file["name"] = body.get("name") or file["name"]
+        if body.get("deleted"):
+            self.trash[file_id] = self.files.pop(file_id)
             return 204, b""
         return 200, self.shown(file, connection)
 
@@ -230,6 +255,11 @@ class Ocost:
         at, events = int(after or 0), []
         for number, kind, when, file in self.events[at:]:
             at = number
+            if kind == "folder.changed":
+                events.append(
+                    {"id": str(number), "type": kind, "at": when, "folder": file}
+                )
+                continue
             mine = file["business"] == connection["business"]["id"]
             records = file["records"].get(connection["id"], [])
             told = file["by"] != connection["id"] if kind == "file.created" else True
@@ -248,6 +278,7 @@ class Ocost:
                         "status": shown["status"],
                         "kind": self.documents.get(file["sha256"], {}).get("kind"),
                         "records": records,
+                        "folders": file["folders"],
                     },
                 }
             )
@@ -261,6 +292,8 @@ class Ocost:
 
     def document(self, connection, file_id):
         file = self.of(connection, file_id)
+        if any(f["kind"] in ("people", "private") for f in file["folders"]):
+            raise Refusal(403, "urn:ocost:file:marked")
         document = self.documents.get(file["sha256"])
         if document is None:
             raise Refusal(404)
@@ -420,9 +453,7 @@ class Ocost:
                 case ("GET", "files", file_id, "document"):
                     return self.document(connection, file_id)
                 case ("PUT", "files", file_id, "records"):
-                    return self.set_records(
-                        connection, file_id, json.loads(body)["records"]
-                    )
+                    return self.set_records(connection, file_id, json.loads(body))
                 case ("GET", "events"):
                     after = query.get("after", [""])[0]
                     return self.feed(connection, after, int(query["limit"][0]))

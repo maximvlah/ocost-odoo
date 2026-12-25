@@ -65,16 +65,59 @@ class TestFolder(OcostCase):
         self.assertFalse(self.ocost.files)
         self.patch(type(document), "_ocost_people_folders", folders)
 
-    def test_what_fits_no_record_goes_into_the_folder(self):
-        for name in ("Letter.pdf", "Another.pdf"):
-            self.ocost.upload(name, pdf(name))
+    def folders(self):
+        return self.env["ocost.folder"].search([])
+
+    def test_ocosts_folders_in_documents(self):
+        tower = {"id": "1", "name": "Tower B", "kind": "project"}
+        self.ocost.upload("Letter.pdf", pdf("letter"))
+        self.ocost.upload("Plan.pdf", pdf("plan"), folders=[tower])
         self.run_job("fetch")
         self.run_job()
-        documents = self.env["documents.document"].search(
-            [("folder_id", "=", self.company.ocost_folder_id.id)]
-        )
-        self.assertEqual(set(documents.mapped("name")), {"Letter.pdf", "Another.pdf"})
+        plan = self.env["documents.document"].search([("name", "=", "Plan.pdf")])
+        self.assertEqual(plan.folder_id.name, "Tower B")
+        self.assertEqual(plan.folder_id.folder_id.name, "Ocost")
         self.assertFalse(self.sent())
+        plan.folder_id.name = "Turm B"
+        self.assertIn("Turm B", self.folders().mapped("name"))
+
+    def test_moved_out_of_ocosts_folders_it_stays_known(self):
+        """Into another folder, into somebody's own drive: Ocost is told where,
+        and throws nothing away."""
+        self.ocost.upload("Letter.pdf", pdf("letter"))
+        self.run_job("fetch")
+        self.run_job()
+        letter = self.env["documents.document"].search([("name", "=", "Letter.pdf")])
+        technik = self.document("other").folder_id
+        letter.folder_id = technik
+        self.run_job()
+        [said] = [f["said"] for f in self.ocost.files.values() if "said" in f][:1]
+        self.assertEqual([f["name"] for f in said["folders"]], ["Technik"])
+        letter.write({"folder_id": False, "owner_id": self.env.user.id})
+        self.run_job()
+        self.assertFalse(self.ocost.trash)
+
+    def test_thrown_away_and_back_in_odoo(self):
+        file_id = self.ocost.upload("Letter.pdf", pdf("letter"))
+        self.run_job("fetch")
+        self.run_job()
+        letter = self.env["documents.document"].search([("name", "=", "Letter.pdf")])
+        letter.action_archive()
+        self.run_job()
+        self.assertIn(file_id, self.ocost.trash)
+        letter.action_unarchive()
+        self.run_job()
+        self.assertEqual([f["name"] for f in self.ocost.files.values()], ["Letter.pdf"])
+
+    def test_added_by_hand_to_a_closed_folder_stays_here(self):
+        """Ocost isn't handed confidential files yet, nor is it from here."""
+        slips = {"id": "1", "name": "Pay slips", "kind": "people"}
+        self.ocost.upload("Slip.pdf", pdf("slip"), folders=[slips])
+        self.run_job("fetch")
+        closed = self.folders().filtered(lambda f: f.kind == "people").document_id
+        self.document("mine", folder_id=closed.id)
+        self.run_job()
+        self.assertEqual(len(self.ocost.files), 1)
 
     def test_the_search_follows_the_documents_own_rights(self):
         document = self.document(access_internal="none")

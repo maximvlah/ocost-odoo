@@ -38,6 +38,11 @@ msgid "6 months"
 msgstr "6 Monate"
 
 #. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "<span class=\"flex-grow-1\">Files from Ocost lie in the folder “Ocost”. So far only administrators see them.</span>"
+msgstr "<span class=\"flex-grow-1\">Dateien aus Ocost liegen im Ordner „Ocost“. Bisher sehen sie nur Administratoren.</span>"
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.partner_form
 msgid "<span class=\"o_stat_text\">Search documents</span>"
 msgstr "<span class=\"o_stat_text\">Dokumente suchen</span>"
@@ -52,6 +57,21 @@ msgstr "Ein Unternehmen hat eine Verbindung zu Ocost."
 #: code:addons/ocost/models/connection.py:0
 msgid "A kind of file Ocost doesn't read."
 msgstr "Diese Art von Datei liest Ocost nicht."
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__personal
+msgid "A person's own"
+msgstr "Persönliche Dateien"
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.folder_form
+msgid "Administrators always see it. It holds confidential files: share it only with those who may read all of them."
+msgstr "Administratoren sehen ihn immer. Er enthält vertrauliche Dateien: Teilen Sie ihn nur mit Personen, die alle davon lesen dürfen."
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.folder_form
+msgid "Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts, bank statements and personal files stay closed: share each on its own."
+msgstr "Administratoren sehen ihn immer. Neue Ordner darunter beginnen mit denselben Personen. Ordner mit Lohnabrechnungen und Personalunterlagen, privaten Verträgen, Kontoauszügen und persönlichen Dateien bleiben geschlossen: Teilen Sie jeden einzeln."
 
 #. module: ocost
 #. odoo-javascript
@@ -90,6 +110,11 @@ msgid "Back to the results"
 msgstr "Zurück zu den Treffern"
 
 #. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__bank
+msgid "Bank statements"
+msgstr "Kontoauszüge"
+
+#. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__reading
 msgid "Being read"
 msgstr "Wird gelesen"
@@ -122,6 +147,7 @@ msgstr "Code"
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__company_id
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__company_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__company_id
 msgid "Company"
 msgstr "Unternehmen"
 
@@ -177,6 +203,12 @@ msgstr "Gutschrift"
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Date"
 msgstr "Datum"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Deleted in Ocost, put away here."
+msgstr "In Ocost gelöscht, hier abgelegt."
 
 #. module: ocost
 #. odoo-javascript
@@ -258,6 +290,11 @@ msgid "Files"
 msgstr "Dateien"
 
 #. module: ocost
+#: model_terms:ir.actions.act_window,help:ocost.action_folders
+msgid "Files from Ocost lie in folders of their own. Administrators see them, and whom they share them with."
+msgstr "Dateien aus Ocost liegen in eigenen Ordnern. Administratoren sehen sie und alle, mit denen sie geteilt werden."
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__files_total
 msgid "Files in Odoo"
 msgstr "Dateien in Odoo"
@@ -285,8 +322,20 @@ msgstr "Dateien, die schon da sind, gehen nachts hinüber."
 
 #. module: ocost
 #: model_terms:ir.actions.act_window,help:ocost.action_aside
-msgid "Files that arrive in Ocost and fit no record for sure wait here."
-msgstr "Hier warten Dateien, die in Ocost ankommen und zu keinem Datensatz sicher passen."
+msgid "Files that arrive in Ocost lie here in its folders. You see those shared with you."
+msgstr "Dateien, die in Ocost ankommen, liegen hier in ihren Ordnern. Sie sehen die mit Ihnen geteilten."
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__folder_id
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__folder
+#: model_terms:ir.ui.view,arch_db:ocost.file_search
+msgid "Folder"
+msgstr "Ordner"
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ocost_folder
+msgid "Folder from Ocost"
+msgstr "Ordner aus Ocost"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__search
@@ -301,6 +350,7 @@ msgstr "Von"
 
 #. module: ocost
 #: model:ir.actions.act_window,name:ocost.action_aside
+#: model:ir.actions.server,name:ocost.action_open_folder
 #: model:ir.ui.menu,name:ocost.menu_aside
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "From Ocost"
@@ -328,6 +378,11 @@ msgid "Goes to Ocost"
 msgstr "Geht an Ocost"
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__group_ids
+msgid "Groups who see it"
+msgstr "Gruppen, die ihn sehen"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Holds the words"
@@ -347,8 +402,8 @@ msgstr "Abgleich"
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.xml:0
-msgid "In “From Ocost”, no record fits for sure"
-msgstr "In „Aus Ocost“, kein Datensatz passt sicher"
+msgid "In the folder “"
+msgstr "Im Ordner „"
 
 #. module: ocost
 #. odoo-javascript
@@ -362,6 +417,7 @@ msgstr "Rechnung"
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__kind
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__kind
 msgid "Kind"
 msgstr "Art"
 
@@ -389,6 +445,7 @@ msgstr "Bedeutet dasselbe"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__name
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__name
 msgid "Name"
 msgstr "Name"
 
@@ -402,6 +459,11 @@ msgstr "Neue Dateien gehen nicht mehr hinüber, und niemand kann von hier aus in
 #: code:addons/ocost/static/src/search/palette.js:0
 msgid "No document found"
 msgstr "Kein Dokument gefunden"
+
+#. module: ocost
+#: model_terms:ir.actions.act_window,help:ocost.action_folders
+msgid "No folder yet"
+msgstr "Noch kein Ordner"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__0
@@ -557,9 +619,15 @@ msgid "Only employees search here."
 msgstr "Hier suchen nur Mitarbeitende."
 
 #. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Only if this database was moved or renamed and the former one is gone. Two that sync as one would each make their own bills. Go on here?"
+msgstr "Nur wenn diese Datenbank verschoben oder umbenannt wurde und es die frühere nicht mehr gibt. Zwei, die als eine abgleichen, würden jede ihre eigenen Rechnungen anlegen. Hier weitermachen?"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
+#: model_terms:ir.ui.view,arch_db:ocost.file_list_folder
 msgid "Open"
 msgstr "Öffnen"
 
@@ -588,10 +656,20 @@ msgid "Order confirmation"
 msgstr "Auftragsbestätigung"
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__parent_id
+msgid "Parent"
+msgstr "Übergeordnet"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Partner"
 msgstr "Partner"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__complete_name
+msgid "Path"
+msgstr "Pfad"
 
 #. module: ocost
 #. odoo-javascript
@@ -610,6 +688,21 @@ msgid "Paused: this is a copy"
 msgstr "Pausiert: Das ist eine Kopie"
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__user_ids
+msgid "People who see it"
+msgstr "Personen, die ihn sehen"
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__people
+msgid "People's papers"
+msgstr "Personalunterlagen"
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__private
+msgid "Private contracts"
+msgstr "Private Verträge"
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Pro forma"
@@ -619,6 +712,11 @@ msgstr "Proforma"
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__problem
 msgid "Problem"
 msgstr "Problem"
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__project
+msgid "Project"
+msgstr "Projekt"
 
 #. module: ocost
 #. odoo-python
@@ -723,11 +821,6 @@ msgid "Searching…"
 msgstr "Suche läuft …"
 
 #. module: ocost
-#: model:res.groups,name:ocost.group_from_ocost
-msgid "Sees files from Ocost that fit no record"
-msgstr "Sieht Dateien aus Ocost, die zu keinem Datensatz passen"
-
-#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
 msgid "Send again"
 msgstr "Erneut senden"
@@ -741,6 +834,11 @@ msgstr "Erneut senden"
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "Settings"
 msgstr "Einstellungen"
+
+#. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "Share the folder"
+msgstr "Ordner teilen"
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
@@ -818,6 +916,11 @@ msgid "This is a test copy of a database. It stays apart."
 msgstr "Das ist eine Testkopie einer Datenbank. Sie bleibt für sich."
 
 #. module: ocost
+#: model_terms:ir.ui.view,arch_db:ocost.connection_form
+msgid "This is the original"
+msgstr "Das ist das Original"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Type a word, a number or what it is about."
@@ -876,6 +979,18 @@ msgstr "Was schon da ist, das Neueste zuerst"
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__record_name
 msgid "Where"
 msgstr "Wo"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "Who sees the folder"
+msgstr "Wer den Ordner sieht"
+
+#. module: ocost
+#: model:ir.actions.act_window,name:ocost.action_folders
+#: model:ir.ui.menu,name:ocost.menu_folders
+msgid "Who sees the folders"
+msgstr "Wer die Ordner sieht"
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form

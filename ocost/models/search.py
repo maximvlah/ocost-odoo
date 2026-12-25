@@ -423,7 +423,7 @@ class OcostConnection(models.Model):
                     "state_name": states[r.state],
                     "reason": r.reason,
                     "where": r.res_model != OWN and r.record_name,
-                    "aside": r.aside,
+                    "folder": r.aside and r.folder_id.complete_name,
                 }
                 for r in rows
             ],

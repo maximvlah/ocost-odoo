@@ -20,7 +20,7 @@
                     <button t-foreach="this.state.status.rows" t-as="row" t-key="row.id" type="button" class="o_ocost_row btn d-flex flex-wrap flex-md-nowrap gap-2 w-100 text-start rounded-0 px-3 py-2" t-on-click="() => this.open(row)">
                         <span class="text-muted text-nowrap"><t t-if="row.in">Ocost → Odoo</t><t t-else="">Odoo → Ocost</t></span>
                         <b class="flex-grow-1 text-truncate" t-out="row.name"/>
-                        <span class="o_ocost_where text-truncate"><t t-if="row.aside">In “From Ocost”, no record fits for sure</t><t t-elif="row.reason" t-out="row.reason"/><t t-else="" t-out="row.where"/></span>
+                        <span class="o_ocost_where text-truncate"><t t-if="row.folder">In the folder “<t t-out="row.folder"/>”</t><t t-elif="row.reason" t-out="row.reason"/><t t-else="" t-out="row.where"/></span>
                         <span class="badge flex-shrink-0 align-self-center" t-att-class="this.tone(row)" t-out="row.state_name"/>
                     </button>
                 </div>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="folder_list" model="ir.ui.view">
+        <field name="model">ocost.folder</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false">
+                <field name="complete_name"/>
+                <field name="group_ids" widget="many2many_tags"/>
+                <field name="user_ids" widget="many2many_tags"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="folder_form" model="ir.ui.view">
+        <field name="model">ocost.folder</field>
+        <field name="arch" type="xml">
+            <form create="false" delete="false" duplicate="false">
+                <sheet>
+                    <group>
+                        <field name="kind" invisible="1"/>
+                        <field name="name" readonly="kind == 'root'"/>
+                        <field name="parent_id" invisible="not parent_id"/>
+                        <field name="group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                    <p class="text-muted" invisible="kind in ('people', 'private', 'bank', 'personal')">Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts, bank statements and personal files stay closed: share each on its own.</p>
+                    <p class="text-muted" invisible="kind not in ('people', 'private', 'bank', 'personal')">Administrators always see it. It holds confidential files: share it only with those who may read all of them.</p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_folders" model="ir.actions.act_window">
+        <field name="name">Who sees the folders</field>
+        <field name="path">ocost-folders</field>
+        <field name="res_model">ocost.folder</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No folder yet</p>
+            <p>Files from Ocost lie in folders of their own. Administrators see them, and whom they share them with.</p>
+        </field>
+    </record>
+    <record id="action_open_folder" model="ir.actions.server">
+        <field name="name">From Ocost</field>
+        <field name="path">from-ocost</field>
+        <field name="model_id" ref="model_ocost_connection"/>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_folder()</field>
+    </record>
+</odoo>
