@@ -3,13 +3,15 @@ import pathlib
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from typing import Any
 from unittest.mock import MagicMock as Mock
 from unittest.mock import patch
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError
+from odoo.modules.neutralize import neutralize_database
 from odoo.tests import new_test_user, tagged
-from odoo.tools import config, file_path
+from odoo.tools import config
 
 from ..client import Client, OcostError, is_ours
 from ..seal import seal, server_mark, unseal
@@ -215,8 +217,8 @@ class TestConnect(OcostCase):
     def test_neutralized(self):
         self.connection.sudo().write({"state": "on", "token": seal(self.env, TOKEN)})
         self.env.flush_all()
-        sql = pathlib.Path(file_path("ocost/data/neutralize.sql")).read_text("utf-8")
-        self.env.cr.execute(sql)
+        cr: Any = self.env.cr  # a test's cursor, which Odoo types apart
+        neutralize_database(cr)  # as Odoo does it for a copy
         self.env.invalidate_all()
         self.env.registry.clear_cache()
         self.assertEqual(self.connection.state, "copy")

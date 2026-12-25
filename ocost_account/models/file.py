@@ -1,5 +1,7 @@
 from odoo import fields, models
 
+from odoo.addons.ocost.client import Json
+
 BILLS = {
     "invoice": "in_invoice",
     "invoice_correction": "in_invoice",
@@ -11,7 +13,7 @@ SURE = ("checked", "read")
 class OcostFile(models.Model):
     _inherit = "ocost.file"
 
-    def _place(self, document, content):
+    def _place(self, document: Json, content: bytes):
         """A supplier's invoice becomes a draft bill with its file; it is
         never posted, and what isn't certain is left empty."""
         move_type = BILLS.get(document.get("kind"))
@@ -28,7 +30,7 @@ class OcostFile(models.Model):
                 return attachment
         return super()._place(document, content)
 
-    def _sure(self, document, path):
+    def _sure(self, document: Json, path: str):
         """A value Ocost is certain of, by its own checks; else nothing."""
         value = document
         for key in path.split("."):
@@ -36,7 +38,7 @@ class OcostFile(models.Model):
         source = (document.get("sources") or {}).get(path) or {}
         return value if source.get("confidence") in SURE else None
 
-    def _bill(self, document, move_type):
+    def _bill(self, document: Json, move_type: str):
         partner = self._supplier(document)
         ref = self._sure(document, "number")
         day = fields.Date.to_date(self._sure(document, "issue_date"))
@@ -81,7 +83,7 @@ class OcostFile(models.Model):
             )
         return move
 
-    def _bill_there(self, move_type, partner, ref, day):
+    def _bill_there(self, move_type: str, partner, ref: str, day):
         """The bill somebody made already, by its supplier, number and year:
         the file goes on it, no second draft. In doubt a draft is made, and
         Odoo's own duplicate warning says what a person should look at."""
@@ -101,7 +103,7 @@ class OcostFile(models.Model):
         )
         return found if len(found) == 1 else None
 
-    def _supplier(self, document):
+    def _supplier(self, document: Json):
         """The partner with the seller's VAT ID, else with the account it asks
         to be paid into; never by a name."""
         Partner = self.env["res.partner"]

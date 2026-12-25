@@ -1,7 +1,0 @@
-[MASTER]
-load-plugins=pylint_odoo
-score=n
-
-[MESSAGES CONTROL]
-disable=all
-enable=odoolint

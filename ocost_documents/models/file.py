@@ -1,5 +1,7 @@
 from odoo import models
 
+from odoo.addons.ocost.client import Json
+
 
 class OcostFile(models.Model):
     _inherit = "ocost.file"
@@ -11,7 +13,7 @@ class OcostFile(models.Model):
             return documents
         return documents.search([("attachment_id", "=", self.attachment)], limit=1)
 
-    def _place_in_folder(self, content):
+    def _place_in_folder(self, content: bytes):
         self.aside = True
         document = self.env["documents.document"].create(
             {
@@ -44,15 +46,15 @@ class OcostFile(models.Model):
             )
         return res
 
-    def _lies_in(self, folder):
+    def _lies_in(self, folder) -> bool:
         document = self._document()
         return bool(document) and document.folder_id == folder.document_id
 
-    def _on_record(self):
+    def _on_record(self) -> bool:
         attachment = self.env["ir.attachment"].browse(self.attachment).exists()
         return attachment.res_model != "documents.document" and super()._on_record()
 
-    def _lies_closed(self):
+    def _lies_closed(self) -> bool:
         """In a folder of Ocost's that is closed, or somewhere below one."""
         folder = self._document().folder_id
         ours = self.env["ocost.folder"].search([("document_id", "!=", False)])
@@ -77,7 +79,7 @@ class OcostFile(models.Model):
         documents.search([("attachment_id", "=", attachment.id)]).unlink()
         return super()._drop(attachment.exists())
 
-    def _put_away(self):
+    def _put_away(self) -> bool:
         """Into Documents' own trash, unless it hangs on a record."""
         document = self._document()
         if self.res_model != document._name or not document.active:
@@ -85,14 +87,14 @@ class OcostFile(models.Model):
         document.action_archive()
         return True
 
-    def _back(self):
+    def _back(self) -> None:
         for row in self:
             document = row._document()
             if document and not document.active:
                 document.action_unarchive()
         return super()._back()
 
-    def _folders(self, rows):
+    def _folders(self, rows) -> list[Json]:
         ours = self.env["ocost.folder"].search(
             [
                 ("connection_id", "=", self.connection_id.id),

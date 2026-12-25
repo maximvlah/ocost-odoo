@@ -117,8 +117,8 @@ class TestFolder(OcostCase):
         folder.name = "Technik 2"
         self.env.flush_all()
         self.env.cr.precommit.run()
-        self.env.cr.execute("SELECT count(*) FROM ocost_outbox")
-        self.assertLessEqual(self.env.cr.fetchone()[0], 2)
+        self.env.cr.execute("SELECT id FROM ocost_outbox")
+        self.assertLessEqual(self.env.cr.rowcount, 2)
         self.run_job()
         names = {f["said"]["folders"][0]["name"] for f in self.ocost.files.values()}
         self.assertEqual(names, {"Technik 2"})

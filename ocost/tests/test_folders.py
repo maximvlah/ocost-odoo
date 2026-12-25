@@ -47,7 +47,7 @@ class TestFolders(WithOcost, HttpCase):
         return self.env["ir.attachment"].browse(row.attachment)
 
     def folder(self, step=None):
-        kind = [("kind", "=", "root")]
+        kind: list = [("kind", "=", "root")]
         if step:
             kind = [("ocost_id", "=", step["id"] or step["kind"])]
         return self.env["ocost.folder"].search(kind)

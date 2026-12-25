@@ -4,6 +4,10 @@ from odoo import models
 
 from odoo.addons.ocost.models.folder import CLOSED
 
+# Who sees it: all employees, whoever has the link, and each partner's role with
+# its last day.
+Access = tuple[str, str, dict[int, tuple]]
+
 
 class DocumentsDocument(models.Model):
     _inherit = "documents.document"
@@ -61,7 +65,7 @@ class DocumentsDocument(models.Model):
             inside -= everything.search([("id", "child_of", named.ids)])
         return inside
 
-    def _ocost_access(self):
+    def _ocost_access(self) -> Access:
         """Who sees it, as Documents keeps it: all employees, by link, whom."""
         self.ensure_one()
         people = {
@@ -71,11 +75,11 @@ class DocumentsDocument(models.Model):
         }
         return self.access_internal, self.access_via_link, people
 
-    def _ocost_set_access(self, access):
+    def _ocost_set_access(self, access: Access) -> None:
         """Sets exactly that, on these alone and nothing below them."""
         self._ocost_set_accesses(dict.fromkeys(self, access))
 
-    def _ocost_set_accesses(self, wanted):
+    def _ocost_set_accesses(self, wanted: dict) -> None:
         """Each as wanted. Those that need the same change get it at once: a
         closed folder may hold thousands."""
         alike = defaultdict(self.browse)
@@ -97,10 +101,10 @@ class DocumentsDocument(models.Model):
 
     # What goes to Ocost
 
-    def _ocost_there(self):
+    def _ocost_there(self) -> bool:
         return super()._ocost_there() and self.active
 
-    def _ocost_shared(self):
+    def _ocost_shared(self) -> bool:
         """Never what lies in one person's own drive, in the folders of the HR
         apps, or, put there in Odoo, in a folder closed for confidential files."""
         if not super()._ocost_shared():
@@ -136,7 +140,7 @@ class DocumentsDocument(models.Model):
 class OcostOutbox(models.Model):
     _inherit = "ocost.outbox"
 
-    def _inside(self, folders):
+    def _inside(self, folders: list[int]) -> list[int]:
         documents = self.env["documents.document"].with_context(active_test=False)
         inside = documents.search(
             [("id", "child_of", folders), ("attachment_id", "!=", False)]

@@ -31,9 +31,10 @@ Report a security problem to hello@ocost.io, never in an issue. We answer there.
 
 ## Working here
 
-You need Docker and [just](https://just.systems), and for the browser tests a Chromium (Playwright's, or name its folder in `CHROME_DIR`).
+You need Docker, [just](https://just.systems) and [uv](https://docs.astral.sh/uv/), and for the browser tests a Chromium (Playwright's, or name its folder in `CHROME_DIR`).
 
-- `just test 19.0 community` runs the tests beside a small Ocost of their own (`ocost/tests/fake_ocost.py`). `just demo` starts Odoo with a made-up company, `just lint` checks the code, `just down` stops everything. Nothing here ever calls the real Ocost.
+- `just test 19.0 community` runs the tests beside a small Ocost of their own (`ocost/tests/fake_ocost.py`). `just demo` starts Odoo with a made-up company, `just down` stops everything. Nothing here ever calls the real Ocost.
+- `just check` runs what every pull request is checked with: ruff (format and lint), ty (types, against Odoo Community's own code) and OCA's rules. `just fix` puts right what the tools can. The tools come through uv, in the versions of `uv.lock`; the addon itself needs nothing Odoo doesn't bring.
 - `enterprise` in place of `community` needs your own licensed copy of Odoo Enterprise: name the folder above its `19.0` in `ODOO_ENTERPRISE`. It is read and never written. None of it may be copied in here.
 - `dev/install.sh <folder> <database>` puts the addon into an Odoo that runs with Docker Compose, after saving its database.
 
