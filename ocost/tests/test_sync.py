@@ -13,7 +13,7 @@ class TestSync(OcostCase):
         self.run_job()
         [file] = self.ocost.files.values()
         [[record]] = file["records"].values()
-        self.assertEqual(file["content"], attachment.raw)
+        self.assertEqual(file["content"], attachment._ocost_bytes())
         self.assertEqual(record["ref"], f"res.partner,{self.partner.id}")
         self.assertEqual(record["kind"], "partner")
         self.assertEqual(file["reading"], "full")
@@ -125,7 +125,7 @@ class TestSync(OcostCase):
         self.env.cr.precommit.data.pop("ocost", None)
         self.env.cr.precommit.clear()
         self.env.invalidate_all()
-        self.ocost.upload("there.pdf", there.raw)
+        self.ocost.upload("there.pdf", there._ocost_bytes())
         self.connection.write({"import_done": False, "import_next": 0})
         self.connection.import_paused = True
         self.run_job()
@@ -134,14 +134,16 @@ class TestSync(OcostCase):
         self.run_job()
         self.assertTrue(self.connection.import_done)
         by_content = {f["content"]: f for f in self.ocost.files.values()}
-        self.assertEqual(by_content[old.raw]["reading"], "search")
-        self.assertEqual(by_content[attachments[4].raw]["reading"], "full")
-        sent = {a.raw for a in attachments} <= by_content.keys()
+        self.assertEqual(by_content[old._ocost_bytes()]["reading"], "search")
+        self.assertEqual(by_content[attachments[4]._ocost_bytes()]["reading"], "full")
+        sent = {a._ocost_bytes() for a in attachments} <= by_content.keys()
         self.assertTrue(sent)
         self.assertEqual(
             len(self.sent()), len(by_content) - 1, "what Ocost has isn't sent"
         )
-        self.assertTrue(by_content[there.raw]["records"], "but knows its record")
+        self.assertTrue(
+            by_content[there._ocost_bytes()]["records"], "but knows its record"
+        )
 
     def test_at_night_only(self):
         self.connection.at_night = True
@@ -156,8 +158,8 @@ class TestSync(OcostCase):
         self.run_job()
         self.run_job("fetch")
         files = {f["content"]: f["id"] for f in self.ocost.files.values()}
-        del self.ocost.files[files[lost.raw]]  # without a word
-        self.ocost.delete(files[deleted.raw])  # by a person
+        del self.ocost.files[files[lost._ocost_bytes()]]  # without a word
+        self.ocost.delete(files[deleted._ocost_bytes()])  # by a person
         self.env.cr.execute("DELETE FROM ir_attachment WHERE id = %s", [gone.id])
         unseen = self.attach(self.partner, "unseen")
         self.env.cr.precommit.data.pop("ocost", None)
@@ -170,7 +172,15 @@ class TestSync(OcostCase):
         self.run_job("fetch")
         self.run_job()
         there = {f["content"] for f in self.ocost.files.values()}
-        self.assertEqual(there, {lost.raw, kept.raw, unseen.raw, pdf("missed")})
+        self.assertEqual(
+            there,
+            {
+                lost._ocost_bytes(),
+                kept._ocost_bytes(),
+                unseen._ocost_bytes(),
+                pdf("missed"),
+            },
+        )
         self.assertTrue(self.line(deleted).forgotten)
         self.assertTrue(deleted.exists(), "deleted in Ocost, it stays in Odoo")
         brought = self.env["ocost.file"].search([("ocost_id", "=", missed)])
@@ -183,7 +193,7 @@ class TestSync(OcostCase):
         self.run_job("fetch")
         line = self.env["ocost.file"].search([("direction", "=", "in")])
         attachment = self.env["ir.attachment"].browse(line.attachment)
-        self.assertEqual(attachment.raw, pdf("letter"))
+        self.assertEqual(attachment._ocost_bytes(), pdf("letter"))
         self.run_job()
         self.assertEqual(line.state, "filed")
         self.assertFalse(self.sent(), "never sent back")

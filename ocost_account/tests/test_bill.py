@@ -102,6 +102,8 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         )
         _line, move = self.arrive()
         self.assertEqual(move, bill)
+        _line, move = self.arrive("Next year.pdf", issue_date="2027-01-12")
+        self.assertNotEqual(move, bill, "numbers start again each year")
 
     def test_a_credit_note(self):
         _line, move = self.arrive(kind="credit_note")

@@ -46,6 +46,15 @@ class TestFolder(OcostCase):
         self.run_job()
         self.assertEqual(len(self.ocost.files), 1, "moved to the company's")
 
+    def test_a_folder_moved_into_somebodys_drive(self):
+        user = new_test_user(self.env, "drive", groups="documents.group_documents_user")
+        document = self.document()
+        self.run_job()
+        self.assertEqual(len(self.ocost.files), 1)
+        document.folder_id.write({"owner_id": user.id, "access_internal": "none"})
+        self.run_job()
+        self.assertFalse(self.ocost.files)
+
     def test_no_hr_folder(self):
         document = self.document()
         folders = type(document)._ocost_people_folders
