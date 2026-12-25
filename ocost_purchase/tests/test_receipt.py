@@ -48,12 +48,12 @@ class TestReceipt(OcostCase):
         self.assertEqual(where, self.order)
 
     def test_another_suppliers_number_is_no_match(self):
-        self.partner.vat = "DE222222220"
+        self.partner.vat = "DE111111117"
         where = self.place(
             "L-7.pdf",
             kind="delivery_note",
             order_reference=self.order.name,
-            seller={"name": "Somebody", "vat_id": "DE333333339"},
+            seller={"name": "Somebody", "vat_id": "DE222222220"},
         )
         self.assertNotIn(where._name, ("stock.picking", "purchase.order"))
 

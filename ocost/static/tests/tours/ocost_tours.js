@@ -98,3 +98,13 @@ tours.add("ocost_sync", {
         see(".o_list_view .o_data_row:contains(Technikmappe.pdf)"),
     ],
 });
+
+tours.add("ocost_sync_asks", {
+    steps: () => [
+        see(".o_ocost_deletions:contains(1 of them wait here)"),
+        press(".o_ocost_look button:contains(Seen)"),
+        see("body:not(:has(.o_ocost_look))"),
+        press(".o_ocost_keep"),
+        see("body:not(:has(.o_ocost_deletions))"),
+    ],
+});

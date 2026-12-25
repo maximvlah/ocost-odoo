@@ -16,6 +16,24 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left, about %s hours at this pace"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left, about %s minutes at this pace"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
 msgid "%s on the way"
 msgstr ""
 
@@ -91,8 +109,9 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
 msgid ""
 "Administrators always see it. New folders below it start with the same "
-"people. Folders with pay slips and people's papers, private contracts and "
-"bank statements stay closed: share each on its own."
+"people. Folders with pay slips and people's papers, private contracts, bank "
+"statements and files Ocost could not read stay closed: share each on its "
+"own."
 msgstr ""
 
 #. module: ocost
@@ -118,6 +137,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Also on"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__answered_at
+msgid "Answered At"
 msgstr ""
 
 #. module: ocost
@@ -304,6 +328,12 @@ msgid "Date"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Delete them in Odoo too"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_file__put_away
 msgid "Deleted in Ocost, out of sight here."
 msgstr ""
@@ -315,8 +345,19 @@ msgid "Deleted in Ocost, put away here."
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Deleted in Ocost, waits for your answer."
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_file__forgotten
 msgid "Deleted in Ocost: stays in Odoo, not sent again."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__deletion_waits
+msgid "Deletion Waits"
 msgstr ""
 
 #. module: ocost
@@ -630,6 +671,12 @@ msgstr ""
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Keep them"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__kind
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__kind
@@ -676,6 +723,13 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__list_until
 msgid "List Until"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid ""
+"Many files were deleted in Ocost at once. %s of them wait here, untouched."
 msgstr ""
 
 #. module: ocost
@@ -731,6 +785,7 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__unread
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__unread
 msgid "Not read"
 msgstr ""
 
@@ -883,6 +938,11 @@ msgid "On the way"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__deletion_waits
+msgid "One of many deleted in Ocost at once."
+msgstr ""
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Only an administrator sends files again."
@@ -926,8 +986,8 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/connect/code.xml:0
 msgid ""
-"Open Ocost, compare this code and choose your business. An owner or the "
-"accountant says yes."
+"Open Ocost, compare this code and choose your business. Only the owner "
+"can allow it."
 msgstr ""
 
 #. module: ocost
@@ -1028,6 +1088,11 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__put_away
 msgid "Put Away"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__put_away_at
+msgid "Put Away At"
 msgstr ""
 
 #. module: ocost
@@ -1367,6 +1432,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.xml:0
 msgid "What is there already, newest first"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_connection__answered_at
+msgid "When many deleted files were last decided on."
 msgstr ""
 
 #. module: ocost

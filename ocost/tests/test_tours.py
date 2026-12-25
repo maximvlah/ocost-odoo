@@ -67,3 +67,14 @@ class TestTours(WithOcost, HttpCase):
         self.ocost.upload("Brief.pdf", pdf("letter"))
         self.run_job("fetch")
         self.start_tour("/odoo/ocost-sync", "ocost_sync", login="admin")
+
+    def test_in_sync_asks(self):
+        """What an administrator decides: many deleted at once, and a
+        confidential file that lies open."""
+        self.files()
+        rows = self.env["ocost.file"].search([])
+        rows[0].deletion_waits = True
+        rows[1].confidential = "told"
+        self.start_tour("/odoo/ocost-sync", "ocost_sync_asks", login="admin")
+        self.assertFalse(rows[0].deletion_waits)
+        self.assertEqual(rows[1].confidential, "seen")

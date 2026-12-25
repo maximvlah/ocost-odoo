@@ -16,6 +16,9 @@ _logger = logging.getLogger(__name__)
 
 HASHES = 500  # Asked for at once.
 RECORDS = 20  # The most Ocost keeps with a file, per connection.
+# Deleted in Ocost within an hour: this many are always followed, and more
+# while they are at most this part of what the connection holds.
+AT_ONCE, PART = 50, 10
 LEASE = timedelta(minutes=6)  # Longer than the longest upload may take.
 URGENT, OLD = 0, 10
 READ = ("read", "searchable")
@@ -153,6 +156,10 @@ class OcostFile(models.Model):
     tries = fields.Integer()
     told = fields.Char(help="A digest of the records Ocost was last told.")
     withdrawn = fields.Boolean(help="Taken out of Ocost: gone in Odoo.")
+    deletion_waits = fields.Boolean(
+        index="btree_not_null", help="One of many deleted in Ocost at once."
+    )
+    put_away_at = fields.Datetime()
     put_away = fields.Boolean(help="Deleted in Ocost, out of sight here.")
     forgotten = fields.Boolean(help="Deleted in Ocost: stays in Odoo, not sent again.")
 
@@ -378,6 +385,11 @@ class OcostFile(models.Model):
                 "record_name": record.display_name,
             }
         )
+        if self.deletion_waits:
+            # Telling Ocost anything of it would bring it back there.
+            said = self.env._("Deleted in Ocost, waits for your answer.")
+            self._set("done", said)
+            return
         if self.forgotten:
             self._set("done", self.env._("Not in Ocost any more, kept in Odoo."))
             return
@@ -496,25 +508,49 @@ class OcostFile(models.Model):
             if (row.state, row.kind or False) != (state, kind or row.kind or False):
                 row._set(state, reason, kind=kind or row.kind)
 
-    def _forgotten(self, for_good=False):
+    def _forgotten(self, for_good=False, sure=False):
         """Deleted in Ocost: put away here too where Odoo can put a file away.
         On a record it can't: there it stays, and Ocost is told so and takes
-        its own back, unless it is gone there `for_good`."""
+        its own back, unless it is gone there `for_good`. Many at once wait
+        until an administrator is `sure`."""
         for row in self:
             if not row.attachment:
                 row.unlink()  # Never arrived here: nothing to keep.
-            elif row.withdrawn or row.forgotten:
+            elif row.withdrawn or row.forgotten or (row.deletion_waits and not sure):
                 continue
             elif for_good:
                 # Or only out of this connection's sight: nothing is put away.
                 said = self.env._("Not in Ocost any more, kept in Odoo.")
                 row._set("done", said, forgotten=True)
-            elif row._put_away():
-                said = self.env._("Deleted in Ocost, put away here.")
-                row._set("done", said, forgotten=True, put_away=True)
-            else:
+            elif row._on_record():
                 row.told = False
                 row._again()
+            elif not sure and row._too_many():
+                said = self.env._("Deleted in Ocost, waits for your answer.")
+                row._set("done", said, deletion_waits=True)
+            elif row._put_away():
+                said = self.env._("Deleted in Ocost, put away here.")
+                row._set(
+                    "done",
+                    said,
+                    forgotten=True,
+                    put_away=True,
+                    put_away_at=fields.Datetime.now(),
+                    deletion_waits=False,
+                )
+
+    def _too_many(self):
+        """Whether one more deletion is past what anybody does by hand: a slip
+        in Ocost, or somebody who shouldn't be there."""
+        mine = [("connection_id", "=", self.connection_id.id)]
+        since = fields.Datetime.now() - timedelta(hours=1)
+        since = max(since, self.connection_id.answered_at or since)
+        lately = self.search_count([*mine, ("put_away_at", ">", since)])
+        if lately < AT_ONCE:
+            return False
+        held = [("ocost_id", "!=", False), ("withdrawn", "=", False)]
+        held += [("forgotten", "=", False)]
+        return (lately + 1) * PART > self.search_count([*mine, *held]) + lately
 
     def _put_away(self):
         """In the addon's own list: out of sight for all but administrators."""
@@ -522,16 +558,24 @@ class OcostFile(models.Model):
 
     def _back(self):
         """Restored in Ocost: back here too, fetched again if it is gone."""
-        for row in self:
+        attachments = self.env["ir.attachment"].browse(self.mapped("attachment"))
+        there = set(attachments.exists().ids)
+        gone = self.filtered(lambda r: r.attachment not in there)
+        # The same bytes may have hung in several places: one file comes back.
+        fetched = self.browse() if gone < self else gone[:1]
+        (gone - fetched).unlink()
+        for row in self - (gone - fetched):
             row.write(
                 {
                     "forgotten": False,
                     "put_away": False,
+                    "put_away_at": False,
+                    "deletion_waits": False,
                     "withdrawn": False,
                     "told": False,
                 }
             )
-            if self.env["ir.attachment"].browse(row.attachment).exists():
+            if row not in gone:
                 row._set("filed" if row.aside else "done")
             else:
                 row.write(
@@ -547,7 +591,9 @@ class OcostFile(models.Model):
         """Moved, renamed or restored in Ocost. What a person changed in Odoo
         since stands, and is what Ocost is told next."""
         Folder = self.env["ocost.folder"]
-        self.filtered(lambda r: r.forgotten or r.withdrawn)._back()
+        # Any word of a file that was dropped means it is back.
+        self.filtered(lambda r: r.forgotten or r.withdrawn or r.deletion_waits)._back()
+        self = self.exists()
         for row in self:
             attachment = self.env["ir.attachment"].browse(row.attachment).exists()
             name = file.get("name")
@@ -854,6 +900,7 @@ class OcostFile(models.Model):
                 ("sha256", "!=", False),
                 ("withdrawn", "=", False),
                 ("forgotten", "=", False),
+                ("deletion_waits", "=", False),
             ],
             order="id",
             limit=HASHES,

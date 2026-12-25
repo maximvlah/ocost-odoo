@@ -19,6 +19,7 @@ _logger = logging.getLogger(__name__)
 
 NIGHT = (20, 6)  # From 8 in the evening to 6 in the morning, their time.
 READ = ("read", "searchable")
+PACE = timedelta(minutes=10)
 GONE = "urn:ocost:events:gone"
 
 
@@ -86,6 +87,9 @@ class OcostConnection(models.Model):
     looked_at = fields.Datetime(string="Last looked", readonly=True, copy=False)
     compared_at = fields.Datetime(string="Last compared", readonly=True, copy=False)
     compare_next = fields.Integer(readonly=True, copy=False)
+    answered_at = fields.Datetime(
+        readonly=True, copy=False, help="When many deleted files were last decided on."
+    )
     retry_at = fields.Datetime(readonly=True, copy=False)
     fails = fields.Integer(readonly=True, copy=False)
     problem = fields.Char(readonly=True, copy=False)
@@ -181,7 +185,8 @@ class OcostConnection(models.Model):
         """A call that didn't work, said in plain words; when it is not this
         one file's fault, the connection waits, longer each time."""
         self.ensure_one()
-        self.problem = self._words(error)
+        # Going as fast as Ocost lets it is no problem to show.
+        self.problem = False if error.kind == "busy" else self._words(error)
         if error.kind == "revoked":
             self.state = "revoked"
             return
@@ -396,6 +401,26 @@ class OcostConnection(models.Model):
             connection.import_paused = not connection.import_paused
         self._wake()
 
+    def _waiting(self):
+        return self.env["ocost.file"].search(
+            [("connection_id", "in", self.ids), ("deletion_waits", "=", True)]
+        )
+
+    def action_delete_too(self):
+        """Many files were deleted in Ocost at once, and that was meant."""
+        self.check_access("write")
+        self.sudo()._waiting()._forgotten(sure=True)
+        self.sudo().answered_at = fields.Datetime.now()
+
+    def action_keep(self):
+        """It was not meant: Odoo keeps them, and saying so brings each back
+        in Ocost."""
+        self.check_access("write")
+        rows = self.sudo()._waiting()
+        rows.write({"deletion_waits": False, "told": False})
+        rows._again()
+        self.sudo().answered_at = fields.Datetime.now()
+
     def action_disconnect(self):
         """Forgets the key here. What Ocost has stays there until somebody
         ends the connection in Ocost, which the message says."""
@@ -464,6 +489,32 @@ class OcostConnection(models.Model):
         folders = self.env["ocost.folder"].sudo()  # asked by administrators only
         folders = folders.search([("connection_id", "=", self.id)])
         return bool(folders.group_ids or folders.user_ids)
+
+    def _pace(self):
+        """How many files are left, and how many minutes they take at the pace
+        of the last ones; no minutes while nothing moves."""
+        rows = self.env["ocost.file"].sudo()  # counts, for administrators only
+        mine = [("connection_id", "=", self.id)]
+        handled = rows.search_count(
+            [*mine, ("attachment", "!=", False), ("state", "!=", "todo")]
+        )
+        coming = rows.search_count(
+            [*mine, ("attachment", "=", False), ("state", "=", "todo")]
+        )
+        waiting = rows.search_count(
+            [*mine, ("attachment", "!=", False), ("state", "=", "todo")]
+        )
+        left = coming + waiting
+        if not self.import_done:
+            left = max(left, self.files_total - handled + coming)
+        since = fields.Datetime.now() - PACE
+        lately = [*mine, ("state", "!=", "todo"), ("changed_at", ">=", since)]
+        done = rows.search_count(lately)
+        if not left or not done or not self._import_now():
+            return left, None
+        first = rows.search(lately, order="changed_at", limit=1).changed_at
+        minutes = max((fields.Datetime.now() - first).total_seconds() / 60, 1)
+        return left, round(left / (done / minutes))
 
     def _compute_files(self):
         File = self.env["ocost.file"].sudo()  # counts, for administrators only
@@ -561,8 +612,12 @@ class OcostConnection(models.Model):
         elif kind in ("file.created", "file.moved", "file.renamed", "file.changed"):
             rows._changed_there(self, file)
         elif kind in ("file.read", "file.not_read", "file.failed"):
-            rows.filtered("forgotten")._back()
-            rows._learn(file)
+            back = rows.filtered(lambda r: r.forgotten or r.deletion_waits)
+            back._back()
+            back.exists()._again()
+            rows = rows.exists()
+            # One with a change of Odoo's to tell learns by telling it.
+            rows.filtered(lambda r: r.state != "todo")._learn(file)
             rows._closed_there(file)
         elif kind == "file.deleted":
             rows._forgotten()
@@ -606,7 +661,8 @@ class OcostConnection(models.Model):
             while True:
                 page = client.changed_files(since, self.list_cursor)
                 for file in page.get("files", []):
-                    if file.get("status") not in READ:
+                    closed = self.env["ocost.folder"]._says_closed(file)
+                    if file.get("status") not in READ and not closed:
                         continue  # Nobody knows yet what it is, nor its folder.
                     file["content_hash"] = file.get("sha256")
                     rows = self.env["ocost.file"].search(
@@ -620,7 +676,7 @@ class OcostConnection(models.Model):
                     # What moved while the feed was missed. One deleted here
                     # may be listed still: the law keeps it there.
                     rows.filtered(
-                        lambda r: not r.withdrawn and not r.forgotten
+                        lambda r: not (r.withdrawn or r.forgotten or r.deletion_waits)
                     )._changed_there(self, file)
                 self.list_cursor = page.get("next_cursor")
                 if not page.get("more") or not self.list_cursor:

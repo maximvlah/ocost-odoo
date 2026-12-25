@@ -2,6 +2,7 @@ import base64
 import inspect
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.tests import new_test_user, tagged
 from odoo.tools import mute_logger
 from odoo.tools.binary import BinaryBytes
@@ -118,11 +119,20 @@ class TestOutbox(OcostCase):
         self.assertFalse(self.connection.problem)
 
     def test_asked_to_go_slower(self):
-        self.attach(self.partner)
-        with self.ocost_down(429, **{"Retry-After": 40}):
+        """Exactly as long as Ocost says, then the same call again."""
+        for i, seconds in enumerate((60, 1)):
+            attachment = self.attach(self.partner, f"wait {seconds}")
+            before = fields.Datetime.now()
+            with self.ocost_down(429, "urn:ocost:key:rate", **{"Retry-After": seconds}):
+                self.run_job()
+            wait = (self.connection.retry_at - before).total_seconds()
+            self.assertGreaterEqual(wait, seconds)
+            self.assertLessEqual(wait, seconds + 3)
+            self.assertFalse(self.line(attachment).tries, "not this file's fault")
+            self.assertEqual(len(self.ocost.files), i)
+            self.connection.retry_at = before
             self.run_job()
-        wait = self.connection.retry_at - self.env.cr.now().replace(tzinfo=None)
-        self.assertAlmostEqual(wait.total_seconds(), 40, delta=30)
+            self.assertEqual(len(self.ocost.files), i + 1, "dropped nothing")
 
     def test_one_bad_file_holds_up_no_other(self):
         bad, good = self.attach(self.partner, "bad"), self.attach(self.partner, "good")

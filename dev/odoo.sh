@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # One Odoo for this repository: `odoo.sh <version> <edition> <up|test|demo|shell|down> …`.
-# Its containers, ports (127.0.0.1 alone, none from 8190 to 8699 or 3190 to
-# 3699, which are the Ocost repository's journeys') and volumes are its own.
+# Its containers, ports (on 127.0.0.1 alone) and volumes are its own.
 set -euo pipefail
 version=$1 edition=$2 what=$3
 shift 3
@@ -37,7 +36,7 @@ until docker exec ocost-odoo-db pg_isready -qU odoo -h 127.0.0.1; do sleep 0.3; 
 
 run=(docker run --rm --network ocost-odoo --cpus 4 --memory 6g "${mounts[@]}"
   -e HOST=ocost-odoo-db -e USER=odoo -e PASSWORD=odoo --shm-size 1g
-  # Never the real Ocost: a small one of our own (dev/demo.sh), else nobody.
+  # Never the real Ocost: the small one of dev/demo.sh, else nobody.
   -e OCOST_SERVER="${OCOST_SERVER:-http://127.0.0.1:9}")
 [[ ${OCOST_SERVER:-} == *ocost.io* ]] && { echo "Not the real Ocost." >&2; exit 1; }
 # `--dev` makes the addon take that address.

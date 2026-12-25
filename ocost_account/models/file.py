@@ -53,7 +53,10 @@ class OcostFile(models.Model):
         due = self._sure(document, "due_date")
         if due:
             vals |= {"invoice_date_due": due, "invoice_payment_term_id": False}
-        currency = self._sure(document, "currency")
+        # Ocost doubts it aloud or not at all, and Odoo's own would be a guess.
+        said = (document.get("sources") or {}).get("currency") or {}
+        currency = said.get("confidence") != "doubt" and document.get("currency")
+        other = currency
         currency = currency and self.env["res.currency"].search(
             [("name", "=", currency)], limit=1
         )
@@ -68,6 +71,14 @@ class OcostFile(models.Model):
         move.message_post(
             body=self.env._("From Ocost: %s", ", ".join(str(x) for x in said if x))
         )
+        if other and not currency:
+            move.message_post(
+                body=self.env._(
+                    "This document is in %s, which isn't switched on in Odoo. "
+                    "The draft has your company's currency.",
+                    other,
+                )
+            )
         return move
 
     def _bill_there(self, move_type, partner, ref, day):

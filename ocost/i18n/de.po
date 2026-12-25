@@ -8,6 +8,24 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left"
+msgstr "Noch %s Dateien"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left, about %s hours at this pace"
+msgstr "Noch %s Dateien, bei diesem Tempo etwa %s Stunden"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "%s files left, about %s minutes at this pace"
+msgstr "Noch %s Dateien, bei diesem Tempo etwa %s Minuten"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
 msgid "%s on the way"
 msgstr "%s unterwegs"
 
@@ -65,8 +83,8 @@ msgstr "Administratoren sehen ihn immer. Er enthält vertrauliche Dateien: Teile
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
-msgid "Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts and bank statements stay closed: share each on its own."
-msgstr "Administratoren sehen ihn immer. Neue Ordner darunter beginnen mit denselben Personen. Ordner mit Lohnabrechnungen und Personalunterlagen, privaten Verträgen und Kontoauszügen bleiben geschlossen: Teilen Sie jeden einzeln."
+msgid "Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts, bank statements and files Ocost could not read stay closed: share each on its own."
+msgstr "Administratoren sehen ihn immer. Neue Ordner darunter beginnen mit denselben Personen. Ordner mit Lohnabrechnungen und Personalunterlagen, privaten Verträgen, Kontoauszügen und Dateien, die Ocost nicht lesen konnte, bleiben geschlossen: Teilen Sie jeden einzeln."
 
 #. module: ocost
 #. odoo-javascript
@@ -200,10 +218,22 @@ msgid "Date"
 msgstr "Datum"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Delete them in Odoo too"
+msgstr "Auch in Odoo löschen"
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Deleted in Ocost, put away here."
 msgstr "In Ocost gelöscht, hier abgelegt."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Deleted in Ocost, waits for your answer."
+msgstr "In Ocost gelöscht, wartet auf Ihre Antwort."
 
 #. module: ocost
 #. odoo-javascript
@@ -411,6 +441,12 @@ msgstr "Rechnung"
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid "Keep them"
+msgstr "Behalten"
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__kind
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__kind
@@ -432,6 +468,12 @@ msgstr "Zuletzt verglichen"
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__looked_at
 msgid "Last looked"
 msgstr "Zuletzt nachgesehen"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.js:0
+msgid "Many files were deleted in Ocost at once. %s of them wait here, untouched."
+msgstr "In Ocost wurden viele Dateien auf einmal gelöscht. %s davon warten hier, unverändert."
 
 #. module: ocost
 #. odoo-javascript
@@ -479,6 +521,7 @@ msgstr "Nicht mehr in Ocost, in Odoo behalten."
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__unread
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__unread
 msgid "Not read"
 msgstr "Nicht gelesen"
 
@@ -643,8 +686,8 @@ msgstr "Ocost öffnen"
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/connect/code.xml:0
-msgid "Open Ocost, compare this code and choose your business. An owner or the accountant says yes."
-msgstr "Öffnen Sie Ocost, vergleichen Sie diesen Code und wählen Sie Ihr Unternehmen. Inhaber oder Buchhaltung stimmen zu."
+msgid "Open Ocost, compare this code and choose your business. Only the owner can allow it."
+msgstr "Öffnen Sie Ocost, vergleichen Sie diesen Code und wählen Sie Ihr Unternehmen. Erlauben kann es nur die Inhaberin oder der Inhaber."
 
 #. module: ocost
 #. odoo-python
