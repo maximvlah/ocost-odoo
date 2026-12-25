@@ -53,7 +53,9 @@ class OcostFile(models.Model):
         due = self._sure(document, "due_date")
         if due:
             vals |= {"invoice_date_due": due, "invoice_payment_term_id": False}
-        currency = self._sure(document, "currency")
+        # Ocost doubts it aloud or not at all, and Odoo's own would be a guess.
+        said = (document.get("sources") or {}).get("currency") or {}
+        currency = said.get("confidence") != "doubt" and document.get("currency")
         currency = currency and self.env["res.currency"].search(
             [("name", "=", currency)], limit=1
         )

@@ -76,6 +76,13 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         self.assertFalse(move.ref or move.invoice_date or move.partner_id)
         self.assertEqual(move.state, "draft")
 
+    def test_its_currency(self):
+        """Ocost lists no source for it; the company's would be a guess."""
+        chf = self.env.ref("base.CHF")
+        chf.active = True
+        _line, move = self.arrive(currency="CHF")
+        self.assertEqual(move.currency_id, chf)
+
     def test_never_a_partner_by_name_alone(self):
         _line, move = self.arrive(seller={"name": "Baustoff Keller GmbH"})
         self.assertFalse(move.partner_id)

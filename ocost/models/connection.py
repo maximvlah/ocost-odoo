@@ -86,6 +86,9 @@ class OcostConnection(models.Model):
     looked_at = fields.Datetime(string="Last looked", readonly=True, copy=False)
     compared_at = fields.Datetime(string="Last compared", readonly=True, copy=False)
     compare_next = fields.Integer(readonly=True, copy=False)
+    answered_at = fields.Datetime(
+        readonly=True, copy=False, help="When many deleted files were last decided on."
+    )
     retry_at = fields.Datetime(readonly=True, copy=False)
     fails = fields.Integer(readonly=True, copy=False)
     problem = fields.Char(readonly=True, copy=False)
@@ -396,6 +399,26 @@ class OcostConnection(models.Model):
             connection.import_paused = not connection.import_paused
         self._wake()
 
+    def _waiting(self):
+        return self.env["ocost.file"].search(
+            [("connection_id", "in", self.ids), ("deletion_waits", "=", True)]
+        )
+
+    def action_delete_too(self):
+        """Many files were deleted in Ocost at once, and that was meant."""
+        self.check_access("write")
+        self.sudo()._waiting()._forgotten(sure=True)
+        self.sudo().answered_at = fields.Datetime.now()
+
+    def action_keep(self):
+        """It was not meant: Odoo keeps them, and saying so brings each back
+        in Ocost."""
+        self.check_access("write")
+        rows = self.sudo()._waiting()
+        rows.write({"deletion_waits": False, "told": False})
+        rows._again()
+        self.sudo().answered_at = fields.Datetime.now()
+
     def action_disconnect(self):
         """Forgets the key here. What Ocost has stays there until somebody
         ends the connection in Ocost, which the message says."""
@@ -561,7 +584,8 @@ class OcostConnection(models.Model):
         elif kind in ("file.created", "file.moved", "file.renamed", "file.changed"):
             rows._changed_there(self, file)
         elif kind in ("file.read", "file.not_read", "file.failed"):
-            rows.filtered("forgotten")._back()
+            rows.filtered(lambda r: r.forgotten or r.deletion_waits)._back()
+            rows = rows.exists()
             rows._learn(file)
             rows._closed_there(file)
         elif kind == "file.deleted":
@@ -620,7 +644,7 @@ class OcostConnection(models.Model):
                     # What moved while the feed was missed. One deleted here
                     # may be listed still: the law keeps it there.
                     rows.filtered(
-                        lambda r: not r.withdrawn and not r.forgotten
+                        lambda r: not (r.withdrawn or r.forgotten or r.deletion_waits)
                     )._changed_there(self, file)
                 self.list_cursor = page.get("next_cursor")
                 if not page.get("more") or not self.list_cursor:

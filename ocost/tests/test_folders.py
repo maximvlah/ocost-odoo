@@ -316,6 +316,83 @@ class TestFolders(WithOcost, HttpCase):
         self.sync()
         self.assertOpen(self.member, row)
 
+    def test_two_places_one_file_brought_back(self):
+        first = self.attach(self.partner, "lift offer", "Offer.pdf")
+        other = self.env["res.partner"].create({"name": "Seiltechnik West"})
+        second = self.attach(other, "lift offer", "Copy.pdf")
+        self.sync()
+        file_id = self.line(first).ocost_id
+        (first + second).unlink()
+        self.sync()
+        self.ocost.restore(file_id)
+        self.sync()
+        row = self.env["ocost.file"].search([("ocost_id", "=", file_id)])
+        self.assertEqual(len(row), 1)
+        self.assertTrue(self.file(row).exists())
+
+    # Many deleted at once
+
+    def many(self, files, held):
+        """Files that came from Ocost, among so many the connection holds."""
+        ids = [
+            self.ocost.upload(f"{i}.pdf", pdf(f"file {i}"), folders=[TOWER])
+            for i in range(files)
+        ]
+        self.sync()
+        self.env["ocost.file"].create(
+            [
+                {"connection_id": self.connection.id, "ocost_id": f"x{i}"}
+                for i in range(held - files)
+            ]
+        )
+        self.before = self.connection.cursor
+        for file_id in ids:
+            self.ocost.delete(file_id)
+        self.sync()
+        rows = self.env["ocost.file"].search([("ocost_id", "in", ids)])
+        return rows.filtered("put_away"), rows.filtered("deletion_waits")
+
+    def test_sixty_of_a_hundred_wait_past_fifty(self):
+        away, waiting = self.many(60, 100)
+        self.assertEqual((len(away), len(waiting)), (50, 10))
+        status = self.env["ocost.connection"].with_company(self.company).sync_status
+        self.assertEqual(status()["deletions"], 10)
+        # Nothing of theirs is told: that alone would answer.
+        self.sync()
+        self.connection.compared_at = False
+        self.connection.compare_next = 0
+        self.sync()
+        self.assertEqual(len(waiting.filtered("deletion_waits")), 10)
+        self.assertFalse(set(waiting.mapped("ocost_id")) & self.ocost.files.keys())
+        self.connection.cursor = self.before  # the same events again
+        self.sync()
+        self.assertEqual(status()["deletions"], 10)
+        # Names and new files go on.
+        self.assertTrue(self.arrive("New.pdf", "new"))
+        self.connection.action_keep()
+        self.sync()
+        self.assertEqual(status()["deletions"], 0)
+        self.assertLessEqual(set(waiting.mapped("ocost_id")), self.ocost.files.keys())
+        self.assertTrue(all(self.file(r).exists() for r in waiting))
+
+    def test_forty_nine_of_a_hundred_are_followed(self):
+        away, waiting = self.many(49, 100)
+        self.assertEqual((len(away), len(waiting)), (49, 0))
+
+    def test_sixty_of_five_thousand_are_followed(self):
+        away, waiting = self.many(60, 5000)
+        self.assertEqual((len(away), len(waiting)), (60, 0))
+
+    def test_many_and_it_was_meant(self):
+        _away, waiting = self.many(60, 100)
+        with self.assertRaises(AccessError):
+            self.connection.with_user(self.clerk).action_delete_too()
+        self.connection.action_delete_too()
+        self.sync()
+        self.assertEqual(len(waiting.filtered("put_away")), 10)
+        self.assertFalse(waiting.filtered("deletion_waits"))
+        self.assertFalse(set(waiting.mapped("ocost_id")) & self.ocost.files.keys())
+
     def test_deleted_in_odoo(self):
         row = self.arrive()
         self.file(row).unlink()

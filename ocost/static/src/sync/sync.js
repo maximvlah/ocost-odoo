@@ -64,6 +64,13 @@ export class OcostSync extends Component {
         return total ? Math.round((there / total) * 100) : 0;
     }
 
+    get deletions() {
+        return _t(
+            "Many files were deleted in Ocost at once. %s of them wait here, untouched.",
+            this.state.status.deletions.toLocaleString()
+        );
+    }
+
     number(value) {
         return value.toLocaleString();
     }
@@ -80,6 +87,11 @@ export class OcostSync extends Component {
     async open(row) {
         const action = await this.orm.call("ocost.file", "action_open", [[row.id]]);
         await this.action.doAction(action);
+    }
+
+    async answer(method) {
+        await this.orm.call("ocost.connection", method, [[this.state.status.id]]);
+        await this.load();
     }
 
     async seen(row) {
