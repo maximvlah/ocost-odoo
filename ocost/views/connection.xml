@@ -39,7 +39,10 @@
                     </div>
                     <group invisible="state not in ('choosing', 'on')">
                         <group string="What is there already">
+                            <field name="plan_renews" invisible="1"/>
                             <field name="full_months"/>
+                            <field name="plan_choices" invisible="not plan_choices"/>
+                            <field name="plan_words" nolabel="1" colspan="2" class="o_ocost_plan" invisible="not plan_words"/>
                             <field name="at_night"/>
                         </group>
                         <group string="So far" invisible="state != 'on'">

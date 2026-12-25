@@ -2,9 +2,11 @@ import logging
 import pathlib
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from unittest.mock import MagicMock as Mock
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
 from odoo.tools import config, file_path
@@ -43,6 +45,41 @@ class TestConnect(OcostCase):
         self.connection.action_start()
         self.run_job()
         self.assertGreaterEqual(len(self.ocost.files), 1)
+
+    def test_the_plan_is_said_before_anything_is_sent(self):
+        """What each choice reads in full, the longest that fits prepared."""
+        for i, days in enumerate((1, 30, 60, 120, 300)):
+            attachment = self.attach(self.partner, f"plan {i}")
+            self.env.cr.execute(
+                "UPDATE ir_attachment SET create_date = %s WHERE id = %s",
+                [fields.Datetime.now() - timedelta(days=days), attachment.id],
+            )
+        self.ocost.plan = {"included": 200, "left": 0, "renews_on": "2027-01-01"}
+        self.ask()
+        self.connection.poll()
+        self.assertEqual(self.connection.full_months, "0", "never more than is left")
+        counts = self.connection._plan_counts()
+        # Odoo's own demo files are there too: only ours are counted here.
+        self.assertEqual(counts["0"], 0)
+        self.assertGreaterEqual(counts["3"], 3)
+        self.assertEqual(counts["6"], counts["3"] + 1)
+        self.assertEqual(counts["12"], counts["6"] + 1)
+        self.ocost.plan["left"] = counts["6"]
+        self.connection._plan()
+        self.assertEqual(self.connection.full_months, "6")
+        said = f"About {counts['6']} documents count in your plan. "
+        said += f"{counts['6']} of 200 are left this month."
+        self.assertEqual(self.connection.plan_words, said)
+        self.assertIn(f"12 months: about {counts['12']}", self.connection.plan_choices)
+        self.connection.full_months = "12"
+        self.assertIn("from 01/01/2027", self.connection.plan_words)
+        self.assertFalse(self.ocost.files)
+
+    def test_an_ocost_that_says_nothing_of_the_plan(self):
+        self.ask()
+        self.connection.poll()
+        self.assertEqual(self.connection.full_months, "3")
+        self.assertFalse(self.connection.plan_words or self.connection.plan_choices)
 
     def test_polled_no_more_often_than_asked(self):
         self.ocost.allow = False

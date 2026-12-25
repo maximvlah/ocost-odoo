@@ -4,12 +4,14 @@ from datetime import datetime, timedelta
 
 import pytz
 from dateutil.relativedelta import relativedelta
+from markupsafe import Markup
 from psycopg2 import IntegrityError, OperationalError
 from psycopg2.extensions import TransactionRollbackError
 
 from odoo import api, fields, models, release, tools
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import NO_ACCESS
+from odoo.tools import format_date
 
 from ..client import Client, OcostError, is_ours
 from ..seal import seal, server_mark, unseal
@@ -67,7 +69,12 @@ class OcostConnection(models.Model):
     connected_at = fields.Datetime(readonly=True)
 
     full_months = fields.Selection(
-        [("0", "None"), ("3", "3 months"), ("6", "6 months"), ("12", "12 months")],
+        [
+            ("0", "None, only make them searchable"),
+            ("3", "3 months"),
+            ("6", "6 months"),
+            ("12", "12 months"),
+        ],
         string="Read in full",
         default="3",
         required=True,
@@ -77,6 +84,14 @@ class OcostConnection(models.Model):
     at_night = fields.Boolean(
         string="At night only", help="Files that are there already go over at night."
     )
+    plan_included = fields.Integer(readonly=True, copy=False)
+    plan_left = fields.Integer(readonly=True, copy=False)
+    plan_renews = fields.Date(
+        readonly=True, copy=False, help="Empty while Ocost didn't say."
+    )
+    plan_choices = fields.Html(compute="_compute_plan", string="In your plan")
+    plan_words = fields.Char(compute="_compute_plan")
+
     import_paused = fields.Boolean(readonly=True)
     import_next = fields.Integer(readonly=True, copy=False)
     import_done = fields.Boolean(readonly=True, copy=False)
@@ -243,6 +258,8 @@ class OcostConnection(models.Model):
         connection = self.search([("company_id", "=", self.env.company.id)])
         if not connection:
             connection = self.create({"company_id": self.env.company.id})
+        elif connection.state == "choosing":
+            connection.sudo()._plan(prepare=False)  # perhaps days later
         return {
             "type": "ir.actions.act_window",
             "name": self.env._("Settings"),
@@ -352,7 +369,79 @@ class OcostConnection(models.Model):
         )
         sudo._ask_ended(False)
         self.env["ocost.scope"]._refresh()
+        sudo._plan()
         return sudo.state
+
+    # What the plan has room for, said before anything is sent
+
+    def _plan(self, prepare=True):
+        """Asks how many documents are left, and prepares the longest time
+        back that fits them. Without an answer nothing is said of numbers."""
+        self.ensure_one()
+        try:
+            plan = self._client().allowance()
+        except OcostError as e:
+            _logger.info("Ocost: the plan wasn't told (%s)", e.kind)
+            plan = {}
+        if not plan.get("renews_on") or plan.get("left") is None:
+            self.plan_renews = False
+            return
+        self.write(
+            {
+                "plan_included": plan.get("included") or 0,
+                "plan_left": max(plan["left"], 0),
+                "plan_renews": plan["renews_on"],
+            }
+        )
+        if prepare:
+            counts = self._plan_counts()
+            fits = [m for m, count in counts.items() if count <= self.plan_left]
+            self.full_months = max(fits, key=int)  # "None" always does
+
+    def _plan_counts(self):
+        """About how many documents each choice reads in full: the files that
+        would, each once however often it hangs somewhere."""
+        Attachment = self.env["ir.attachment"].sudo()  # counts, no contents
+        now, counts = fields.Datetime.now(), {"0": 0}
+        for months, _name in self._fields["full_months"].selection[1:]:
+            since = now - relativedelta(months=int(months))
+            [[count]] = Attachment._read_group(
+                [*self._mine_domain(), ("create_date", ">=", since)],
+                aggregates=["checksum:count_distinct"],
+            )
+            counts[months] = count
+        return counts
+
+    @api.depends("full_months", "plan_left", "plan_included", "plan_renews")
+    def _compute_plan(self):
+        for connection in self:
+            connection.plan_choices = connection.plan_words = False
+            if connection.state != "choosing" or not connection.plan_renews:
+                continue
+            counts, left = connection._plan_counts(), connection.plan_left
+            names = dict(
+                connection._fields["full_months"]._description_selection(self.env)
+            )
+            rows = Markup().join(
+                Markup("<li>%s</li>")
+                % self.env._("%(time)s: about %(count)s", time=names[m], count=count)
+                for m, count in counts.items()
+            )
+            connection.plan_choices = Markup("<ul class='mb-0'>%s</ul>") % rows
+            count = counts[connection.full_months or "0"]
+            words = self.env._(
+                "About %(count)s documents count in your plan. "
+                "%(left)s of %(included)s are left this month.",
+                count=count,
+                left=left,
+                included=connection.plan_included,
+            )
+            if count > left:
+                words += " " + self.env._(
+                    "The others wait and are read by themselves from %s.",
+                    format_date(self.env, connection.plan_renews),
+                )
+            connection.plan_words = words
 
     def action_original(self):
         """Moved or renamed, not copied: an administrator says so."""
@@ -516,6 +605,13 @@ class OcostConnection(models.Model):
         minutes = max((fields.Datetime.now() - first).total_seconds() / 60, 1)
         return left, round(left / (done / minutes))
 
+    def _mine_domain(self):
+        """The files of Odoo that go over this connection."""
+        domain = self.env["ir.attachment"]._ocost_domain()
+        if len(self._running()) > 1:
+            domain.append(("company_id", "=", self.company_id.id))
+        return domain
+
     def _compute_files(self):
         File = self.env["ocost.file"].sudo()  # counts, for administrators only
         Attachment = self.env["ir.attachment"].sudo()
@@ -527,11 +623,9 @@ class OcostConnection(models.Model):
             connection.files_waiting = File.search_count(
                 [*mine, ("state", "in", ("todo", "reading"))]
             )
-            domain = Attachment._ocost_domain()
-            if len(self._running()) > 1:
-                domain.append(("company_id", "=", connection.company_id.id))
             connection.files_total = max(
-                Attachment.search_count(domain), connection.files_there
+                Attachment.search_count(connection._mine_domain()),
+                connection.files_there,
             )
 
     # What is new in Ocost: every minute

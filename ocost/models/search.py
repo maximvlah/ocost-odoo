@@ -391,6 +391,23 @@ class OcostConnection(models.Model):
 
     # "In sync", for administrators
 
+    def _over_plan_words(self):
+        """What waits for the plan's next month, and until which day."""
+        rows = self.env["ocost.file"]
+        count = self and rows.search_count(
+            [("connection_id", "=", self.id), ("over_plan", "=", True)]
+        )
+        if not count:
+            return False
+        if not self.plan_renews:
+            return self.env._("Your plan is used up. Documents that wait: %s.", count)
+        return self.env._(
+            "Your plan is used up. Documents that wait: %(count)s. "
+            "Ocost reads them by itself from %(day)s.",
+            count=count,
+            day=format_date(self.env, self.plan_renews),
+        )
+
     @api.model
     @api.readonly
     def sync_status(self):
@@ -418,6 +435,7 @@ class OcostConnection(models.Model):
             "importing": connection.state == "on" and not connection.import_done,
             "paused": connection.import_paused,
             "deletions": len(connection._waiting()),
+            "over_plan": connection._over_plan_words(),
             "look": [
                 {"id": r.id, "name": r.name, "where": r.record_name}
                 for r in rows.search(

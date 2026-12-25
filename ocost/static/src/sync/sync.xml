@@ -11,6 +11,7 @@
                     <button t-if="state.status.state !== 'on'" type="button" class="btn btn-primary" t-on-click="settings">Settings</button>
                 </div>
                 <div t-if="state.status.problem" class="alert alert-warning mb-0 rounded-0" role="status" t-esc="state.status.problem"/>
+                <div t-if="state.status.over_plan" class="o_ocost_over_plan alert alert-info mb-0 rounded-0" role="status" t-esc="state.status.over_plan"/>
                 <div t-if="state.status.deletions" class="o_ocost_deletions alert alert-warning mb-0 rounded-0 d-flex flex-wrap align-items-center gap-2" role="status">
                     <span class="flex-grow-1" t-esc="deletions"/>
                     <button type="button" class="o_ocost_keep btn btn-primary btn-sm" t-on-click="() => this.answer('action_keep')">Keep them</button>

@@ -160,6 +160,10 @@ class Client:
             "GET", f"{API}/files/{file_id}/content", raw=True, timeout=UPLOAD_TIMEOUT
         )
 
+    def allowance(self):
+        """The documents of the plan: {included, left, renews_on}."""
+        return self.call("GET", f"{API}/allowance")
+
     def known(self, hashes):
         """Which of these SHA-256 Ocost has: {hash: file}. Asked in parts: 500
         in one address are 32 KB, more than many a proxy lets through."""
