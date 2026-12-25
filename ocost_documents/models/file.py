@@ -103,7 +103,7 @@ class OcostFile(models.Model):
             while folder and not (folder in ours and ours[folder].kind == "root"):
                 step = {"ref": f"{folder._name},{folder.id}", "name": folder.name}
                 if folder in ours:
-                    step["id"] = ours[folder].ocost_id
+                    step["id"] = ours[folder]._known_as()
                 path.insert(0, step)
                 folder = folder.folder_id
             if path:

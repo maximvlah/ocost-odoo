@@ -168,6 +168,8 @@ msgid "Back to the results"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/folder.py:0
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__bank
 msgid "Bank statements"
 msgstr ""
@@ -446,7 +448,9 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_folder__ocost_id
-msgid "Empty for the one above them all."
+msgid ""
+"Empty for the one above them all; a closed one's kind, as Ocost has no "
+"folder for it."
 msgstr ""
 
 #. module: ocost
@@ -784,6 +788,8 @@ msgid "Not in Ocost any more, kept in Odoo."
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/folder.py:0
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__unread
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__unread
 msgid "Not read"
@@ -986,8 +992,8 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/connect/code.xml:0
 msgid ""
-"Open Ocost, compare this code and choose your business. Only the owner "
-"can allow it."
+"Open Ocost, compare this code and choose your business. Only the owner can "
+"allow it."
 msgstr ""
 
 #. module: ocost
@@ -1040,6 +1046,12 @@ msgid "Paused: this is a copy"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/folder.py:0
+msgid "Pay slips and medical documents"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__user_ids
 msgid "People who see it"
 msgstr ""
@@ -1065,6 +1077,8 @@ msgid "Priority"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/folder.py:0
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__private
 msgid "Private contracts"
 msgstr ""

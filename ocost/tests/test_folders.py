@@ -6,13 +6,15 @@ from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
+from ..models.folder import CLOSED
 from .common import WithOcost, pdf
 
 TOWER = {"id": "f-1", "name": "Tower B", "kind": "project"}
 GARAGE = {"id": "f-2", "name": "Garage", "kind": "project"}
 PLANS = {"id": "f-3", "name": "Plans", "kind": "folder"}
-PAPERS = {"id": "f-4", "name": "Pay slips", "kind": "people"}
-PRIVATE = {"id": "f-5", "name": "Private contracts", "kind": "private"}
+# Ocost has no folder for these: no id, and before the folder the file is in.
+PAPERS = {"id": None, "name": "Pay and health", "kind": "people"}
+PRIVATE = {"id": None, "name": "Private contracts", "kind": "private"}
 
 
 @tagged("post_install", "-at_install")
@@ -45,7 +47,9 @@ class TestFolders(WithOcost, HttpCase):
         return self.env["ir.attachment"].browse(row.attachment)
 
     def folder(self, step=None):
-        kind = [("ocost_id", "=", step["id"])] if step else [("kind", "=", "root")]
+        kind = [("kind", "=", "root")]
+        if step:
+            kind = [("ocost_id", "=", step["id"] or step["kind"])]
         return self.env["ocost.folder"].search(kind)
 
     def share(self, folder, user, on=True):
@@ -150,6 +154,26 @@ class TestFolders(WithOcost, HttpCase):
         self.assertOpen(self.clerk, slip)
         self.assertClosed(self.clerk, contract)
         self.assertClosed(self.member, slip)
+
+    def test_a_confidential_file_of_a_shared_project_stays_closed(self):
+        """Ocost names the closed folder first and then the project's, which
+        many may see here: the file lies in the closed one alone."""
+        open_row = self.arrive("Plan.pdf", "lift plan", [TOWER])
+        self.share(self.folder(TOWER), self.member)
+        self.assertOpen(self.member, open_row)
+        for i, kind in enumerate(CLOSED):
+            closed = {"id": None, "name": "Closed", "kind": kind}
+            row = self.arrive(f"C{i}.pdf", f"lift secret {i}", [closed, TOWER])
+            self.assertEqual(row.folder_id.kind, kind)
+            self.assertNotEqual(row.folder_id, self.folder())
+            self.assertClosed(self.member, row)
+            said = self.ocost.files[row.ocost_id]["said"]["folders"]
+            self.assertEqual([f["id"] for f in said], [None])
+            self.ocost.change(open_row.ocost_id, folders=[closed, TOWER])
+            self.sync()
+            self.assertEqual(open_row.folder_id.kind, kind)
+            self.assertClosed(self.member, open_row)
+        self.assertEqual(self.folder().name, "Ocost")
 
     def test_confidential_files_are_no_bill_and_on_no_record(self):
         belongs = [{"record": {"ref": f"res.partner,{self.partner.id}"}}]
@@ -306,7 +330,7 @@ class TestFolders(WithOcost, HttpCase):
 
     def test_what_ocost_could_not_read_comes_closed(self):
         """And goes where it belongs once it was read."""
-        unread = {"id": "f-6", "name": "Not read", "kind": "unread"}
+        unread = {"id": None, "name": "Unread", "kind": "unread"}
         self.arrive("First.pdf", "first", [])
         self.share(self.folder(), self.member)
         file_id = self.ocost.upload("Scan.pdf", pdf("lift scan"), folders=[unread])

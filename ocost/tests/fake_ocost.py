@@ -24,6 +24,7 @@ ALIKE = [
 READS = (b"%PDF", b"\xff\xd8\xff", b"\x89PNG", b"II*\0", b"MM\0*", b"PK\x03\x04")
 READS += (b"\xd0\xcf\x11\xe0", b"<?xml", b"RIFF")
 
+CLOSED = ("people", "private", "bank", "unread")
 
 KINDS = [
     "bill",
@@ -222,8 +223,11 @@ class Ocost:
         return 202, {**answer, "status": "received", "documents": []}
 
     def _check(self, records, folders=None):
-        if folders and not all(f["ref"] and f["name"] for f in folders):
-            raise Refusal(422)
+        for folder in folders or []:
+            if not (folder["ref"] and folder["name"]) or folder.get("id") == "":
+                raise Refusal(422)
+            if folder.get("id") in CLOSED:
+                raise Refusal(422)
         if not isinstance(records, list) or len(records) > 20:
             raise Refusal(422)
         for record in records:
@@ -323,7 +327,7 @@ class Ocost:
 
     def document(self, connection, file_id):
         file = self.of(connection, file_id)
-        if any(f["kind"] in ("people", "private") for f in file["folders"]):
+        if any(f["kind"] in CLOSED for f in file["folders"]):
             raise Refusal(403, "urn:ocost:file:marked")
         document = self.documents.get(file["sha256"])
         if document is None:

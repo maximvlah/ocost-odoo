@@ -137,7 +137,7 @@ class TestFolder(OcostCase):
 
     def test_added_by_hand_to_a_closed_folder_stays_here(self):
         """Ocost isn't handed confidential files yet, nor is it from here."""
-        slips = {"id": "1", "name": "Pay slips", "kind": "people"}
+        slips = {"id": None, "name": "Pay slips", "kind": "people"}
         self.ocost.upload("Slip.pdf", pdf("slip"), folders=[slips])
         self.run_job("fetch")
         closed = self.folders().filtered(lambda f: f.kind == "people").document_id

@@ -21,7 +21,11 @@ class OcostFolder(models.Model):
         "ocost.connection", required=True, readonly=True, ondelete="cascade"
     )
     company_id = fields.Many2one(related="connection_id.company_id", store=True)
-    ocost_id = fields.Char(readonly=True, help="Empty for the one above them all.")
+    ocost_id = fields.Char(
+        readonly=True,
+        help="Empty for the one above them all; a closed one's kind, "
+        "as Ocost has no folder for it.",
+    )
     kind = fields.Selection(
         [
             ("root", "Ocost"),
@@ -80,7 +84,9 @@ class OcostFolder(models.Model):
 
     @api.model
     def _of(self, connection, file):
-        """Where Ocost has this file, its folders made or renamed on the way."""
+        """Where Ocost has this file, its folders made or renamed on the way.
+        A closed one ends the way: what is confidential lies there and never in
+        the folder named after it, which may be shared."""
         path = file.get("folders")
         if path is None:
             project = file.get("project")
@@ -88,9 +94,14 @@ class OcostFolder(models.Model):
         folder = self._root(connection)
         for step in path:
             folder = folder._below(step)
+            if folder.kind in CLOSED:
+                break
         return folder
 
     def _below(self, step):
+        kind = step.get("kind")
+        if kind in CLOSED:  # In our own words, one of each.
+            step = {"id": kind, "name": self._closed_names()[kind]}
         found = self.search(
             [
                 ("connection_id", "=", self.connection_id.id),
@@ -100,7 +111,6 @@ class OcostFolder(models.Model):
         if found:
             found._given(step["name"])
             return found
-        kind = step.get("kind")
         kind = kind if kind in dict(self._fields["kind"].selection) else "folder"
         return self.create(
             {
@@ -114,6 +124,19 @@ class OcostFolder(models.Model):
                 "user_ids": False if kind in CLOSED else [(6, 0, self.user_ids.ids)],
             }
         )
+
+    @api.model
+    def _closed_names(self):
+        return {
+            "people": self.env._("Pay slips and medical documents"),
+            "private": self.env._("Private contracts"),
+            "bank": self.env._("Bank statements"),
+            "unread": self.env._("Not read"),
+        }
+
+    def _known_as(self):
+        """Its id in Ocost; a closed one has none there."""
+        return None if self.kind in CLOSED else self.ocost_id or None
 
     def _given(self, name):
         """Renamed in Ocost: here too, unless Odoo calls it otherwise."""
