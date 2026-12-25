@@ -10,7 +10,7 @@ import re
 import threading
 import uuid
 from collections.abc import Callable, Iterable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.message import Message
 from email.parser import BytesParser
 from email.policy import HTTP
@@ -622,6 +622,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     held, running = serve(args.port, args.host)
     held.base, held.folder = args.base or held.base, args.arrives
+    today = datetime.now(timezone.utc).date()
+    renews = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+    held.plan = {"included": 200, "left": 180, "renews_on": renews.isoformat()}
     if args.texts:
         texts = json.loads(pathlib.Path(args.texts).read_text("utf-8"))
         for sha, said in texts.items():
