@@ -21,7 +21,7 @@
         <field name="model">ocost.file</field>
         <field name="priority">20</field>
         <field name="arch" type="xml">
-            <list create="false" delete="false" multi_edit="1" default_order="changed_at desc, id desc">
+            <list create="false" delete="false" multi_edit="1" expand="1" default_order="changed_at desc, id desc">
                 <field name="name"/>
                 <field name="folder_id" options="{'no_create': True, 'no_open': True}"/>
                 <field name="record_name"/>

@@ -183,6 +183,16 @@ class TestFolders(WithOcost, HttpCase):
         self.assertEqual(row.folder_id, self.folder(GARAGE))
         self.assertClosed(self.member, row)
 
+    def test_it_becomes_a_pay_slip(self):
+        """Seen as one only later: out of the shared folder at once."""
+        row = self.arrive()
+        self.share(self.folder(), self.member)
+        self.share(self.folder(TOWER), self.member)
+        self.assertOpen(self.member, row)
+        self.ocost.change(row.ocost_id, folders=[PAPERS])
+        self.sync()
+        self.assertClosed(self.member, row)
+
     def test_moved_in_odoo_first(self):
         row = self.arrive()
         self.arrive("Other.pdf", "other", [GARAGE])
