@@ -1,9 +1,11 @@
 import logging
 import pathlib
+import tempfile
+from unittest.mock import patch
 
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
-from odoo.tools import file_path
+from odoo.tools import config, file_path
 
 from ..client import Client, OcostError, is_ours
 from .common import TOKEN, OcostCase
@@ -116,6 +118,27 @@ class TestConnect(OcostCase):
         self.assertFalse(self.ocost.calls)
         self.assertEqual(self.connection.state, "copy")
         self.assertIn("copy", self.connection.problem)
+
+    def test_moved_not_copied(self):
+        self.copied()
+        self.run_job("fetch")
+        self.assertEqual(self.connection.state, "copy")
+        self.connection.action_original()
+        self.run_job("fetch")
+        self.assertEqual(self.connection.state, "on")
+
+    def test_restored_on_another_server(self):
+        """The same name and `database.uuid`, as a plain restore keeps them."""
+        self.connection.sudo().write({"state": "on", "token": TOKEN})
+        self.connection.instance = self.connection._this_instance()
+        self.connection._client()
+        with (
+            tempfile.TemporaryDirectory() as elsewhere,
+            patch.dict(config.options, {"data_dir": elsewhere}),
+            self.assertRaises(OcostError) as e,
+        ):
+            self.connection._client()
+        self.assertEqual(e.exception.kind, "copy")
 
     def test_a_copy_does_not_search(self):
         self.copied()

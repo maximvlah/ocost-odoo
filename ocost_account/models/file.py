@@ -71,10 +71,10 @@ class OcostFile(models.Model):
         return move
 
     def _bill_there(self, move_type, partner, ref, day):
-        """The bill somebody made already: the file goes on it, no second
-        draft. Two of them, or no number: Odoo's own duplicate warning says
-        what a person should look at."""
-        if not partner or not ref:
+        """The bill somebody made already, by its supplier, number and year:
+        the file goes on it, no second draft. In doubt a draft is made, and
+        Odoo's own duplicate warning says what a person should look at."""
+        if not partner or not ref or not day:
             return None
         found = self.env["account.move"].search(
             [
@@ -86,7 +86,7 @@ class OcostFile(models.Model):
             ]
         )
         found = found.filtered(
-            lambda m: not day or not m.invoice_date or m.invoice_date.year == day.year
+            lambda m: m.invoice_date and m.invoice_date.year == day.year
         )
         return found if len(found) == 1 else None
 
@@ -108,7 +108,7 @@ class OcostFile(models.Model):
         others = payment.get("assigned_to") or document.get("payee")
         if iban and not others and self._sure(document, "payment.iban"):
             banks = self.env["res.partner.bank"].search(
-                [("sanitized_acc_number", "=", iban)]
+                [("sanitized_account_number", "=", iban)]
             )
             found = Partner.search([("bank_ids", "in", banks.ids), *mine])
             if len(found.commercial_partner_id) == 1:

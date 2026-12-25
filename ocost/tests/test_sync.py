@@ -141,7 +141,9 @@ class TestSync(OcostCase):
         self.assertEqual(
             len(self.sent()), len(by_content) - 1, "what Ocost has isn't sent"
         )
-        self.assertTrue(by_content[there._ocost_bytes()]["records"], "but knows its record")
+        self.assertTrue(
+            by_content[there._ocost_bytes()]["records"], "but knows its record"
+        )
 
     def test_at_night_only(self):
         self.connection.at_night = True
@@ -170,7 +172,15 @@ class TestSync(OcostCase):
         self.run_job("fetch")
         self.run_job()
         there = {f["content"] for f in self.ocost.files.values()}
-        self.assertEqual(there, {lost._ocost_bytes(), kept._ocost_bytes(), unseen._ocost_bytes(), pdf("missed")})
+        self.assertEqual(
+            there,
+            {
+                lost._ocost_bytes(),
+                kept._ocost_bytes(),
+                unseen._ocost_bytes(),
+                pdf("missed"),
+            },
+        )
         self.assertTrue(self.line(deleted).forgotten)
         self.assertTrue(deleted.exists(), "deleted in Ocost, it stays in Odoo")
         brought = self.env["ocost.file"].search([("ocost_id", "=", missed)])

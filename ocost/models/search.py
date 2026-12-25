@@ -1,4 +1,5 @@
 import logging
+import time
 from datetime import date
 
 from odoo import api, fields, models
@@ -13,6 +14,7 @@ _logger = logging.getLogger(__name__)
 
 SHOWN = 40
 PAGE = 50
+BUDGET = 8  # Seconds a person waits for one business, however slow it is.
 DEEPEST = 250  # The furthest Ocost pages.
 # What a record is, for a file Ocost only made searchable.
 KIND_OF_RECORD = {
@@ -135,7 +137,7 @@ class OcostConnection(models.Model):
 
     def _ask(self, connection, query, wanted, shown):
         """Pages through what one business has until enough may be shown."""
-        client = connection._client()
+        client, until = connection._client(), time.monotonic() + BUDGET
         narrowed = {}
         if wanted["kind"]:
             narrowed["kind"] = wanted["kind"]
@@ -167,7 +169,9 @@ class OcostConnection(models.Model):
                         found[hit["file_id"]] = result
                 if len(hits) < PAGE or len(found) >= shown:
                     break
-            if len(found) >= shown:
+                if time.monotonic() > until:
+                    return list(found.values())
+            if len(found) >= shown or time.monotonic() > until:
                 break
         return list(found.values())[:shown]
 
@@ -176,7 +180,8 @@ class OcostConnection(models.Model):
         """{file: [(attachment, record)]} this person may read, by Odoo's own
         checks on the file and on its record. What can't be checked, or isn't
         known here, isn't shown."""
-        ids = [h.get("file_id") for h in hits]
+        hits = [h for h in hits if h.get("file_id")]
+        ids = [h["file_id"] for h in hits]
         hashes = [h["content_hash"] for h in hits if h.get("content_hash")]
         # sudo: which file is which attachment. Nothing of it is shown before
         # the person's own rights are checked below.
@@ -198,7 +203,7 @@ class OcostConnection(models.Model):
         allowed = {}
         for hit in hits:
             for row in rows:
-                same = row.ocost_id == hit.get("file_id") or (
+                same = row.ocost_id == hit["file_id"] or (
                     row.sha256 and row.sha256 == hit.get("content_hash")
                 )
                 if same and row.attachment in readable:

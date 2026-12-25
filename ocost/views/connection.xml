@@ -6,6 +6,7 @@
             <form string="Settings" create="false" delete="false" duplicate="false">
                 <header>
                     <button name="action_connect" type="object" class="btn-primary" string="Connect to Ocost" invisible="state not in ('new', 'revoked', 'copy')"/>
+                    <button name="action_original" type="object" string="This is the original" invisible="state != 'copy'" confirm="Only if this database was moved or renamed and the former one is gone. Two that sync as one would each make their own bills. Go on here?"/>
                     <button name="action_cancel" type="object" string="Cancel" invisible="state != 'asking'"/>
                     <button name="action_start" type="object" class="btn-primary" string="Start" invisible="state != 'choosing'"/>
                     <button name="action_pause" type="object" string="Pause older files" invisible="state != 'on' or import_done or import_paused"/>

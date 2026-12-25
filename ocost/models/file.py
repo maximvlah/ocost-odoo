@@ -129,6 +129,7 @@ class OcostFile(models.Model):
     forgotten = fields.Boolean(help="Deleted in Ocost: stays in Odoo, not sent again.")
 
     _attachment_uniq = models.UniqueIndex("(attachment)")
+    _in_uniq = models.UniqueIndex("(connection_id, ocost_id) WHERE direction = 'in'")
     _todo_idx = models.Index("(priority, id) WHERE state = 'todo'")
 
     # The job

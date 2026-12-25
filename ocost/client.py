@@ -15,7 +15,8 @@ from odoo.tools import config
 SERVER = "https://api.ocost.io"
 READ_TIMEOUT = 30
 UPLOAD_TIMEOUT = 120
-SEARCH_TIMEOUT = 10
+SEARCH_TIMEOUT = 8
+HASHES = 100
 MAX_BYTES = 25 * 1024 * 1024
 API = "/public/v1"
 READING = "urn:ocost:file:reading"
@@ -148,9 +149,6 @@ class Client:
             "PUT", f"{API}/files/{file_id}/records", json={"records": records}
         )
 
-    def file(self, file_id):
-        return self.call("GET", f"{API}/files/{file_id}")
-
     def document(self, file_id):
         return self.call("GET", f"{API}/files/{file_id}/document")
 
@@ -160,9 +158,14 @@ class Client:
         )
 
     def known(self, hashes):
-        """Which of up to 500 SHA-256 Ocost has: {hash: file}."""
-        found = self.call("GET", f"{API}/files", params={"hashes": ",".join(hashes)})
-        return {f["sha256"]: f for f in found.get("files", [])}
+        """Which of these SHA-256 Ocost has: {hash: file}. Asked in parts: 500
+        in one address are 32 KB, more than many a proxy lets through."""
+        known = {}
+        for start in range(0, len(hashes), HASHES):
+            asked = ",".join(hashes[start : start + HASHES])
+            found = self.call("GET", f"{API}/files", params={"hashes": asked})
+            known |= {f["sha256"]: f for f in found.get("files", [])}
+        return known
 
     def changed_files(self, since, cursor=None):
         params = {"cursor": cursor} if cursor else {"updated_since": since}

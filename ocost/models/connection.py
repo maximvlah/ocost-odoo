@@ -1,14 +1,18 @@
+import contextlib
 import logging
+import pathlib
 import uuid
 from datetime import datetime, timedelta
 
 import pytz
 from dateutil.relativedelta import relativedelta
+from psycopg2 import IntegrityError
 from psycopg2.extensions import TransactionRollbackError
 
 from odoo import api, fields, models, release
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import NO_ACCESS
+from odoo.tools import config
 
 from ..client import Client, OcostError, is_ours
 from .scope import OWN
@@ -17,6 +21,14 @@ _logger = logging.getLogger(__name__)
 
 NIGHT = (20, 6)  # From 8 in the evening to 6 in the morning, their time.
 GONE = "urn:ocost:events:gone"
+
+
+def _server_mark():
+    """A random word this server keeps in its data folder."""
+    path = pathlib.Path(config["data_dir"]) / "ocost_server"
+    with contextlib.suppress(FileExistsError), path.open("x", encoding="ascii") as file:
+        file.write(uuid.uuid4().hex)
+    return path.read_text("ascii")
 
 
 class OcostConnection(models.Model):
@@ -143,13 +155,17 @@ class OcostConnection(models.Model):
     # Which Odoo this is
 
     def _this_instance(self):
-        """This database and company. A copy of the database has another name
-        or `database.uuid`, so never the original's."""
+        """This database, on this server, and company. A copy has another
+        name, another `database.uuid` or, restored elsewhere, another server's
+        data folder, which no backup of a database holds."""
         self.ensure_one()
         # sudo: the database's own id, which only administrators may read.
         uid = self.env["ir.config_parameter"].sudo().get_str("database.uuid")
-        parts = f"{uid}:{self.env.cr.dbname}:{self.company_id.id}"
-        return str(uuid.uuid5(uuid.NAMESPACE_OID, parts))
+        parts = [uid, self.env.cr.dbname, str(self.company_id.id)]
+        if self.env["ir.attachment"]._storage() == "file":
+            # Its files lie in that folder, so it outlives a restart.
+            parts.append(_server_mark())
+        return str(uuid.uuid5(uuid.NAMESPACE_OID, ":".join(parts)))
 
     def _client(self):
         """The way to Ocost, or none: a copy of the database must not go on
@@ -332,6 +348,17 @@ class OcostConnection(models.Model):
         self.env["ocost.scope"]._refresh()
         return sudo.state
 
+    def action_original(self):
+        """Moved or renamed, not copied: an administrator says so."""
+        self.ensure_one()
+        self.check_access("write")
+        sudo = self.sudo()  # whether there is still a token
+        if sudo.state == "copy" and sudo.token:
+            sudo.write(
+                {"state": "on", "instance": self._this_instance(), "problem": False}
+            )
+            sudo._wake()
+
     def _ask_ended(self, problem):
         self.write(
             {
@@ -439,14 +466,18 @@ class OcostConnection(models.Model):
             elif (
                 not connection.retry_at or connection.retry_at <= fields.Datetime.now()
             ):
-                try:
-                    connection._fetch()
-                except TransactionRollbackError:
-                    # Met the job that sends on the same line: the cursor wasn't
-                    # kept either, so the next minute reads it again.
-                    self.env.cr.rollback()
+                connection._alone(connection._fetch)
             self.env["ir.cron"]._commit_progress(1)
         self.env["ocost.file"]._bring_all()
+
+    def _alone(self, work):
+        """Two jobs met on one line: this one lets go. Its cursor wasn't kept
+        either, so what it read is read again the next minute."""
+        try:
+            return work()
+        except (TransactionRollbackError, IntegrityError):
+            self.env.cr.rollback()
+            return False
 
     def _fetch(self):
         """Reads the feed to its end; the cursor is kept with what it told."""
@@ -503,8 +534,8 @@ class OcostConnection(models.Model):
         self.env["ocost.scope"]._refresh()
         for connection in self.search([("state", "=", "on")]):
             connection = connection._speaking()
-            if connection._fetch():
-                connection._bring_missed()
+            if connection._alone(connection._fetch):
+                connection._alone(connection._bring_missed)
             connection.write(
                 {"compare_next": 0, "compared_at": False, "import_done": False}
             )

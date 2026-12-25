@@ -81,7 +81,10 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         self.assertFalse(move.partner_id)
 
     def test_a_partner_by_the_account(self):
-        bank = {"acc_number": "DE89370400440532013000", "partner_id": self.keller.id}
+        bank = {
+            "account_number": "DE89370400440532013000",
+            "partner_id": self.keller.id,
+        }
         self.env["res.partner.bank"].create(bank)
         sources = {"payment.iban": SURE}
         payment = {"iban": "DE89370400440532013000"}
@@ -102,6 +105,8 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         )
         _line, move = self.arrive()
         self.assertEqual(move, bill)
+        _line, move = self.arrive("Next year.pdf", issue_date="2027-01-12")
+        self.assertNotEqual(move, bill, "numbers start again each year")
 
     def test_a_credit_note(self):
         _line, move = self.arrive(kind="credit_note")

@@ -40,10 +40,10 @@ tours.add("ocost_search_phone", {
 
 tours.add("ocost_palette", {
     steps: () => [
-        see(".o_navbar"),
-        { trigger: "body", run: "press ctrl+k" },
+        see(FIELD), // the page is there: one that comes later closes the palette
+        { trigger: ".o_main_navbar", run: "press ctrl+k" },
         see(".o_command_palette .o_command"),
-        { trigger: ".o_command_palette input", run: "edit lift maintenance" },
+        { trigger: ".o_command_palette_search input", run: "fill lift maintenance" },
         press(".o_command:contains(Search documents for)"),
         see(".o_ocost_command:contains(Wartungsvertrag.pdf) mark"),
         press(".o_ocost_command:contains(Wartungsvertrag.pdf)"),

@@ -78,8 +78,9 @@ commandProvider.add("ocost_documents", {
 commandProvider.add("ocost_ask", {
     provide: (options) => {
         const command = useService("command");
-        const query = (options.searchValue || "").trim();
-        return query.length < 2
+        // Named as it is typed, a space at its end too, or the palette drops it.
+        const query = options.searchValue || "";
+        return query.trim().length < 2
             ? []
             : [
                   {
