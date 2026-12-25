@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="ocost.Code">
         <div class="d-grid gap-3 justify-items-start" t-if="data.user_code">
-            <p class="mb-0">Open Ocost, compare this code and choose your business. An owner or the accountant says yes.</p>
+            <p class="mb-0">Open Ocost, compare this code and choose your business. Only the owner can allow it.</p>
             <div class="o_ocost_code fw-bold" t-esc="data.user_code"/>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <a class="o_ocost_go btn btn-primary" t-att-href="data.verification_url" target="_blank" rel="noopener"><t t-call="ocost.Mark"/> Open Ocost</a>
