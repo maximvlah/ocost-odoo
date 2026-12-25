@@ -11,7 +11,7 @@ INVOICE = {
     "issue_date": "2026-11-12",
     "due_date": "2026-12-12",
     "currency": "EUR",
-    "seller": {"name": "Baustoff Keller GmbH", "vat_id": "DE 136695976"},
+    "seller": {"name": "Baustoff Keller GmbH", "vat_id": "DE 111111117"},
     "totals": {"gross": 1515},
     "sources": {
         "number": SURE,
@@ -28,7 +28,7 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
     def setUpClass(cls):
         super().setUpClass()
         cls.keller = cls.env["res.partner"].create(
-            {"name": "Baustoff Keller GmbH", "vat": "DE222222220", "is_company": True}
+            {"name": "Baustoff Keller GmbH", "vat": "DE111111117", "is_company": True}
         )
 
     @classmethod
@@ -174,4 +174,4 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         [[record]] = file["records"].values()
         self.assertEqual(record["kind"], "bill")
         self.assertTrue(record["name"].startswith(bill.name), "its number, once posted")
-        self.assertEqual(record["partner"]["vat_id"], "DE222222220")
+        self.assertEqual(record["partner"]["vat_id"], "DE111111117")
