@@ -17,6 +17,8 @@ The last three install themselves where their app is.
 
 `just test 19.0 community|enterprise` runs the tests beside a small Ocost of their own (`ocost/tests/fake_ocost.py`), `just demo` starts a made-up company, `just lint` checks OCA's rules, `just down` stops everything. Docker and a Chromium for the tours (`CHROME_DIR`, else Playwright's) are needed. Nothing here ever calls the real Ocost.
 
+`dev/install.sh <folder> <database>` puts the addon into an Odoo that runs with Docker Compose, after saving its database.
+
 Enterprise's code is read from `../odoo-enterprise/<version>` (`ODOO_ENTERPRISE`), mounted read-only. It is Odoo's: never copy any of it in here.
 
 ## How the sync works
@@ -26,6 +28,7 @@ Enterprise's code is read from `../odoo-enterprise/<version>` (`ODOO_ENTERPRISE`
 - Another asks Ocost every minute what is new, a third compares both sides at night.
 - A file from Ocost lies in the folder "Ocost" (in Documents on Enterprise, in the addon's own list on Community), with Ocost's folders below it; a supplier's invoice also becomes a draft bill. Odoo's administrators see them first and share them. Folders with people's papers, private contracts and bank statements stay closed when the one above them is shared.
 - An administrator of Odoo can read whatever Odoo stores, these files as well as Odoo's own pay slips.
+- Deleted on one side means the trash on the other, never destroyed. Past 50 files in an hour and a tenth of all, the rest waits for an administrator ("In sync"); Ocost has the same brake for what Odoo deletes.
 - What a person changed in Odoo stands: Ocost's change is taken only where Odoo's value is still the one it last told.
 - The connection's key is sealed with a secret in the server's data folder, not in the database.
 - Every result of the search passes Odoo's own access check on the file and on its record, as the person who asks.
