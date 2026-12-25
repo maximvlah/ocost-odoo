@@ -10,11 +10,28 @@
         <field name="model_id" ref="model_ocost_file"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
-    <record id="rule_file_aside" model="ir.rule">
-        <field name="name">Ocost: only what fits no record</field>
+    <record id="rule_file_folder" model="ir.rule">
+        <field name="name">Ocost: files of the folders shared with one</field>
         <field name="model_id" ref="model_ocost_file"/>
-        <field name="groups" eval="[Command.link(ref('group_from_ocost'))]"/>
-        <field name="domain_force">[('res_model', '=', 'ocost.file')]</field>
+        <field name="groups" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="domain_force">[('put_away', '=', False), '|', ('folder_id.user_ids', 'in', [user.id]), ('folder_id.group_ids', 'in', user.all_group_ids.ids)]</field>
+    </record>
+    <record id="rule_folder_company" model="ir.rule">
+        <field name="name">Ocost: own companies' folders</field>
+        <field name="model_id" ref="model_ocost_folder"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_folder_shared" model="ir.rule">
+        <field name="name">Ocost: the folders shared with one</field>
+        <field name="model_id" ref="model_ocost_folder"/>
+        <field name="groups" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="domain_force">['|', ('user_ids', 'in', [user.id]), ('group_ids', 'in', user.all_group_ids.ids)]</field>
+    </record>
+    <record id="rule_folder_system" model="ir.rule">
+        <field name="name">Ocost: administrators share folders</field>
+        <field name="model_id" ref="model_ocost_folder"/>
+        <field name="groups" eval="[Command.link(ref('base.group_system'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
     </record>
     <record id="rule_file_system" model="ir.rule">
         <field name="name">Ocost: administrators see every file synced</field>

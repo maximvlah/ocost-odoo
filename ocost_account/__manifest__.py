@@ -7,6 +7,5 @@
     "website": "https://ocost.io",
     "license": "LGPL-3",
     "depends": ["ocost", "account"],
-    "data": ["security/groups.xml"],
     "auto_install": True,
 }

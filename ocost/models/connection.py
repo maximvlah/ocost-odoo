@@ -1,34 +1,25 @@
-import contextlib
 import logging
-import pathlib
 import uuid
 from datetime import datetime, timedelta
 
 import pytz
 from dateutil.relativedelta import relativedelta
-from psycopg2 import IntegrityError
+from psycopg2 import IntegrityError, OperationalError
 from psycopg2.extensions import TransactionRollbackError
 
 from odoo import api, fields, models, release, tools
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import NO_ACCESS
-from odoo.tools import config
 
 from ..client import Client, OcostError, is_ours
+from ..seal import seal, server_mark, unseal
 from .scope import OWN
 
 _logger = logging.getLogger(__name__)
 
 NIGHT = (20, 6)  # From 8 in the evening to 6 in the morning, their time.
+READ = ("read", "searchable")
 GONE = "urn:ocost:events:gone"
-
-
-def _server_mark():
-    """A random word this server keeps in its data folder."""
-    path = pathlib.Path(config["data_dir"]) / "ocost_server"
-    with contextlib.suppress(FileExistsError), path.open("x", encoding="ascii") as file:
-        file.write(uuid.uuid4().hex)
-    return path.read_text("ascii")
 
 
 class OcostConnection(models.Model):
@@ -90,6 +81,8 @@ class OcostConnection(models.Model):
     import_done = fields.Boolean(readonly=True, copy=False)
 
     cursor = fields.Char(readonly=True, copy=False)
+    list_cursor = fields.Char(readonly=True, copy=False)
+    list_until = fields.Datetime(readonly=True, copy=False)
     looked_at = fields.Datetime(string="Last looked", readonly=True, copy=False)
     compared_at = fields.Datetime(string="Last compared", readonly=True, copy=False)
     compare_next = fields.Integer(readonly=True, copy=False)
@@ -97,6 +90,7 @@ class OcostConnection(models.Model):
     fails = fields.Integer(readonly=True, copy=False)
     problem = fields.Char(readonly=True, copy=False)
 
+    shared = fields.Boolean(compute="_compute_shared")
     files_total = fields.Integer(compute="_compute_files", string="Files in Odoo")
     files_there = fields.Integer(compute="_compute_files", string="Searchable")
     files_waiting = fields.Integer(compute="_compute_files", string="On the way")
@@ -164,7 +158,7 @@ class OcostConnection(models.Model):
         parts = [uid, self.env.cr.dbname, str(self.company_id.id)]
         if self.env["ir.attachment"]._storage() == "file":
             # Its files lie in that folder, so it outlives a restart.
-            parts.append(_server_mark())
+            parts.append(server_mark(self.env))
         return str(uuid.uuid5(uuid.NAMESPACE_OID, ":".join(parts)))
 
     def _client(self):
@@ -181,7 +175,7 @@ class OcostConnection(models.Model):
             or connection.instance != connection._this_instance()
         ):
             raise OcostError("copy")
-        return Client(connection.token)
+        return Client(unseal(self.env, connection.token))
 
     def _failed(self, error):
         """A call that didn't work, said in plain words; when it is not this
@@ -286,7 +280,7 @@ class OcostConnection(models.Model):
         sudo.write(
             {
                 "state": "asking",
-                "device_code": asked["device_code"],
+                "device_code": seal(self.env, asked["device_code"]),
                 "user_code": asked["user_code"],
                 "verification_url": url,
                 "code_until": now + timedelta(seconds=int(asked["expires_in"])),
@@ -308,7 +302,7 @@ class OcostConnection(models.Model):
             return sudo.state
         sudo.poll_next = now + timedelta(seconds=sudo.poll_every)
         try:
-            answer = Client().token(sudo.device_code)
+            answer = Client().token(unseal(self.env, sudo.device_code))
         except OcostError as e:
             if e.error == "slow_down":
                 sudo.poll_every += 5
@@ -333,11 +327,18 @@ class OcostConnection(models.Model):
             # Another connection: what the former one knew says nothing here,
             # and its feed starts anew. The same one goes on where it was.
             sudo._forget_files()
-            sudo.write({"cursor": False, "connected_at": now})
+            sudo.write(
+                {
+                    "cursor": False,
+                    "connected_at": now,
+                    "list_cursor": False,
+                    "list_until": False,
+                }
+            )
         sudo.write(
             {
                 "state": "choosing",
-                "token": answer["access_token"],
+                "token": seal(self.env, answer["access_token"]),
                 "business_name": business.get("name"),
                 "ocost_id": answer.get("connection_id"),
                 "fails": 0,
@@ -423,6 +424,23 @@ class OcostConnection(models.Model):
         kept.write({"ocost_id": False, "told": False, "withdrawn": False})
         (rows - kept).unlink()
 
+    def action_folder(self):
+        """The files that came from Ocost, in its folders."""
+        return self.env["ir.actions.actions"]._for_xml_id("ocost.action_aside")
+
+    def action_share(self):
+        """Who sees the folder "Ocost": Odoo's administrators decide."""
+        self.ensure_one()
+        self.check_access("write")
+        root = self.env["ocost.folder"].sudo()._root(self)  # made on first use
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Who sees the folder"),
+            "res_model": "ocost.folder",
+            "res_id": root.id,
+            "views": [(False, "form")],
+        }
+
     def _wake(self):
         # sudo: waking the job needs no right on scheduled actions.
         self.env.ref("ocost.cron_send").sudo()._trigger()
@@ -436,6 +454,16 @@ class OcostConnection(models.Model):
 
     def _inverse_scope(self):
         """The switches write themselves (`ocost.scope`)."""
+
+    def _compute_shared(self):
+        """Whether an administrator let anybody else see a folder."""
+        for connection in self:
+            connection.shared = connection._is_shared()
+
+    def _is_shared(self):
+        folders = self.env["ocost.folder"].sudo()  # asked by administrators only
+        folders = folders.search([("connection_id", "=", self.id)])
+        return bool(folders.group_ids or folders.user_ids)
 
     def _compute_files(self):
         File = self.env["ocost.file"].sudo()  # counts, for administrators only
@@ -467,6 +495,7 @@ class OcostConnection(models.Model):
                 not connection.retry_at or connection.retry_at <= fields.Datetime.now()
             ):
                 connection._alone(connection._fetch)
+                connection._alone(connection._bring_listed)
             self.env["ir.cron"]._commit_progress(1)
         self.env["ocost.file"]._bring_all()
 
@@ -487,7 +516,7 @@ class OcostConnection(models.Model):
             while True:
                 page = client.events(self.cursor)
                 for event in page.get("events", []):
-                    self._event(event)
+                    self._heard(event)
                 self.cursor = page.get("cursor") or self.cursor
                 self.looked_at = fields.Datetime.now()
                 self._worked()
@@ -497,34 +526,53 @@ class OcostConnection(models.Model):
         except OcostError as e:
             if e.urn == GONE:
                 # Away for longer than Ocost keeps the feed: compare instead.
-                self.write({"cursor": False, "compared_at": False})
+                self.write({"cursor": False, "compared_at": False, "list_until": False})
                 self.env.ref("ocost.cron_compare").sudo()._trigger()
             else:
                 self._failed(e)
             return False
+
+    def _heard(self, event):
+        """One event that can't be followed holds up no other: the nightly
+        listing says again where its file is."""
+        try:
+            with self.env.cr.savepoint():
+                self._event(event)
+        except (OcostError, OperationalError):
+            raise
+        except Exception:
+            _logger.exception("Ocost: event %s couldn't be followed", event.get("id"))
 
     def _event(self, event):
         file, kind = event.get("file") or {}, event.get("type")
         rows = self.env["ocost.file"].search(
             [("connection_id", "=", self.id), ("ocost_id", "=", file.get("id"))]
         )
-        if kind == "file.created":
-            if self._since_connected(event.get("at")):
-                rows._announced(self, file)
+        if kind == "folder.changed":
+            for folder in event.get("folders") or []:
+                self.env["ocost.folder"].search(
+                    [
+                        ("connection_id", "=", self.id),
+                        ("ocost_id", "=", folder["id"]),
+                    ]
+                )._given(folder["name"])
+        elif kind == "file.created" and not rows:
+            rows._announced(self, file)
+        elif kind in ("file.created", "file.moved", "file.renamed", "file.changed"):
+            rows._changed_there(self, file)
         elif kind in ("file.read", "file.not_read", "file.failed"):
-            rows.filtered("forgotten").forgotten = False  # back from the Trash
+            rows.filtered("forgotten")._back()
             rows._learn(file)
+            rows._closed_there(file)
         elif kind == "file.deleted":
             rows._forgotten()
 
-    def _since_connected(self, at):
-        """What was in Ocost before stays there: connecting makes no bills."""
-        if not at or not self.connected_at:
-            return True
-        when = datetime.fromisoformat(at)
-        if when.tzinfo:
+    def _was_before(self, at):
+        """Whether a file came into Ocost before the two were connected."""
+        when = datetime.fromisoformat(at) if at else None
+        if when and when.tzinfo:
             when = when.astimezone(pytz.utc).replace(tzinfo=None)
-        return when >= self.connected_at - timedelta(minutes=5)
+        return bool(when and self.connected_at and when < self.connected_at)
 
     # What is there already, and the nightly comparison: between the new ones
 
@@ -534,8 +582,7 @@ class OcostConnection(models.Model):
         self.env["ocost.scope"]._refresh()
         for connection in self.search([("state", "=", "on")]):
             connection = connection._speaking()
-            if connection._alone(connection._fetch):
-                connection._alone(connection._bring_missed)
+            connection._alone(connection._fetch)
             connection.write(
                 {"compare_next": 0, "compared_at": False, "import_done": False}
             )
@@ -543,31 +590,48 @@ class OcostConnection(models.Model):
             self.env["ir.cron"]._commit_progress(1)
         self._wake()
 
-    def _bring_missed(self):
-        """Files in Ocost since the last comparison that no event told of."""
-        since = max(
-            self.connected_at, fields.Datetime.now() - relativedelta(days=30)
-        ).isoformat()
+    def _bring_listed(self):
+        """Every file Ocost has, once, a page at a time: first what was there
+        before connecting, which the feed doesn't tell; then, each night, what
+        changed since. After Odoo's own were walked, so what both have is known."""
+        self.ensure_one()
+        if not self.import_done or (self.list_until and self._recent(self.list_until)):
+            return
         try:
-            client, cursor = self._client(), None
+            client, started = self._client(), fields.Datetime.now()
+            since = (
+                self.list_until
+                and (self.list_until - relativedelta(days=1)).isoformat() + "Z"
+            )
             while True:
-                page = client.changed_files(since + "Z", cursor)
+                page = client.changed_files(since, self.list_cursor)
                 for file in page.get("files", []):
-                    if file.get("status") == "read" and self._since_connected(
-                        file.get("created_at")
-                    ):
-                        file["content_hash"] = file.get("sha256")
-                        self.env["ocost.file"].search(
-                            [
-                                ("connection_id", "=", self.id),
-                                ("ocost_id", "=", file["id"]),
-                            ]
-                        )._announced(self, file)
-                cursor = page.get("next_cursor")
-                if not page.get("more") or not cursor:
+                    if file.get("status") not in READ:
+                        continue  # Nobody knows yet what it is, nor its folder.
+                    file["content_hash"] = file.get("sha256")
+                    rows = self.env["ocost.file"].search(
+                        [
+                            ("connection_id", "=", self.id),
+                            ("ocost_id", "=", file["id"]),
+                        ]
+                    )
+                    old = self._was_before(file.get("created_at"))
+                    rows._announced(self, file, old)
+                    # What moved while the feed was missed. One deleted here
+                    # may be listed still: the law keeps it there.
+                    rows.filtered(
+                        lambda r: not r.withdrawn and not r.forgotten
+                    )._changed_there(self, file)
+                self.list_cursor = page.get("next_cursor")
+                if not page.get("more") or not self.list_cursor:
+                    self.write({"list_cursor": False, "list_until": started})
                     return
+                self.env["ir.cron"]._commit_progress()
         except OcostError as e:
             self._failed(e)
+
+    def _recent(self, at):
+        return at > fields.Datetime.now() - timedelta(hours=20)
 
     def _import_now(self):
         """Whether files that were there before may go over now."""

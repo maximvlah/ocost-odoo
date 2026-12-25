@@ -1,6 +1,7 @@
 import hashlib
 
-from odoo import api, models
+from odoo import api, fields, models
+from odoo.tools import float_repr
 
 from ..client import MAX_BYTES
 from .scope import KINDS, MOVES
@@ -23,6 +24,9 @@ WATCHED |= {"db_datas", "company_id"}
 # What a record is called by, whose it is, and whether it is shared.
 NAMED_BY = {"name", "active", "partner_id", "company_id"}
 NAMED_BY |= {"folder_id", "owner_id", "project_id", "category"}
+# What Odoo's books say of a bill, which holds in Ocost too.
+BOOKED = {"state", "payment_state", "ref", "invoice_date", "invoice_date_due"}
+BOOKED |= {"amount_untaxed", "amount_tax", "amount_total", "currency_id"}
 
 
 class Base(models.AbstractModel):
@@ -40,6 +44,8 @@ class Base(models.AbstractModel):
             and self._name in self.env["ocost.scope"]._enabled()
         ):
             named = NAMED_BY | {self._rec_name}
+            if self._name == "account.move":
+                named |= BOOKED
             changed = zip(self._ids, vals_list, strict=True)
             ids = [i for i, vals in changed if named & vals.keys()]
             if ids:
@@ -53,6 +59,10 @@ class Base(models.AbstractModel):
             return bool(self.project_id)
         if self._name == "knowledge.article":
             return self.category == "workspace"
+        return True
+
+    def _ocost_there(self):
+        """Whether the record is there, and not in an app's trash."""
         return True
 
     def _ocost_record(self):
@@ -70,6 +80,8 @@ class Base(models.AbstractModel):
             "name": (self.display_name or "").strip()[:200] or self._name,
             "kind": kind,
         }
+        if self._name == "account.move" and self.move_type in MOVES:
+            record["facts"] = self._ocost_facts()
         partner = self._ocost_partner()
         if partner:
             record["partner"] = {
@@ -78,6 +90,32 @@ class Base(models.AbstractModel):
                 "vat_id": (partner.vat or "")[:32] or None,
             }
         return record
+
+    def _ocost_facts(self):
+        """The bill as Odoo has it: that is what counts."""
+        # Credited in full, there is nothing left to pay either.
+        paid = {"paid": "yes", "in_payment": "yes", "reversed": "yes"}
+        paid["partial"] = "partly"
+        day, places = fields.Date.to_string, self.currency_id.decimal_places
+        facts = {
+            "state": {"posted": "posted", "cancel": "cancelled"}.get(
+                self.state, "draft"
+            ),
+            "number": self.name if self.state == "posted" else None,
+            "reference": self.ref or None,
+            "date": day(self.invoice_date) or None,
+            "due_date": day(self.invoice_date_due) or None,
+            "currency": self.currency_id.name,
+            "paid": paid.get(self.payment_state, "no"),
+        }
+        # A draft without lines says nothing of its amounts, least of all 0.
+        if self.state == "posted" or self.amount_total:
+            facts |= {
+                "net": float_repr(self.amount_untaxed, places),
+                "tax": float_repr(self.amount_tax, places),
+                "gross": float_repr(self.amount_total, places),
+            }
+        return facts
 
     def _ocost_partner(self):
         if self._name == "res.partner":
@@ -150,16 +188,28 @@ class IrAttachment(models.Model):
         empty when it goes nowhere. Decided anew each time it is sent."""
         self.ensure_one()
         none = self.env["ocost.connection"]
-        if not self.exists() or not self.filtered_domain(self._ocost_domain()):
+        record = self.exists() and self._ocost_parent()
+        if not record or not record._ocost_there():
             return none
-        record = self._ocost_parent()
-        if record is None or not record._ocost_shared():
+        # What came from Ocost stays known there wherever a person puts it.
+        if not self._ocost_brought() and not (
+            self.filtered_domain(self._ocost_domain()) and record._ocost_shared()
+        ):
             return none
         field = record._fields.get("company_id")
         company = self.company_id
         if field is not None and field.comodel_name == "res.company":
             company = record.company_id or company
         return none._for_company(company)
+
+    def _ocost_brought(self):
+        # sudo: whether Ocost sent it, asked while a person's change is noted.
+        rows = self.env["ocost.file"].sudo()
+        return bool(
+            rows.search_count(
+                [("attachment", "=", self.id), ("direction", "=", "in")], limit=1
+            )
+        )
 
     def _ocost_bytes(self):
         self.ensure_one()

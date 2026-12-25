@@ -9,12 +9,12 @@
     "depends": ["base", "mail", "web"],
     "external_dependencies": {"python": ["requests"]},
     "data": [
-        "security/groups.xml",
         "security/ir.model.access.csv",
         "security/rules.xml",
         "data/cron.xml",
         "views/connection.xml",
         "views/file.xml",
+        "views/folder.xml",
         "views/scope.xml",
         "views/menus.xml",
         "views/partner.xml",
