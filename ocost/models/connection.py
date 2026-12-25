@@ -6,7 +6,7 @@ import pytz
 from dateutil.relativedelta import relativedelta
 from psycopg2.extensions import TransactionRollbackError
 
-from odoo import api, fields, models, release, tools
+from odoo import api, fields, models, release
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import NO_ACCESS
 
@@ -99,7 +99,7 @@ class OcostConnection(models.Model):
     # What the rest of Odoo asks, at every upload: kept in memory.
 
     @api.model
-    @tools.ormcache()
+    @api.ormcache()
     def _running(self):
         """The connections whose files go over, by company."""
         # sudo: every upload asks, whoever makes it.
@@ -121,18 +121,18 @@ class OcostConnection(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         res = super().create(vals_list)
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         return res
 
     def write(self, vals):
         res = super().write(vals)
         if "state" in vals:
-            self.env.registry.clear_cache()
+            self.env.transaction.invalidate_ormcache()
         return res
 
     def unlink(self):
         res = super().unlink()
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         return res
 
     def _speaking(self):
@@ -147,7 +147,7 @@ class OcostConnection(models.Model):
         or `database.uuid`, so never the original's."""
         self.ensure_one()
         # sudo: the database's own id, which only administrators may read.
-        uid = self.env["ir.config_parameter"].sudo().get_param("database.uuid")
+        uid = self.env["ir.config_parameter"].sudo().get_str("database.uuid")
         parts = f"{uid}:{self.env.cr.dbname}:{self.company_id.id}"
         return str(uuid.uuid5(uuid.NAMESPACE_OID, parts))
 
@@ -161,7 +161,7 @@ class OcostConnection(models.Model):
         # sudo: set by Odoo when it neutralizes a copy.
         params = self.env["ir.config_parameter"].sudo()
         if (
-            params.get_param("database.is_neutralized")
+            params.get_bool("database.is_neutralized")
             or connection.instance != connection._this_instance()
         ):
             raise OcostError("copy")
@@ -253,7 +253,7 @@ class OcostConnection(models.Model):
         }
         if self.company_id.vat:
             instance["vat_id"] = self.company_id.vat
-        if sudo.env["ir.config_parameter"].get_param("database.is_neutralized"):
+        if sudo.env["ir.config_parameter"].get_bool("database.is_neutralized"):
             raise UserError(
                 self.env._("This is a test copy of a database. It stays apart.")
             )

@@ -106,7 +106,7 @@ class TestConnect(OcostCase):
         """The same database under another name or id."""
         self.connection.sudo().write({"state": "on", "token": TOKEN})
         self.connection.instance = self.connection._this_instance()
-        self.env["ir.config_parameter"].set_param("database.uuid", "another")
+        self.env["ir.config_parameter"].set_str("database.uuid", "another")
 
     def test_a_copy_does_not_go_on(self):
         self.copied()
@@ -130,10 +130,10 @@ class TestConnect(OcostCase):
         sql = pathlib.Path(file_path("ocost/data/neutralize.sql")).read_text("utf-8")
         self.env.cr.execute(sql)
         self.env.invalidate_all()
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         self.assertEqual(self.connection.state, "copy")
         self.assertFalse(self.connection.sudo().token)
-        self.env["ir.config_parameter"].set_param("database.is_neutralized", True)
+        self.env["ir.config_parameter"].set_bool("database.is_neutralized", True)
         with self.assertRaises(UserError):
             self.connection.action_connect()
 

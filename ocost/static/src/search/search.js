@@ -8,11 +8,11 @@ import { useAutofocus, useService } from "@web/core/utils/hooks";
 import { useDebounced } from "@web/core/utils/timing";
 import { useSetupAction } from "@web/search/action_hook";
 import { Layout } from "@web/search/layout";
-import { standardActionServiceProps } from "@web/webclient/actions/action_service";
+import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
 import { searchSamples } from "./samples";
 
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, signal, useProps } from "@odoo/owl";
 
 const EXAMPLES = [_t("lift maintenance"), _t("cement"), _t("notice period")];
 
@@ -38,7 +38,8 @@ export function previewUrl(result, page) {
 export class OcostSearch extends Component {
     static template = "ocost.Search";
     static components = { Dropdown, Layout, RecordSelector };
-    static props = { ...standardActionServiceProps };
+    props = useProps(standardActionServiceProps);
+    queryRef = signal.ref();
 
     setup() {
         this.orm = useService("orm");
@@ -47,10 +48,10 @@ export class OcostSearch extends Component {
         this.keepLast = new KeepLast();
         this.examples = EXAMPLES;
         this.display = { controlPanel: {} };
-        useAutofocus({ refName: "query" });
+        useAutofocus({ ref: this.queryRef });
         const context = this.props.action.context || {};
         const [partnerId, partnerName] = context.ocost_partner || [];
-        this.state = useState({
+        this.state = proxy({
             query: context.ocost_query || "",
             kind: "",
             partnerId: partnerId || false,

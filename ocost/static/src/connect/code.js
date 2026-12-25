@@ -3,17 +3,17 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 
-import { Component, onWillUnmount } from "@odoo/owl";
+import { Component, onWillDestroy, useProps } from "@odoo/owl";
 
 /** The code to compare in Ocost, and the wait for the yes there. */
 export class OcostCode extends Component {
     static template = "ocost.Code";
-    static props = { ...standardFieldProps };
+    props = useProps(standardFieldProps);
 
     setup() {
         this.orm = useService("orm");
         this.timer = setInterval(() => this.poll(), 2500);
-        onWillUnmount(() => clearInterval(this.timer));
+        onWillDestroy(() => clearInterval(this.timer));
     }
 
     get data() {

@@ -641,7 +641,7 @@ class OcostFile(models.Model):
             row.write(
                 {"sha1": attachment.checksum, "sha256": attachment._ocost_sha256()}
             )
-            attachment.invalidate_recordset(["raw", "datas"])
+            attachment.invalidate_recordset(["raw"])
         if rows:
             known = connection._client().known(sorted(set(rows.mapped("sha256"))))
             for row in rows:

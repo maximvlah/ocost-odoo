@@ -1,8 +1,10 @@
+import base64
 import inspect
 from unittest.mock import patch
 
 from odoo.tests import new_test_user, tagged
 from odoo.tools import mute_logger
+from odoo.tools.binary import BinaryBytes
 
 from ..client import Client
 from .common import OcostCase
@@ -82,9 +84,11 @@ class TestOutbox(OcostCase):
         self.assertFalse(self.noted())
 
     def test_an_image_field_is_no_file(self):
-        self.partner.image_1920 = (
-            b"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9"
-            b"awAAAABJRU5ErkJggg=="
+        self.partner.image_1920 = BinaryBytes(
+            base64.b64decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGA"
+                "WjR9awAAAABJRU5ErkJggg=="
+            )
         )
         self.assertFalse(self.noted())
 

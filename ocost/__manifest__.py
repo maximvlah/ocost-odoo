@@ -1,7 +1,7 @@
 {
     "name": "Document Search and Sync",
     "summary": "Find every document by its words and its meaning, scans too",
-    "version": "19.0.1.0.0",
+    "version": "20.0.1.0.0",
     "category": "Productivity",
     "author": "Ocost",
     "website": "https://ocost.io",
@@ -10,8 +10,7 @@
     "external_dependencies": {"python": ["requests"]},
     "data": [
         "security/groups.xml",
-        "security/ir.model.access.csv",
-        "security/rules.xml",
+        "security/ir.access.csv",
         "data/cron.xml",
         "views/connection.xml",
         "views/file.xml",

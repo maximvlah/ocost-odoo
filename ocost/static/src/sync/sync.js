@@ -2,9 +2,9 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { Layout } from "@web/search/layout";
-import { standardActionServiceProps } from "@web/webclient/actions/action_service";
+import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
-import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { Component, onWillDestroy, onWillStart, proxy, useProps } from "@odoo/owl";
 
 const TONES = {
     done: "text-bg-success",
@@ -20,16 +20,16 @@ const TONES = {
 export class OcostSync extends Component {
     static template = "ocost.Sync";
     static components = { Layout };
-    static props = { ...standardActionServiceProps };
+    props = useProps(standardActionServiceProps);
 
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
         this.display = { controlPanel: {} };
-        this.state = useState({ status: null });
+        this.state = proxy({ status: null });
         onWillStart(() => this.load());
         const timer = setInterval(() => this.load().catch(() => {}), 10000);
-        onWillUnmount(() => clearInterval(timer));
+        onWillDestroy(() => clearInterval(timer));
     }
 
     async load() {

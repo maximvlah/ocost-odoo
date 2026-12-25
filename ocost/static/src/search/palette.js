@@ -1,14 +1,16 @@
 import { _t } from "@web/core/l10n/translation";
+import { defaultCommandItemProps } from "@web/core/commands/command_palette";
 import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
 
-import { Component } from "@odoo/owl";
+import { Component, t, useProps } from "@odoo/owl";
 
 const NAMESPACE = ">";
 
 /** One document in Ctrl K: its name, its page and the words found. */
 export class OcostCommand extends Component {
     static template = "ocost.Command";
-    static props = ["result", "name?", "searchValue?", "hotkey?", "hotkeyOptions?", "executeCommand?", "slots?"];
+    props = useProps({ ...defaultCommandItemProps, result: t.object() });
 }
 
 registry.category("command_setup").add(NAMESPACE, {
@@ -68,13 +70,14 @@ async function find(orm, action, searchValue) {
 const commandProvider = registry.category("command_provider");
 commandProvider.add("ocost_documents", {
     namespace: NAMESPACE,
-    provide: (env, options) =>
-        find(env.services.orm, env.services.action, options.searchValue || ""),
+    provide: (options) =>
+        find(useService("orm"), useService("action"), options.searchValue || ""),
 });
 // In the palette's first list one line, answered at once: a slower one would
 // hold up Odoo's own commands. It goes on with the documents themselves.
 commandProvider.add("ocost_ask", {
-    provide: (env, options) => {
+    provide: (options) => {
+        const command = useService("command");
         const query = (options.searchValue || "").trim();
         return query.length < 2
             ? []
@@ -84,7 +87,7 @@ commandProvider.add("ocost_ask", {
                       action: () => {
                           // Once this palette has closed, the next one opens.
                           const searchValue = NAMESPACE + query;
-                          setTimeout(() => env.services.command.openMainPalette({ searchValue }));
+                          setTimeout(() => command.openMainPalette({ searchValue }));
                       },
                   },
               ];

@@ -18,7 +18,7 @@ READS = (
 )
 # An image smaller than this is a mail signature's logo, not a document.
 MIN_IMAGE = 4096
-WATCHED = {"name", "res_model", "res_id", "res_field", "type", "raw", "datas"}
+WATCHED = {"name", "res_model", "res_id", "res_field", "type", "raw"}
 WATCHED |= {"db_datas", "company_id"}
 # What a record is called by, whose it is, and whether it is shared.
 NAMED_BY = {"name", "active", "partner_id", "company_id"}
@@ -163,7 +163,7 @@ class IrAttachment(models.Model):
 
     def _ocost_bytes(self):
         self.ensure_one()
-        return self.raw or b""
+        return self.raw.content if self.raw else b""
 
     def _ocost_sha256(self):
         return hashlib.sha256(self._ocost_bytes()).hexdigest()

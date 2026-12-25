@@ -1,6 +1,6 @@
 import re
 
-from odoo import api, fields, models, tools
+from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 # What each record is to Ocost. The business apps Odoo ships: on from the
@@ -82,13 +82,13 @@ class OcostScope(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         scopes = super().create(vals_list)
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         return scopes
 
     def write(self, vals):
         res = super().write(vals)
         if "enabled" in vals:
-            self.env.registry.clear_cache()
+            self.env.transaction.invalidate_ormcache()
             self.env["ocost.file"]._scope_changed(self.mapped("model"))
         return res
 
@@ -104,7 +104,7 @@ class OcostScope(models.Model):
         )
 
     @api.model
-    @tools.ormcache()
+    @api.ormcache()
     def _enabled(self):
         """The models whose files go over, checked again against `_never`."""
         # sudo: which models are on is no secret, and every upload asks.

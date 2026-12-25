@@ -14,7 +14,7 @@ class TestTours(WithOcost, HttpCase):
         cls.company = cls.env.ref("base.user_admin").company_id
         cls.connection.company_id = cls.company
         cls.connection.instance = cls.connection._this_instance()
-        cls.env.registry.clear_cache()
+        cls.env.transaction.invalidate_ormcache()
         cls.partner = cls.env["res.partner"].create(
             {"name": "Aufzug West KG", "is_company": True}
         )

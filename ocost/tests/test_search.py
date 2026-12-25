@@ -32,6 +32,17 @@ class TestSearch(OcostCase):
         search = self.env["ocost.connection"].with_user(user or self.clerk)
         return search.search_documents(query, **filters)["results"]
 
+    def hide(self, record):
+        """A record rule that hides this one record."""
+        self.env["ir.access"].create(
+            {
+                "name": "Hidden",
+                "model_id": self.env["ir.model"]._get_id(record._name),
+                "operation": "crud",
+                "domain": f"[('id', '!=', {record.id})]",
+            }
+        )
+
     def names(self, *args, **kw):
         return [r["name"] for r in self.found(*args, **kw)]
 
@@ -59,13 +70,7 @@ class TestSearch(OcostCase):
             self.env["ocost.connection"].with_user(self.portal).search_records("West")
 
     def test_a_record_rule_hides_its_file_and_says_nothing(self):
-        self.env["ir.rule"].create(
-            {
-                "name": "Hidden",
-                "model_id": self.env["ir.model"]._get_id("res.partner"),
-                "domain_force": f"[('id', '!=', {self.partner.id})]",
-            }
-        )
+        self.hide(self.partner)
         search = self.env["ocost.connection"].with_user(self.clerk)
         answer = search.search_documents("lift maintenance")
         self.assertEqual(answer, {"results": [], "offline": False})
@@ -81,10 +86,10 @@ class TestSearch(OcostCase):
         self.env["ocost.scope"]._refresh()
         self.env["ocost.scope"].search([("model", "=", category._name)]).enabled = True
         model = self.env["ir.model"]._get_id(category._name)
-        access = self.env["ir.model.access"].search([("model_id", "=", model)])
+        access = self.env["ir.access"].search([("model_id", "=", model)])
         access.write({"active": False})
-        self.env["ir.model.access"].create(
-            {"name": "Few", "model_id": model, "group_id": group.id, "perm_read": True}
+        self.env["ir.access"].create(
+            {"name": "Few", "model_id": model, "group_id": group.id, "operation": "r"}
         )
         self.run_job()
         self.assertNotIn("Few.pdf", self.names("lift"))
@@ -93,13 +98,7 @@ class TestSearch(OcostCase):
 
     def test_public_files_follow_their_record_too(self):
         self.contract.public = True
-        self.env["ir.rule"].create(
-            {
-                "name": "Hidden",
-                "model_id": self.env["ir.model"]._get_id("res.partner"),
-                "domain_force": f"[('id', '!=', {self.partner.id})]",
-            }
-        )
+        self.hide(self.partner)
         self.assertFalse(self.found("lift maintenance"))
 
     def test_another_company(self):
@@ -134,13 +133,7 @@ class TestSearch(OcostCase):
         for i in range(60):
             self.attach(hidden, f"cement {i}", f"H{i}.pdf")
         self.attach(self.partner, "cement for all", "Last.pdf")
-        self.env["ir.rule"].create(
-            {
-                "name": "Hidden",
-                "model_id": self.env["ir.model"]._get_id("res.partner"),
-                "domain_force": f"[('id', '!=', {hidden.id})]",
-            }
-        )
+        self.hide(hidden)
         self.run_job()
         self.assertEqual(self.names("cement"), ["Last.pdf"])
 

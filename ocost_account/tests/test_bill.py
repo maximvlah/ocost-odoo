@@ -38,7 +38,7 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         cls.company = cls.company_data["company"]
         cls.connection.company_id = cls.company
         cls.connection.instance = cls.connection._this_instance()
-        cls.env.registry.clear_cache()
+        cls.env.transaction.invalidate_ormcache()
         return res
 
     def arrive(self, name="R-20884.pdf", content=None, **document):
