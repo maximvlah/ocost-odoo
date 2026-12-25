@@ -123,6 +123,8 @@ msgid "Back to the results"
 msgstr "Zurück zu den Treffern"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/folder.py:0
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__bank
 msgid "Bank statements"
 msgstr "Kontoauszüge"
@@ -520,6 +522,8 @@ msgid "Not in Ocost any more, kept in Odoo."
 msgstr "Nicht mehr in Ocost, in Odoo behalten."
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/folder.py:0
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__state__unread
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__unread
 msgid "Not read"
@@ -734,6 +738,12 @@ msgid "Paused: this is a copy"
 msgstr "Pausiert: Das ist eine Kopie"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/folder.py:0
+msgid "Pay slips and medical documents"
+msgstr "Lohnabrechnungen und medizinische Dokumente"
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__user_ids
 msgid "People who see it"
 msgstr "Personen, die ihn sehen"
@@ -744,6 +754,8 @@ msgid "People's papers"
 msgstr "Personalunterlagen"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/folder.py:0
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__private
 msgid "Private contracts"
 msgstr "Private Verträge"
