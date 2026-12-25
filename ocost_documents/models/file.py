@@ -7,6 +7,8 @@ class OcostFile(models.Model):
     def _document(self):
         """The document of this file, in the trash too."""
         documents = self.env["documents.document"].with_context(active_test=False)
+        if not self.attachment:
+            return documents
         return documents.search([("attachment_id", "=", self.attachment)], limit=1)
 
     def _place_in_folder(self, content):
@@ -46,10 +48,25 @@ class OcostFile(models.Model):
         document = self._document()
         return bool(document) and document.folder_id == folder.document_id
 
+    def _on_record(self):
+        attachment = self.env["ir.attachment"].browse(self.attachment).exists()
+        return attachment.res_model != "documents.document" and super()._on_record()
+
+    def _lies_closed(self):
+        """In a folder of Ocost's that is closed, or somewhere below one."""
+        folder = self._document().folder_id
+        ours = self.env["ocost.folder"].search([("document_id", "!=", False)])
+        ours = {one.document_id: one for one in ours}
+        while folder and folder not in ours:
+            folder = folder.folder_id
+        return not self._on_record() and bool(folder) and ours[folder]._is_closed()
+
     def _move(self, folder):
         """Into another folder, and with it to those who see that one."""
         res = super()._move(folder)
         document, there = self._document(), folder._document()
+        if not document:
+            return res
         document.folder_id = there
         document._ocost_set_access(there._ocost_access())
         return res

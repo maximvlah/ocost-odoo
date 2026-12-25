@@ -93,9 +93,11 @@ class Base(models.AbstractModel):
 
     def _ocost_facts(self):
         """The bill as Odoo has it: that is what counts."""
-        paid = {"paid": "yes", "partial": "partly", "in_payment": "yes"}
+        # Credited in full, there is nothing left to pay either.
+        paid = {"paid": "yes", "in_payment": "yes", "reversed": "yes"}
+        paid["partial"] = "partly"
         day, places = fields.Date.to_string, self.currency_id.decimal_places
-        return {
+        facts = {
             "state": {"posted": "posted", "cancel": "cancelled"}.get(
                 self.state, "draft"
             ),
@@ -103,12 +105,17 @@ class Base(models.AbstractModel):
             "reference": self.ref or None,
             "date": day(self.invoice_date) or None,
             "due_date": day(self.invoice_date_due) or None,
-            "net": float_repr(self.amount_untaxed, places),
-            "tax": float_repr(self.amount_tax, places),
-            "gross": float_repr(self.amount_total, places),
             "currency": self.currency_id.name,
             "paid": paid.get(self.payment_state, "no"),
         }
+        # A draft without lines says nothing of its amounts, least of all 0.
+        if self.state == "posted" or self.amount_total:
+            facts |= {
+                "net": float_repr(self.amount_untaxed, places),
+                "tax": float_repr(self.amount_tax, places),
+                "gross": float_repr(self.amount_total, places),
+            }
+        return facts
 
     def _ocost_partner(self):
         if self._name == "res.partner":

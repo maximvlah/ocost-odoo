@@ -4,7 +4,7 @@ access_connection_company,ocost.connection of one's companies,ocost.connection,,
 access_scope_system,ocost.scope system,ocost.scope,base.group_system,ru,
 access_outbox_system,ocost.outbox system,ocost.outbox,base.group_system,r,
 access_file_system,ocost.file system,ocost.file,base.group_system,ru,
-access_file_user,ocost.file of folders shared,ocost.file,base.group_user,r,"[('forgotten', '=', False), '|', ('folder_id.user_ids', 'in', [user.id]), ('folder_id.group_ids', 'in', user.all_group_ids.ids)]"
+access_file_user,ocost.file of folders shared,ocost.file,base.group_user,r,"[('put_away', '=', False), '|', ('folder_id.user_ids', 'in', [user.id]), ('folder_id.group_ids', 'in', user.all_group_ids.ids)]"
 access_folder_system,ocost.folder system,ocost.folder,base.group_system,ru,
 access_folder_user,ocost.folder shared,ocost.folder,base.group_user,r,"['|', ('user_ids', 'in', [user.id]), ('group_ids', 'in', user.all_group_ids.ids)]"
 access_folder_company,ocost.folder of one's companies,ocost.folder,,crud,"[('company_id', 'in', company_ids)]"

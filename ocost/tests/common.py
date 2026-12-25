@@ -93,11 +93,11 @@ class WithOcost:
         return [c for c in self.ocost.calls if c[0] == method and c[1].startswith(path)]
 
     @contextmanager
-    def ocost_down(self, status=None, **headers):
+    def ocost_down(self, status=None, urn="about:blank", **headers):
         """Ocost answers with this status, or not at all."""
 
         def fail(_method, _path):
-            raise Refusal(status, headers=headers)
+            raise Refusal(status, urn, headers=headers)
 
         if status:
             self.ocost.fail = fail

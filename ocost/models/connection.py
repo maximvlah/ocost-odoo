@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 import pytz
 from dateutil.relativedelta import relativedelta
-from psycopg2 import IntegrityError
+from psycopg2 import IntegrityError, OperationalError
 from psycopg2.extensions import TransactionRollbackError
 
 from odoo import api, fields, models, release
@@ -18,6 +18,7 @@ from .scope import OWN
 _logger = logging.getLogger(__name__)
 
 NIGHT = (20, 6)  # From 8 in the evening to 6 in the morning, their time.
+READ = ("read", "searchable")
 GONE = "urn:ocost:events:gone"
 
 
@@ -515,7 +516,7 @@ class OcostConnection(models.Model):
             while True:
                 page = client.events(self.cursor)
                 for event in page.get("events", []):
-                    self._event(event)
+                    self._heard(event)
                 self.cursor = page.get("cursor") or self.cursor
                 self.looked_at = fields.Datetime.now()
                 self._worked()
@@ -531,19 +532,30 @@ class OcostConnection(models.Model):
                 self._failed(e)
             return False
 
+    def _heard(self, event):
+        """One event that can't be followed holds up no other: the nightly
+        listing says again where its file is."""
+        try:
+            with self.env.cr.savepoint():
+                self._event(event)
+        except (OcostError, OperationalError):
+            raise
+        except Exception:
+            _logger.exception("Ocost: event %s couldn't be followed", event.get("id"))
+
     def _event(self, event):
         file, kind = event.get("file") or {}, event.get("type")
         rows = self.env["ocost.file"].search(
             [("connection_id", "=", self.id), ("ocost_id", "=", file.get("id"))]
         )
         if kind == "folder.changed":
-            folder = event.get("folder") or {}
-            self.env["ocost.folder"].search(
-                [
-                    ("connection_id", "=", self.id),
-                    ("ocost_id", "=", folder.get("id")),
-                ]
-            )._given(folder.get("name"))
+            for folder in event.get("folders") or []:
+                self.env["ocost.folder"].search(
+                    [
+                        ("connection_id", "=", self.id),
+                        ("ocost_id", "=", folder["id"]),
+                    ]
+                )._given(folder["name"])
         elif kind == "file.created" and not rows:
             rows._announced(self, file)
         elif kind in ("file.created", "file.moved", "file.renamed", "file.changed"):
@@ -551,6 +563,7 @@ class OcostConnection(models.Model):
         elif kind in ("file.read", "file.not_read", "file.failed"):
             rows.filtered("forgotten")._back()
             rows._learn(file)
+            rows._closed_there(file)
         elif kind == "file.deleted":
             rows._forgotten()
 
@@ -593,8 +606,8 @@ class OcostConnection(models.Model):
             while True:
                 page = client.changed_files(since, self.list_cursor)
                 for file in page.get("files", []):
-                    if file.get("status") in ("received", "reading"):
-                        continue  # The feed says when it is read.
+                    if file.get("status") not in READ:
+                        continue  # Nobody knows yet what it is, nor its folder.
                     file["content_hash"] = file.get("sha256")
                     rows = self.env["ocost.file"].search(
                         [
@@ -604,6 +617,11 @@ class OcostConnection(models.Model):
                     )
                     old = self._was_before(file.get("created_at"))
                     rows._announced(self, file, old)
+                    # What moved while the feed was missed. One deleted here
+                    # may be listed still: the law keeps it there.
+                    rows.filtered(
+                        lambda r: not r.withdrawn and not r.forgotten
+                    )._changed_there(self, file)
                 self.list_cursor = page.get("next_cursor")
                 if not page.get("more") or not self.list_cursor:
                     self.write({"list_cursor": False, "list_until": started})

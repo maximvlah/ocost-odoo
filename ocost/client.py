@@ -20,6 +20,7 @@ HASHES = 100
 MAX_BYTES = 25 * 1024 * 1024
 API = "/public/v1"
 READING = "urn:ocost:file:reading"
+KEPT = "urn:ocost:file:kept"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 
 
@@ -130,7 +131,7 @@ class Client:
 
     # Files
 
-    def send_file(self, name, content, mimetype, records, reading):
+    def send_file(self, name, content, mimetype, records, folders, reading):
         return self.call(
             "POST",
             f"{API}/files",
@@ -138,6 +139,7 @@ class Client:
             data={
                 "name": name[:255],
                 "records": json.dumps(records),
+                "folders": json.dumps(folders),
                 "reading": reading,
             },
             timeout=UPLOAD_TIMEOUT,

@@ -1,5 +1,8 @@
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
+from odoo.tools import mute_logger
 
 from .common import WithOcost, pdf
 
@@ -196,6 +199,65 @@ class TestFolders(WithOcost, HttpCase):
         self.sync()
         self.assertClosed(self.member, row)
 
+    def test_becomes_confidential_wherever_a_person_moved_it(self):
+        row = self.arrive()
+        self.arrive("Other.pdf", "other", [GARAGE])
+        self.share(self.folder(GARAGE), self.member)
+        self.move(row, self.folder(GARAGE))
+        if self.documents:
+            self.share_file(row)
+        self.sync()
+        self.assertOpen(self.member, row)
+        self.ocost.change(row.ocost_id, folders=[PAPERS])
+        self.sync()
+        self.assertClosed(self.member, row)
+        self.assertFalse(row.confidential, "nothing left to look at")
+
+    def share_file(self, row):
+        row._document().action_update_access_rights(
+            partners={self.member.partner_id.id: ("view", False)}
+        )
+
+    def test_confidential_on_a_record_is_said_once(self):
+        """There a person decides: Odoo's administrators see it "In sync"."""
+        attachment = self.attach(self.partner, "lift contract", "Private.pdf")
+        self.sync()
+        row = self.line(attachment)
+        connection = self.env["ocost.connection"]
+        status = connection.with_company(self.company).sync_status
+        self.assertFalse(status()["look"])
+        for _i in range(2):
+            self.ocost.change(row.ocost_id, folders=[PRIVATE])
+            self.sync()
+        self.assertEqual([x["id"] for x in status()["look"]], [row.id])
+        self.assertEqual(attachment.res_id, self.partner.id)
+        row.action_seen()
+        self.ocost.change(row.ocost_id, folders=[PRIVATE])
+        self.sync()
+        self.assertFalse(status()["look"], "said once")
+
+    def test_what_ocost_made_is_no_bill(self):
+        file_id = self.ocost.upload(
+            "Our invoice.pdf", pdf("ours"), kind="invoice", direction="incoming"
+        )
+        self.ocost.files[file_id]["made_in_ocost"] = True
+        self.ocost.events.clear()
+        self.ocost.change(file_id, "file.created")
+        self.sync()
+        row = self.env["ocost.file"].search([("ocost_id", "=", file_id)])
+        self.assertTrue(row.aside)
+
+    def test_moved_before_it_was_fetched(self):
+        """Nothing of Odoo's moves in its place."""
+        self.ocost.upload("Plan.pdf", pdf("plan"), folders=[TOWER])
+        with patch.object(type(self.env["ocost.file"]), "_bring_all"):
+            self.run_job("fetch")
+        row = self.env["ocost.file"].search([])
+        self.ocost.change(row.ocost_id, folders=[GARAGE])
+        self.sync()
+        self.assertEqual(row.folder_id, self.folder(GARAGE))
+        self.assertTrue(self.file(row).exists())
+
     def test_moved_in_odoo_first(self):
         row = self.arrive()
         self.arrive("Other.pdf", "other", [GARAGE])
@@ -227,6 +289,14 @@ class TestFolders(WithOcost, HttpCase):
         self.assertEqual(self.file(row).name, "Plan 3.pdf", "both at once: Odoo's")
         self.assertEqual(self.ocost.files[row.ocost_id]["name"], "Plan 3.pdf")
 
+    def test_a_name_ocost_writes_otherwise_is_no_new_name(self):
+        row = self.arrive()
+        self.file(row).name = "Plan A/B.pdf"
+        self.sync()
+        self.ocost.change(row.ocost_id, "file.renamed", name="Plan A-B.pdf")
+        self.sync()
+        self.assertEqual(self.file(row).name, "Plan A/B.pdf")
+
     def test_a_folder_renamed_in_odoo(self):
         row = self.arrive()
         self.folder(TOWER).name = "Turm B"
@@ -257,13 +327,63 @@ class TestFolders(WithOcost, HttpCase):
         self.assertTrue(self.ocost.trash[row.ocost_id]["said"]["deleted"])
 
     def test_deleted_in_ocost_it_stays_on_its_record(self):
+        """Odoo says it keeps it, and Ocost takes its own back."""
         attachment = self.attach(self.partner, "lift offer", "Offer.pdf")
         self.sync()
         row = self.line(attachment)
         self.ocost.delete(row.ocost_id)
+        self.sync()  # not heard yet, as Ocost counts it: asked again
+        row.next_try = "2026-01-01 00:00:00"
         self.sync()
         self.assertTrue(attachment.exists())
-        self.assertTrue(row.forgotten)
+        self.assertFalse(row.forgotten)
+        self.assertIn(row.ocost_id, self.ocost.files)
+
+    def test_deleted_in_odoo_and_brought_back_in_ocost(self):
+        attachment = self.attach(self.partner, "lift offer", "Offer.pdf")
+        self.sync()
+        row = self.line(attachment)
+        attachment.unlink()
+        self.sync()
+        self.assertIn(row.ocost_id, self.ocost.trash)
+        self.ocost.restore(row.ocost_id)
+        self.sync()
+        self.assertTrue(self.file(row).exists(), "fetched again")
+        self.assertEqual(row.folder_id, self.folder())
+
+    def test_out_of_ocosts_sight_is_not_deleted(self):
+        """A connection that may see less from now on: Odoo keeps what it has,
+        where it was, for the same people."""
+        row = self.arrive()
+        self.share(self.folder(TOWER), self.member)
+        hidden = self.ocost.files.pop(row.ocost_id)
+        self.connection.compared_at = False
+        self.connection.compare_next = 0
+        self.sync()
+        self.assertFalse(self.sent(), "nor is it sent back")
+        self.ocost.files[row.ocost_id] = hidden
+        self.assertOpen(self.member, row)
+
+    def test_one_bad_event_holds_up_no_other(self):
+        row = self.arrive()
+        File = type(self.env["ocost.file"])
+        self.ocost.change(row.ocost_id, folders=[GARAGE])
+        self.ocost.upload("Next.pdf", pdf("next"))
+        with (
+            patch.object(File, "_changed_there", side_effect=ValueError("Boom")),
+            mute_logger("odoo.addons.ocost.models.connection"),
+        ):
+            self.sync()
+        self.assertTrue(self.env["ocost.file"].search([("name", "=", "Next.pdf")]))
+
+    def test_what_is_not_read_yet_waits(self):
+        """It could be a pay slip that nobody could read."""
+        file_id = self.ocost.upload("Unread.pdf", pdf("unread"))
+        self.ocost.files[file_id]["status"] = "not_read"
+        self.ocost.events.clear()
+        self.connection.list_until = False
+        self.sync()
+        self.assertFalse(self.env["ocost.file"].search([]))
 
     def test_the_same_change_twice(self):
         row = self.arrive()

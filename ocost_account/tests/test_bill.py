@@ -125,6 +125,8 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
 
     def test_the_books_facts_go_to_ocost(self):
         line, move = self.arrive()
+        [record] = self.ocost.files[line.ocost_id]["said"]["records"]
+        self.assertNotIn("gross", record["facts"], "no lines, no amounts")
         move.invoice_line_ids = [
             (0, 0, {"name": "Cement", "price_unit": 100, "tax_ids": False})
         ]
@@ -132,6 +134,7 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         [record] = self.ocost.files[line.ocost_id]["said"]["records"]
         self.assertEqual(record["facts"]["state"], "draft")
         self.assertIsNone(record["facts"]["number"])
+        self.assertEqual(record["facts"]["gross"], "100.00")
         move.action_post()
         self.run_job()
         [record] = self.ocost.files[line.ocost_id]["said"]["records"]

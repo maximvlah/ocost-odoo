@@ -70,14 +70,14 @@ msgid "A digest of the records Ocost was last told."
 msgstr ""
 
 #. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/connection.py:0
-msgid "A kind of file Ocost doesn't read."
+#: model:ir.model.fields,help:ocost.field_ocost_outbox__folder
+msgid "A folder: the job looks what lies in it."
 msgstr ""
 
 #. module: ocost
-#: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__personal
-msgid "A person's own"
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "A kind of file Ocost doesn't read."
 msgstr ""
 
 #. module: ocost
@@ -91,8 +91,8 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
 msgid ""
 "Administrators always see it. New folders below it start with the same "
-"people. Folders with pay slips and people's papers, private contracts, bank "
-"statements and personal files stay closed: share each on its own."
+"people. Folders with pay slips and people's papers, private contracts and "
+"bank statements stay closed: share each on its own."
 msgstr ""
 
 #. module: ocost
@@ -201,6 +201,16 @@ msgid "Compare Next"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__confidential
+msgid "Confidential"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__confidential
+msgid "Confidential in Ocost, and not in a closed folder here."
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid ""
 "Connect once and every document on a record can be found by its words and "
@@ -291,6 +301,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Date"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__put_away
+msgid "Deleted in Ocost, out of sight here."
 msgstr ""
 
 #. module: ocost
@@ -470,6 +485,7 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__folder_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__folder
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__folder
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "Folder"
@@ -574,7 +590,7 @@ msgstr ""
 
 #. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_file__old
-msgid "In Ocost before the two were connected."
+msgid "In Ocost before the two were connected, or made there."
 msgstr ""
 
 #. module: ocost
@@ -809,6 +825,14 @@ msgid "Ocost has this file where this connection may not see it."
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+msgid ""
+"Ocost says these files are confidential. In Odoo they lie where more people "
+"may see them. You decide."
+msgstr ""
+
+#. module: ocost
 #: model:ir.actions.server,name:ocost.action_settings
 msgid "Ocost settings"
 msgstr ""
@@ -886,6 +910,7 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
+#: code:addons/ocost/static/src/sync/sync.xml:0
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
 #: model_terms:ir.ui.view,arch_db:ocost.file_list_folder
 msgid "Open"
@@ -998,6 +1023,11 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__project
 msgid "Project"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__put_away
+msgid "Put Away"
 msgstr ""
 
 #. module: ocost
@@ -1133,6 +1163,13 @@ msgid "Searching…"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/sync/sync.xml:0
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__confidential__seen
+msgid "Seen"
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
 msgid "Send again"
 msgstr ""
@@ -1250,6 +1287,11 @@ msgstr ""
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "This is the original"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__confidential__told
+msgid "To look at"
 msgstr ""
 
 #. module: ocost

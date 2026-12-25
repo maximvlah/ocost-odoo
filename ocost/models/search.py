@@ -414,6 +414,16 @@ class OcostConnection(models.Model):
             "waiting": connection.files_waiting,
             "importing": connection.state == "on" and not connection.import_done,
             "paused": connection.import_paused,
+            "look": [
+                {"id": r.id, "name": r.name, "where": r.record_name}
+                for r in rows.search(
+                    [
+                        ("connection_id", "=", connection.id),
+                        ("confidential", "=", "told"),
+                    ],
+                    limit=20,
+                )
+            ],
             "rows": [
                 {
                     "id": r.id,

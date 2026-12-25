@@ -5,7 +5,9 @@ opens nothing."""
 import base64
 import contextlib
 import hashlib
+import os
 import pathlib
+import tempfile
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -21,9 +23,15 @@ def _secret(env):
         secret = env["ir.config_parameter"].sudo().get_str("database.secret")
         return base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest())
     path = pathlib.Path(config["data_dir"]) / "ocost_server"
-    with contextlib.suppress(FileExistsError), path.open("xb") as file:
-        path.chmod(0o600)
-        file.write(Fernet.generate_key())
+    if not path.exists():
+        # Written whole beside it, then put in place: several workers may start
+        # at once, and none may read it half written.
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name) as own:
+            own.write(Fernet.generate_key())
+            own.flush()
+            os.fsync(own.fileno())
+            with contextlib.suppress(FileExistsError):
+                os.link(own.name, path)
     return path.read_bytes()
 
 

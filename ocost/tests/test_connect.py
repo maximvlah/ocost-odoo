@@ -1,6 +1,8 @@
 import logging
 import pathlib
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import MagicMock as Mock
 from unittest.mock import patch
 
 from odoo.exceptions import AccessError, UserError
@@ -8,7 +10,7 @@ from odoo.tests import new_test_user, tagged
 from odoo.tools import config, file_path
 
 from ..client import Client, OcostError, is_ours
-from ..seal import seal, unseal
+from ..seal import seal, server_mark, unseal
 from .common import TOKEN, OcostCase
 
 
@@ -141,6 +143,18 @@ class TestConnect(OcostCase):
         ):
             self.connection._client()
         self.assertEqual(e.exception.kind, "copy")
+
+    def test_the_secret_is_there_whole_for_every_worker(self):
+        with (
+            tempfile.TemporaryDirectory() as fresh,
+            patch.dict(config.options, {"data_dir": fresh}),
+            ThreadPoolExecutor(16) as workers,
+        ):
+            env = Mock()
+            env.__getitem__.return_value._storage.return_value = "file"
+            marks = set(workers.map(lambda _i: server_mark(env), range(64)))
+            self.assertEqual(len(marks), 1)
+            self.assertEqual(len(list(pathlib.Path(fresh).iterdir())), 1)
 
     def test_the_key_is_sealed_with_what_is_not_in_the_database(self):
         self.connection.token = seal(self.env, TOKEN)
