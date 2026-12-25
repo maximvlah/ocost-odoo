@@ -6,6 +6,12 @@ msgstr ""
 "Language: de\n"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "%(time)s: about %(count)s"
+msgstr "%(time)s: etwa %(count)s"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid "%s files left"
@@ -75,6 +81,12 @@ msgstr "Ein Unternehmen hat eine Verbindung zu Ocost."
 #: code:addons/ocost/models/connection.py:0
 msgid "A kind of file Ocost doesn't read."
 msgstr "Diese Art von Datei liest Ocost nicht."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
+msgid "About %(count)s documents count in your plan. %(left)s of %(included)s are left this month."
+msgstr "Etwa %(count)s Dokumente zählen in Ihrem Tarif. %(left)s von %(included)s sind diesen Monat noch frei."
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
@@ -434,6 +446,11 @@ msgid "In the folder “"
 msgstr "Im Ordner „"
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__plan_choices
+msgid "In your plan"
+msgstr "In Ihrem Tarif"
+
+#. module: ocost
 #. odoo-javascript
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
@@ -507,8 +524,8 @@ msgstr "Noch kein Ordner"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__0
-msgid "None"
-msgstr "Keine"
+msgid "None, only make them searchable"
+msgstr "Keine, nur auffindbar machen"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__new
@@ -965,6 +982,12 @@ msgstr "Die Verbindung wurde in Ocost beendet. Verbinden Sie sich erneut."
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
+msgid "The others wait and are read by themselves from %s."
+msgstr "Die übrigen warten und werden ab %s von selbst gelesen."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/connection.py:0
 msgid "This connection may not do that in Ocost."
 msgstr "Diese Verbindung darf das in Ocost nicht."
 
@@ -1022,6 +1045,12 @@ msgid "Waiting for your yes in Ocost"
 msgstr "Wartet auf Ihre Zustimmung in Ocost"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Waits for your plan's next month."
+msgstr "Wartet auf den nächsten Monat Ihres Tarifs."
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "What goes over"
 msgstr "Was hinübergeht"
@@ -1066,6 +1095,24 @@ msgstr "Wer die Ordner sieht"
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "Your files go to Ocost, a service in the EU that needs an account and a plan ("
 msgstr "Ihre Dateien gehen an Ocost, einen Dienst in der EU, der ein Konto und einen Tarif braucht ("
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Your plan is used up. Documents that wait: %(count)s. Ocost reads them by itself from %(day)s."
+msgstr "Ihr Tarif ist aufgebraucht. Wartende Dokumente: %(count)s. Ocost liest sie ab %(day)s von selbst."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Your plan is used up. Documents that wait: %s."
+msgstr "Ihr Tarif ist aufgebraucht. Wartende Dokumente: %s."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Your plan is used up. Read from %s."
+msgstr "Ihr Tarif ist aufgebraucht. Wird ab %s gelesen."
 
 #. module: ocost
 #. odoo-javascript
