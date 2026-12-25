@@ -8,13 +8,13 @@ files = json.loads((folder / "files.json").read_text("utf-8"))
 env = env(context={**env.context, "lang": "en_US"})
 env["res.lang"]._activate_lang("de_DE")
 company = env.ref("base.main_company")
-company.write({"name": "Muster Handel GmbH", "vat": "DE222222220"})
+company.write({"name": "Muster Handel GmbH", "vat": "DE123456788"})
 Partner, vats = (
     env["res.partner"],
     {
-        "Baustoff Keller GmbH": "DE222222220",
-        "Aufzug West KG": "DE333333339",
-        "Nordlager GmbH": "DE111111117",
+        "Baustoff Keller GmbH": "DE111111117",
+        "Aufzug West KG": "DE222222220",
+        "Nordlager GmbH": "DE333333339",
         "Seiltechnik West": False,
     },
 )

@@ -11,6 +11,11 @@
                     <button t-if="state.status.state !== 'on'" type="button" class="btn btn-primary" t-on-click="settings">Settings</button>
                 </div>
                 <div t-if="state.status.problem" class="alert alert-warning mb-0 rounded-0" role="status" t-esc="state.status.problem"/>
+                <div t-if="state.status.deletions" class="o_ocost_deletions alert alert-warning mb-0 rounded-0 d-flex flex-wrap align-items-center gap-2" role="status">
+                    <span class="flex-grow-1" t-esc="deletions"/>
+                    <button type="button" class="o_ocost_keep btn btn-primary btn-sm" t-on-click="() => this.answer('action_keep')">Keep them</button>
+                    <button type="button" class="o_ocost_delete btn btn-secondary btn-sm" t-on-click="() => this.answer('action_delete_too')">Delete them in Odoo too</button>
+                </div>
                 <div t-if="state.status.look.length" class="o_ocost_look alert alert-warning mb-0 rounded-0 d-grid gap-2" role="status">
                     <span>Ocost says these files are confidential. In Odoo they lie where more people may see them. You decide.</span>
                     <div t-foreach="state.status.look" t-as="row" t-key="row.id" class="d-flex flex-wrap align-items-center gap-2">
@@ -22,6 +27,7 @@
                 </div>
                 <div t-if="state.status.importing" class="d-flex flex-wrap align-items-center gap-3 p-3 border-bottom">
                     <span>What is there already, newest first</span>
+                    <span class="o_ocost_left text-muted" t-esc="left"/>
                     <div class="progress flex-grow-1" role="progressbar" aria-label="What is there already" t-att-aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" t-attf-style="width: {{percent}}%"/></div>
                     <button type="button" class="o_ocost_pause btn btn-secondary" t-on-click="pause"><t t-if="state.status.paused">Go on</t><t t-else="">Pause</t></button>
                 </div>

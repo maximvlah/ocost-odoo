@@ -5,11 +5,14 @@
 
 # Ocost for Odoo
 
-Find every document in Odoo, scans too, by words and by meaning; files go between Odoo and Ocost by themselves.
+Find every document in Odoo by its words and its meaning, scans too. Files go between Odoo and [Ocost](https://ocost.io) by themselves, both ways, and a supplier's invoice that reaches Ocost becomes a draft bill.
 
-One branch per Odoo version (`19.0`, `20.0`), Community and Enterprise, on an own server or Odoo.sh. Needs an Ocost account.
+> [!NOTE]
+> The addon is ready to look at. Connecting it to Ocost opens soon.
 
-**Documentation:** [ocost.io/docs/en/odoo](https://ocost.io/docs/en/odoo) · [Deutsch](https://ocost.io/docs/de/odoo) · [Ocost](https://ocost.io)
+**Needs:** Odoo 19 (branch `19.0`) or Odoo 20 (branch `20.0`), Community or Enterprise, on your own server or Odoo.sh, and an Ocost account.
+
+**Documentation:** [installing, connecting and using it](https://ocost.io/docs/en/odoo) ([auf Deutsch](https://ocost.io/docs/de/odoo)) and [the API behind it](https://ocost.io/docs/en/odoo-api).
 
 | Module | Does |
 | --- | --- |
@@ -20,19 +23,29 @@ One branch per Odoo version (`19.0`, `20.0`), Community and Enterprise, on an ow
 
 The last three install themselves where their app is.
 
+## A bug, or a security problem
+
+Report a bug as an issue: the version of Odoo, what you did, what happened, and the lines of Odoo's log that hold `Ocost:`. Leave out files, names and keys.
+
+Report a security problem to hello@ocost.io, never in an issue. We answer there.
+
 ## Working here
 
-`just test 19.0 community|enterprise` runs the tests beside a small Ocost of their own (`ocost/tests/fake_ocost.py`), `just demo` starts a made-up company, `just lint` checks OCA's rules, `just down` stops everything. Docker and a Chromium for the tours (`CHROME_DIR`, else Playwright's) are needed. Nothing here ever calls the real Ocost.
+You need Docker and [just](https://just.systems), and for the browser tests a Chromium (Playwright's, or name its folder in `CHROME_DIR`).
 
-Enterprise's code is read from `../odoo-enterprise/<version>` (`ODOO_ENTERPRISE`), mounted read-only. It is Odoo's: never copy any of it in here.
+- `just test 19.0 community` runs the tests beside a small Ocost of their own (`ocost/tests/fake_ocost.py`). `just demo` starts Odoo with a made-up company, `just lint` checks the code, `just down` stops everything. Nothing here ever calls the real Ocost.
+- `enterprise` in place of `community` needs your own licensed copy of Odoo Enterprise: name the folder above its `19.0` in `ODOO_ENTERPRISE`. It is read and never written. None of it may be copied in here.
+- `dev/install.sh <folder> <database>` puts the addon into an Odoo that runs with Docker Compose, after saving its database.
+
+A change goes to `19.0` first and from there to `20.0`, with a test that fails without it.
 
 ## How the sync works
+
+The documentation says what goes where, who sees it and what deleting does. This is what the code rests on:
 
 - A person's transaction only adds a note to `ocost_outbox`, at its commit. No request leaves Odoo there.
 - One scheduled job empties it: `ocost_file` has one line per attachment, and the job compares what Odoo has now with what Ocost was last told. Any line may be done again without harm.
 - Another asks Ocost every minute what is new, a third compares both sides at night.
-- A file from Ocost lies in the folder "Ocost" (in Documents on Enterprise, in the addon's own list on Community), with Ocost's folders below it; a supplier's invoice also becomes a draft bill. Odoo's administrators see them first and share them. Folders with people's papers, private contracts and bank statements stay closed when the one above them is shared.
-- An administrator of Odoo can read whatever Odoo stores, these files as well as Odoo's own pay slips.
 - What a person changed in Odoo stands: Ocost's change is taken only where Odoo's value is still the one it last told.
 - The connection's key is sealed with a secret in the server's data folder, not in the database.
 - Every result of the search passes Odoo's own access check on the file and on its record, as the person who asks.
