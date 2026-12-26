@@ -8,7 +8,7 @@ enterprise=${ODOO_ENTERPRISE:-$here/../odoo-enterprise}/$version
 out=$(mktemp -d)
 chmod 777 "$out"
 printf '[options]\naddons_path = /enterprise,/addons\ndb_host = ocost-odoo-db\ndb_user = odoo\ndb_password = odoo\n' >"$out/odoo.conf"
-for module in ocost ocost_account ocost_documents; do
+for module in ocost ocost_account ocost_expense ocost_documents; do
   docker run --rm --network ocost-odoo -v "$here:/addons:ro" -v "$enterprise:/enterprise:ro" -v "$out:/out" \
     --entrypoint odoo "ocost-odoo:$version" i18n export -c /out/odoo.conf \
     -d "ocost-odoo-${version%.0}-enterprise-test" \

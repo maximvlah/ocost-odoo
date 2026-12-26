@@ -3,6 +3,7 @@ from typing import Any
 from odoo.tests import tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.ocost.models.file import OcostFile
 from odoo.addons.ocost.tests.common import TOKEN, OcostCase, pdf
 
 SURE = {"confidence": "checked"}
@@ -179,6 +180,71 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
     def test_a_credit_note(self):
         _line, move = self.arrive(kind="credit_note")
         self.assertEqual(move.move_type, "in_refund")
+
+    def without_expenses_app(self):
+        """As where Odoo has no app for expenses: `ocost_expense` isn't there."""
+        self.patch(
+            type(self.env["ocost.file"]),
+            "_expenses",
+            lambda rows, found: OcostFile._expenses(rows, found),
+        )
+
+    def spent(self, **one):
+        """What somebody paid with their own money."""
+        return {
+            "document_id": "d-1",
+            "state": "approved",
+            "person": {"id": "p-1", "name": "Mira Sommerfeld", "email": None},
+            "approved_by": "Jana Fischer",
+            "approved_at": "2026-11-14T09:00:00Z",
+            "supplier": "Baustoff Keller GmbH",
+            "gross": 1515,
+            "owed": 1515,
+            "currency": "EUR",
+            **one,
+        }
+
+    def test_what_somebody_paid_themselves_is_no_bill(self):
+        self.without_expenses_app()
+        file_id = self.ocost.upload("Own.pdf", pdf("own"), **INVOICE)
+        self.ocost.expenses[file_id] = [self.spent()]
+        self.run_job("fetch")
+        self.run_job()
+        row = self.env["ocost.file"].search([("ocost_id", "=", file_id)])
+        self.assertNotEqual(row.res_model, "account.move")
+        self.assertTrue(row.aside)
+        for name in ("Mira Sommerfeld", "Jana Fischer"):
+            self.assertIn(name, row.reason)
+        if "documents.document" in self.env:
+            document = self.env[row.res_model].browse(row.res_id)
+            said = " ".join(document.message_ids.mapped("body"))
+            self.assertIn("Mira Sommerfeld", said)
+
+    def test_a_draft_bill_goes_when_somebody_paid_it(self):
+        self.without_expenses_app()
+        line, move = self.arrive()
+        self.ocost.spend(line.ocost_id, self.spent())
+        self.run_job("fetch")
+        self.run_job()
+        self.assertFalse(move.exists())
+        self.assertIn("Mira Sommerfeld", line.reason)
+        self.ocost.spend(line.ocost_id)
+        for job in ("fetch", "send", "fetch", "send"):
+            self.run_job(job)
+        self.assertEqual(line.res_model, "account.move", "nobody's: a bill after all")
+
+    def test_a_bill_in_the_books_stays_and_says_who_paid(self):
+        self.without_expenses_app()
+        line, move = self.arrive()
+        move.invoice_line_ids = [
+            (0, 0, {"name": "Cement", "price_unit": 100, "tax_ids": False})
+        ]
+        move.action_post()
+        self.ocost.spend(line.ocost_id, self.spent())
+        self.run_job("fetch")
+        self.run_job()
+        self.assertEqual(move.state, "posted")
+        self.assertIn("Mira Sommerfeld", " ".join(move.message_ids.mapped("body")))
 
     def test_our_own_invoice_is_no_bill(self):
         line, _record = self.arrive(direction="outgoing")

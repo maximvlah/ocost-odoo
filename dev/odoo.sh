@@ -10,8 +10,8 @@ image=ocost-odoo:$version
 name=ocost-odoo-${version%.0}-$edition
 port=87${version%.0}
 [[ $edition == enterprise ]] && port=88${version%.0}
-modules=ocost,ocost_account,ocost_purchase
-apps=account,purchase_stock,sale_management,project
+modules=ocost,ocost_account,ocost_purchase,ocost_expense
+apps=account,purchase_stock,sale_management,project,hr_expense
 paths=/addons
 mounts=(-v "$here:/addons:ro")
 if [[ $edition == enterprise ]]; then
@@ -57,7 +57,7 @@ test)
   fi
   docker exec ocost-odoo-db dropdb -U odoo --if-exists "$name-test"
   docker exec ocost-odoo-db createdb -U odoo -T "$name-apps" "$name-test"
-  tags=${TAGS:-/ocost,/ocost_account,/ocost_purchase,/ocost_documents}
+  tags=${TAGS:-/ocost,/ocost_account,/ocost_purchase,/ocost_expense,/ocost_documents}
   "${run[@]}" "$image" odoo --addons-path "$paths" -d "$name-test" -i "$modules" \
     --test-tags "$tags" --stop-after-init --log-level=warn --log-handler odoo.tests:INFO --log-handler odoo.addons.ocost:INFO "$@"
   ;;

@@ -23,12 +23,31 @@ class OcostFile(models.Model):
                 limit=1,
             )
             if journal:
-                move = self._bill(document, move_type)
+                move, new = self._bill(document, move_type)
                 attachment = self._attach(move, content)
                 if not move.message_main_attachment_id:
                     move.message_main_attachment_id = attachment
+                self.made = new and self._stamp(move)
                 return attachment
         return super()._place(document, content)
+
+    def _take_back(self) -> None:
+        """A draft bill of what somebody has paid already goes, unless anybody
+        touched it: then it stays, and says so (`_expenses`)."""
+        res = super()._take_back()
+        if self.res_model != "account.move":
+            return res
+        move = self.env["account.move"].browse(self.res_id).exists()
+        if (
+            move.state == "draft"
+            and not move.posted_before
+            and not move.line_ids
+            and self._untouched(move, self.made)
+        ):
+            self._back_in_folder()
+            self.made = False
+            move.unlink()
+        return res
 
     def _sure(self, document: Json, path: str):
         """A value Ocost is certain of, by its own checks; else nothing."""
@@ -39,12 +58,13 @@ class OcostFile(models.Model):
         return value if source.get("confidence") in SURE else None
 
     def _bill(self, document: Json, move_type: str):
+        """The bill, and whether it was made just now."""
         partner = self._supplier(document)
         ref = self._sure(document, "number")
         day = fields.Date.to_date(self._sure(document, "issue_date"))
         there = self._bill_there(move_type, partner, ref, day)
         if there:
-            return there
+            return there, False
         vals = {"move_type": move_type, "company_id": self.company_id.id}
         if partner:
             vals["partner_id"] = partner.id
@@ -81,7 +101,7 @@ class OcostFile(models.Model):
                     other,
                 )
             )
-        return move
+        return move, True
 
     def _bill_there(self, move_type: str, partner, ref: str, day):
         """The bill somebody made already, by its supplier, number and year:

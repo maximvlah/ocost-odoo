@@ -22,6 +22,7 @@ MAX_BYTES = 25 * 1024 * 1024
 API = "/public/v1"
 READING = "urn:ocost:file:reading"
 KEPT = "urn:ocost:file:kept"
+BOOKS = "urn:ocost:books:here"  # Ocost keeps the books, and pays its people back.
 NOT_OPEN = "not_open_yet"  # Connecting isn't open to anybody yet.
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 
@@ -186,6 +187,11 @@ class Client:
 
     def document(self, file_id: str) -> Json:
         return self.call("GET", f"{API}/files/{file_id}/document")
+
+    def expenses(self, file_id: str) -> list[Json]:
+        """What people paid with their own money of a file, all as it stands."""
+        found = self.call("GET", f"{API}/files/{file_id}/expenses")
+        return found.get("expenses") or []
 
     def content(self, file_id: str) -> bytes:
         path = f"{API}/files/{file_id}/content"

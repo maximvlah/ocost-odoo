@@ -7,11 +7,13 @@ from collections.abc import Callable, Collection
 from datetime import timedelta
 from typing import Literal
 
-from odoo import api, fields, models
-from odoo.exceptions import AccessError
-from odoo.tools import SQL, format_date
+from dateutil.parser import isoparse
 
-from ..client import KEPT, Client, Json, OcostError
+from odoo import SUPERUSER_ID, api, fields, models
+from odoo.exceptions import AccessError
+from odoo.tools import SQL, format_amount, format_date
+
+from ..client import BOOKS, KEPT, Client, Json, OcostError
 from .scope import OWN
 
 _logger = logging.getLogger(__name__)
@@ -167,6 +169,16 @@ class OcostFile(models.Model):
     put_away_at = fields.Datetime()
     put_away = fields.Boolean(help="Deleted in Ocost, out of sight here.")
     forgotten = fields.Boolean(help="Deleted in Ocost: stays in Odoo, not sent again.")
+    expense = fields.Selection(
+        [("asked", "Asked whose it is"), ("yes", "Somebody's expense")],
+        readonly=True,
+        help="Paid by one of the business's people with their own money: never a "
+        "bill, whose supplier would be paid twice.",
+    )
+    expense_due = fields.Boolean(help="Ocost said something new of the expense.")
+    expense_note = fields.Char(readonly=True, help="Why it is no expense here.")
+    expense_said = fields.Char(help="A digest of what its record was last told of it.")
+    made = fields.Char(help="The record made of this file, as it was left (`_stamp`).")
 
     _attachment_uniq = models.UniqueIndex("(attachment)")
     _in_uniq = models.UniqueIndex("(connection_id, ocost_id) WHERE direction = 'in'")
@@ -337,6 +349,8 @@ class OcostFile(models.Model):
         self.next_try = fields.Datetime.now() + timedelta(seconds=wait)
 
     def _set(self, state: str, reason: str | bool = False, **vals) -> None:
+        if state in ("done", "filed"):
+            reason = reason or self[:1].expense_note
         self.write(
             {
                 "state": state,
@@ -398,6 +412,11 @@ class OcostFile(models.Model):
         if self.forgotten:
             self._set("done", self.env._("Not in Ocost any more, kept in Odoo."))
             return
+        if self.expense_due and self.ocost_id:
+            self._put_expense()
+            attachment = self.env["ir.attachment"].browse(self.attachment).exists()
+            if not attachment:
+                return  # On its way again, a bill after all.
         self._tell(attachment)
 
     def _alike(self):
@@ -750,6 +769,9 @@ class OcostFile(models.Model):
         # Ocost made itself is no supplier's: no bills of them. People's papers
         # and private contracts go on no record either.
         alone = self.old or self.folder_id._is_closed()
+        # Somebody's expense, or asked whether it is one: put right once it is
+        # here (`_put_expense`), and never a bill meanwhile.
+        alone = alone or bool(self.expense)
         client, ocost_id = connection._client(), self.ocost_id
         fetched = self._fetched(client, ocost_id, alone) if ocost_id else None
         if not fetched:
@@ -761,11 +783,7 @@ class OcostFile(models.Model):
             raise OcostError("server")
         # The same bytes may hang in Odoo already, not sent yet.
         attachment = self._here(content)
-        company = connection.company_id
-        # As Odoo itself (the job's user), in the company of the connection.
-        place = self.with_company(company).with_context(
-            allowed_company_ids=company.ids, tracking_disable=False
-        )
+        place = self._as_odoo()
         if not attachment:
             if alone:
                 attachment = place._place_in_folder(content)
@@ -774,19 +792,15 @@ class OcostFile(models.Model):
         row = self.search([("attachment", "=", attachment.id)])
         if row:  # On its way out as this came in: one line is enough.
             row.write({"ocost_id": self.ocost_id, "sha256": sha256})
+            row._marked({"expense": self.expense or None})
             self.unlink()
             return
         if not self.aside:
             place._also_in_folder(attachment)
-        record = attachment._ocost_parent()
+        self._hangs(attachment)
         self.write(
             {
-                "attachment": attachment.id,
-                "sha1": attachment.checksum,
                 "sha256": sha256,
-                "res_model": record._name,
-                "res_id": record.id,
-                "record_name": record.display_name,
                 "kind": document.get("kind") or self.kind,
                 "priority": URGENT,
                 "next_try": fields.Datetime.now(),
@@ -794,6 +808,26 @@ class OcostFile(models.Model):
         )
         # Still to do: tell Ocost where it went (`_tell`).
         connection._wake()
+
+    def _as_odoo(self):
+        """As Odoo itself (the job's user), in the company of the connection."""
+        company = self.connection_id.company_id
+        return self.with_company(company).with_context(
+            allowed_company_ids=company.ids, tracking_disable=False
+        )
+
+    def _hangs(self, attachment) -> None:
+        """Where the file is now."""
+        record = attachment._ocost_parent()
+        self.write(
+            {
+                "attachment": attachment.id,
+                "sha1": attachment.checksum,
+                "res_model": record._name,
+                "res_id": record.id,
+                "record_name": record.display_name,
+            }
+        )
 
     def _fetched(
         self, client: Client, ocost_id: str, alone: bool
@@ -882,6 +916,162 @@ class OcostFile(models.Model):
     def _fits(self, record) -> bool:
         company = "company_id" in record._fields and record.company_id
         return not company or company == self.connection_id.company_id
+
+    # What somebody paid with their own money
+
+    def _marked(self, file: Json, changed: bool = False) -> None:
+        """Whether it is somebody's expense, as Ocost says now. One that says
+        nothing of it is older than that, and all stays as it was."""
+        if "expense" not in file:
+            return
+        # A mark of a later Ocost is no bill either, whatever it means.
+        mark = file["expense"] and ("yes" if file["expense"] == "yes" else "asked")
+        for row in self:
+            if changed or (row.expense or None) != mark:
+                row.write({"expense": mark, "expense_due": True})
+                row._again()
+
+    def _expense_open(self) -> bool:
+        """Whether to ask again at night what a missed event would have said."""
+        return False
+
+    def _put_expense(self) -> None:
+        """Makes Odoo say of the file what Ocost does: whose expense it is, that
+        this is still asked, or neither, and then it may be a bill after all."""
+        self.expense_due = False
+        attachment = self.env["ir.attachment"].browse(self.attachment)
+        before = self.connection_id.connected_at
+        if self.old or (before and attachment.create_date < before):
+            return  # Booked long ago, as all from before the two were connected.
+        place, found = self._as_odoo(), []
+        if self.expense == "yes":
+            try:
+                found = self.connection_id._client().expenses(self.ocost_id)
+            except OcostError as e:
+                if e.status != 403:
+                    raise
+                place._take_back()  # Whoever it is, the supplier has the money.
+                said = self.env._("Somebody's expense. Ocost doesn't say whose.")
+                if e.urn == BOOKS:
+                    said = self.env._(
+                        "Somebody's expense. Ocost keeps your books and pays it back."
+                    )
+                self.expense_note = said
+                return
+        if self.expense:
+            place._take_back()
+        self.expense_note = place._expenses(found)
+        if self.expense or not (self.direction == "in" and self.aside):
+            return
+        if self._lies_in(self.put_in_id) and not self.folder_id._is_closed():
+            self._fetch_again(self.folder_id)
+
+    def _take_back(self) -> None:
+        """The draft an app's module made of this file before it was known to
+        be an expense, only as long as nobody touched it."""
+
+    def _expenses(self, found: list[Json]) -> str | Literal[False]:
+        """What to do with the expenses of this file: without an app for them,
+        whose it is said on the record it hangs on. Returns why there is none."""
+        if self.expense == "asked":
+            said = self._asked_words()
+        else:
+            said = " ".join(self._expense_words(e) for e in found)
+        digest = hashlib.sha256(said.encode()).hexdigest() if said else False
+        record = self.env["ir.attachment"].browse(self.attachment)._ocost_parent()
+        chats = record is not None and "message_ids" in record._fields
+        if digest != self.expense_said and chats:
+            record.message_post(
+                body=said or self.env._("Ocost says this is nobody's expense.")
+            )
+        self.expense_said = digest
+        return said or False
+
+    def _asked_words(self) -> str:
+        return self.env._(
+            "Ocost asks whether one of your people paid this with their own money. "
+            "Nothing is to be paid until then."
+        )
+
+    def _expense_words(self, one: Json) -> str:
+        """One expense in a sentence or three."""
+        named = one.get("currency") or ""
+        currency = self.env["res.currency"].with_context(active_test=False)
+        currency = currency.search([("name", "=", named)], limit=1)
+
+        def amount(value) -> str:
+            if currency:
+                return format_amount(self.env, value, currency)
+            return f"{value} {named}".strip()
+
+        gross, owed = one.get("gross"), one.get("owed")
+        about = [one.get("supplier"), one.get("number")]
+        about = ", ".join(x for x in [*about, gross and amount(gross)] if x)
+        person = (one.get("person") or {}).get("name")
+        said = [
+            self.env._("Paid by %s with their own money, not a bill to pay.", person)
+        ]
+        if not person:
+            said = [self._asked_words()]
+        if about:
+            said.append(f"{about}.")
+        if gross and owed is not None and owed != gross:
+            said.append(self.env._("Owed after credit notes: %s.", amount(owed)))
+        project, centre = one.get("project") or {}, one.get("cost_center") or {}
+        if project:
+            said.append(self.env._("Project: %s.", project.get("name")))
+        if centre:
+            named = " ".join(x for x in (centre.get("code"), centre.get("name")) if x)
+            said.append(self.env._("Cost centre: %s.", named))
+        if one.get("state") == "approved":
+            who, at = one.get("approved_by"), one.get("approved_at")
+            day = format_date(self.env, isoparse(at).date()) if at else ""
+            if who:
+                said.append(
+                    self.env._(
+                        "Approved in Ocost by %(who)s, %(day)s.", who=who, day=day
+                    )
+                )
+            else:
+                said.append(self.env._("Approved in Ocost, %s.", day))
+        elif one.get("state") == "waiting":
+            said.append(self.env._("Not approved in Ocost yet."))
+        return " ".join(said)
+
+    def _back_in_folder(self) -> None:
+        """The record it hangs on goes: the file stays, where files lie that
+        came from Ocost."""
+        former = self.env["ir.attachment"].browse(self.attachment)
+        content = former._ocost_bytes()
+        folder = self.folder_id or self.put_in_id
+        self.folder_id = folder or self.folder_id._root(self.connection_id)
+        self._hangs(self._as_odoo()._place_in_folder(content))
+        self._drop(former)
+
+    @api.model
+    def _stamp(self, record) -> str:
+        """Who wrote a record last and when: every change of a field moves it."""
+        record.flush_recordset()
+        record.invalidate_recordset(["write_uid", "write_date"])
+        return f"{record.write_uid.id} {record.write_date}"
+
+    def _untouched(self, record, stamp: str | Literal[False]) -> bool:
+        """Whether a record is as Odoo itself left it: no field written since,
+        nothing said on it, attached to it or planned for it by anybody."""
+        odoo = self.env["res.users"].browse(SUPERUSER_ID).partner_id
+        others = record.message_ids.filtered(
+            lambda m: m.author_id != odoo or m.message_type == "comment"
+        )
+        files = self.env["ir.attachment"].search(
+            [("res_model", "=", record._name), ("res_id", "=", record.id)]
+        )
+        return bool(
+            stamp
+            and self._stamp(record) == stamp
+            and not others
+            and all(f.create_uid.id == SUPERUSER_ID for f in files)
+            and all(a.create_uid.id == SUPERUSER_ID for a in record.activity_ids)
+        )
 
     # What was there before, and the nightly comparison
 
@@ -986,6 +1176,7 @@ class OcostFile(models.Model):
                     row.write({**again, "told": False})
             else:
                 file = known[row.sha256]
+                row._marked(file, changed=row._expense_open())
                 if row.ocost_id != file["id"]:
                     row.write({**again, "ocost_id": file["id"], "told": False})
                 elif row.state != "todo":
