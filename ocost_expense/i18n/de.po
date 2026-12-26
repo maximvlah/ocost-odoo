@@ -203,3 +203,25 @@ msgstr "Wessen es ist, nach der ID der Person in Ocost."
 #: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__wrote
 msgid "Wrote"
 msgstr "Eingetragen"
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Here it is the expense of %s."
+msgstr "Hier ist es die Auslage von %s."
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Ocost says this is one purchase with %s. Only one of the two is to be paid back."
+msgstr "Laut Ocost ist das ein Kauf zusammen mit %s. Nur eine der beiden ist zu erstatten."
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__other
+msgid "Odoo has it as another employee's."
+msgstr "In Odoo gehört sie einem anderen Mitarbeiter."
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__other
+msgid "Other"
+msgstr "Andere Person"

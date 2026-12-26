@@ -102,6 +102,12 @@ msgid "Files that changed"
 msgstr ""
 
 #. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Here it is the expense of %s."
+msgstr ""
+
+#. module: ocost_expense
 #: model:ir.model.fields,field_description:ocost_expense.field_account_move__id
 #: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__id
 #: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__id
@@ -159,6 +165,24 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost_expense/models/expense.py:0
 msgid "Ocost says this is nobody's expense."
+msgstr ""
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid ""
+"Ocost says this is one purchase with %s. Only one of the two is to be paid "
+"back."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__other
+msgid "Odoo has it as another employee's."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__other
+msgid "Other"
 msgstr ""
 
 #. module: ocost_expense

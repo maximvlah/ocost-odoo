@@ -385,9 +385,10 @@ class OcostFile(models.Model):
         attachment = self.env["ir.attachment"].browse(self.attachment).exists()
         wanted = attachment._ocost_connection() if attachment else None
         if not wanted:
-            if not attachment and self._bill_went():
+            if self._bill_went():
                 # The bill of what somebody paid themselves: rightly deleted,
-                # and now there is room for the expense.
+                # and now there is room for the expense. Documents may have put
+                # the file into its trash.
                 self.expense_due = True
                 self._fetch_again(self.folder_id or self.put_in_id)
                 return
