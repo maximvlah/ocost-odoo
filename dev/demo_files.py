@@ -67,6 +67,34 @@ FILES = [
         ],
     ),
     (
+        "INV-2201.pdf",
+        False,
+        "dollars:Example Cloud Inc.",
+        {
+            **invoice(
+                "Example Cloud Inc.", None, "INV-2201", "2026-11-05", "2026-12-05", 1240
+            ),
+            "currency": "USD",
+        },
+        [
+            "Example Cloud Inc.\nInvoice INV-2201\nHosting, November 2026\nTotal 1,240.00 USD"
+        ],
+    ),
+    (
+        "INV-2188.pdf",
+        False,
+        "dollars:Example Cloud Inc.",
+        {
+            **invoice(
+                "Example Cloud Inc.", None, "INV-2188", "2026-10-05", "2026-11-05", 1190
+            ),
+            "currency": "USD",
+        },
+        [
+            "Example Cloud Inc.\nInvoice INV-2188\nHosting, October 2026\nTotal 1,190.00 USD"
+        ],
+    ),
+    (
         "RE-2025-0113.pdf",
         False,
         "bill:Aufzug West KG",

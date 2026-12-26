@@ -134,6 +134,12 @@ msgid ""
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "All but %s"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/palette.js:0
 msgid "All documents for “%s”"
@@ -489,6 +495,12 @@ msgid "Download the file"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Due %s"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.constraint,message:ocost.constraint_ocost_folder_ocost_uniq
 msgid "Each folder is there once."
 msgstr ""
@@ -640,6 +652,12 @@ msgid "From"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "From %s"
+msgstr ""
+
+#. module: ocost
 #: model:ir.actions.act_window,name:ocost.action_aside
 #: model:ir.actions.server,name:ocost.action_open_folder
 #: model:ir.ui.menu,name:ocost.menu_aside
@@ -655,6 +673,12 @@ msgstr ""
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "From Odoo"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "From suppliers"
 msgstr ""
 
 #. module: ocost
@@ -687,6 +711,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Holds the words"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Holds “%s”"
 msgstr ""
 
 #. module: ocost
@@ -807,6 +837,12 @@ msgid "Last looked"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Leave out %s"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__list_cursor
 msgid "List Cursor"
 msgstr ""
@@ -883,6 +919,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Not in Ocost any more, kept in Odoo."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Not paid"
 msgstr ""
 
 #. module: ocost
@@ -1131,6 +1173,12 @@ msgid "Order confirmation"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Over %s"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__over_plan
 msgid "Over Plan"
 msgstr ""
@@ -1139,6 +1187,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Owed after credit notes: %s."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Paid"
 msgstr ""
 
 #. module: ocost
@@ -1569,6 +1623,12 @@ msgid "This is the original"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "To customers"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__confidential__told
 msgid "To look at"
 msgstr ""
@@ -1595,9 +1655,21 @@ msgid "Type a word, a number or what it is about."
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Under %s"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Until"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Up to %s"
 msgstr ""
 
 #. module: ocost

@@ -27,6 +27,27 @@ tours.add("ocost_search", {
     ],
 });
 
+tours.add("ocost_sentence", {
+    steps: () => [
+        ask("contracts over 500 in dollars"),
+        see(".o_ocost_chip:contains(USD)"),
+        see(".o_ocost_chip:contains(500)"),
+        see(".o_ocost_kind:has(option[value=contract]:checked)"),
+        see(`${HIT}:contains(Wartungsvertrag.pdf)`),
+        see(`body:not(:has(${HIT}:contains(Technikmappe.pdf)))`),
+        press(".o_ocost_chip:contains(USD) .btn-close"),
+        see("body:not(:has(.o_ocost_chip:contains(USD)))"),
+        see(`${HIT}:contains(Technikmappe.pdf)`),
+        // A field it filled, emptied by hand, is no filter either.
+        { trigger: ".o_ocost_kind", run: "select " },
+        see(".o_ocost_kind:has(option[value='']:checked)"),
+        // Another question is read anew.
+        ask("lift maintenance"),
+        see("body:not(:has(.o_ocost_chip))"),
+        see(`${HIT}:contains(Wartungsvertrag.pdf)`),
+    ],
+});
+
 tours.add("ocost_search_phone", {
     steps: () => [
         ask("lift maintenance"),

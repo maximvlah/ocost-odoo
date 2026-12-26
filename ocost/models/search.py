@@ -1,5 +1,6 @@
 import logging
 import time
+from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
@@ -29,6 +30,8 @@ KIND_OF_RECORD = {
 }
 Wanted = dict[str, Any]  # kind, partner, since and until, or none of them
 Result = dict[str, Any]  # one document as the page shows it
+# What Ocost understood of a sentence, one thing each: its field and values.
+Part = dict[str, Any]
 BY_NAME = ("account.move", "purchase.order", "sale.order", "stock.picking")
 BY_NAME += ("res.partner", "product.template", "project.project")
 
@@ -102,10 +105,20 @@ class OcostConnection(models.Model):
     @api.model
     @api.readonly
     def search_documents(
-        self, query, kind=None, partner_id=None, since=None, until=None, shown=SHOWN
+        self,
+        query,
+        kind=None,
+        partner_id=None,
+        since=None,
+        until=None,
+        shown=SHOWN,
+        read=False,
+        off=(),
     ):
         """Documents by what they say, only those this person may open in
-        Odoo. How many fell away is never said."""
+        Odoo. How many fell away is never said. With `read` the question is
+        read as a sentence, what it asks for told back (`_told`); `off`:
+        what of that was taken off."""
         self._only_employees()
         query = (query or "").strip()[:200]
         shown = min(max(int(shown), 1), SHOWN)
@@ -121,11 +134,13 @@ class OcostConnection(models.Model):
         if not query:
             return {"results": self._latest(wanted, shown), "offline": False}
         results: list[list[Result]] = []
+        asked: list[Part] = []
         reached = False
         for connection in self._mine():
             try:
-                results.append(self._ask(connection, query, wanted, shown))
-                reached = True
+                hits, parts = self._ask(connection, query, wanted, shown, read, off)
+                results.append(hits)
+                asked, reached = asked or parts, True
             except OcostError as e:
                 _logger.info("Ocost: a search wasn't answered (%s)", e.kind)
         if not reached:
@@ -137,7 +152,8 @@ class OcostConnection(models.Model):
             for hits in results
             if i < len(hits)
         ]
-        return {"results": merged[:shown], "offline": False}
+        told = self._told(asked) if asked else {}
+        return {"results": merged[:shown], "offline": False, **told}
 
     def _narrowed(self, wanted: Wanted) -> dict[str, str]:
         """What the person narrowed the search by, as Ocost asks for it."""
@@ -155,19 +171,43 @@ class OcostConnection(models.Model):
         return narrowed
 
     @api.model
-    def _ask(self, connection, query: str, wanted: Wanted, shown: int) -> list[Result]:
-        """Pages through what one business has until enough may be shown."""
+    def _ask(
+        self,
+        connection,
+        query: str,
+        wanted: Wanted,
+        shown: int,
+        read: bool = False,
+        off: Sequence[str] = (),
+    ) -> tuple[list[Result], list[Part]]:
+        """Pages through what one business has until enough may be shown, and
+        what Ocost understood of the question."""
         client, until = connection._client(), time.monotonic() + BUDGET
         narrowed = self._narrowed(wanted)
         # What Ocost read decides first; then everything it finds, decided by
         # the record in Odoo: older files are only searchable, without a date
         # or a party of their own.
         found: dict[str, Result] = {}
-        for params in [narrowed, {}] if narrowed else [{}]:
+        parts: list[Part] = []
+        sentence = {"read": "true", "off": list(off)} if read else {}
+        for first in (True, False):
+            if not first and not narrowed and not parts:
+                break
+            params = {**narrowed, **sentence} if first else {}
             for offset in range(0, DEEPEST + 1, PAGE):
-                page = client.search(
-                    {**params, "q": query, "limit": PAGE, "offset": offset}
-                )
+                asked = {**params, "q": query, "limit": PAGE, "offset": offset}
+                try:
+                    page = client.search(asked)
+                except OcostError as e:
+                    # An Ocost from before it read sentences knows no `read`.
+                    if e.kind != "refused" or not sentence or not first or offset:
+                        raise
+                    params, sentence = narrowed, {}
+                    page = client.search(
+                        {**params, "q": query, "limit": PAGE, "offset": offset}
+                    )
+                if first and not offset:
+                    parts = page.get("understood") or []
                 hits = page.get("results", [])
                 allowed = self._allowed(connection, hits)
                 for hit in hits:
@@ -175,15 +215,186 @@ class OcostConnection(models.Model):
                     if hit.get("file_id") in found or not places:
                         continue
                     result = self._result(hit, places)
-                    if params or self._fits_wanted(result, places, wanted):
+                    if first or (
+                        self._fits_wanted(result, places, wanted)
+                        and self._fits_parts(result, places, parts)
+                    ):
                         found[hit["file_id"]] = result
                 if len(hits) < PAGE or len(found) >= shown:
                     break
                 if time.monotonic() > until:
-                    return list(found.values())
+                    return list(found.values())[:shown], parts
             if len(found) >= shown or time.monotonic() > until:
                 break
-        return list(found.values())[:shown]
+        return list(found.values())[:shown], parts
+
+    @api.model
+    def _fits_parts(
+        self, result: Result, places: list[tuple], parts: list[Part]
+    ) -> bool:
+        """Whether the record in Odoo is what a sentence asked for: the bill's
+        own currency, amount and dates decide of a file Ocost only made
+        searchable. What Odoo doesn't know is no."""
+        return not parts or any(
+            all(self._fits_part(part, result, record) for part in parts)
+            for _file, record in places
+        )
+
+    @api.model
+    def _fits_part(self, part: Part, result: Result, record) -> bool:
+        # sudo: compared, never shown.
+        record = record.sudo()
+        facts = record._ocost_record().get("facts") or {}
+        field, values = part.get("field"), part.get("values") or []
+        if field == "words":
+            return True  # it was searched for by them
+        has: Any = None
+        fits = False
+        if field == "kind":
+            has = result["kind"]
+            fits = has in values
+        elif field == "party":
+            partner = record._ocost_partner()
+            has = {
+                (name or "").casefold()
+                for name in (partner.name, partner.commercial_partner_id.name)
+            } - {""}
+            fits = bool(has & {str(v).casefold() for v in values})
+        elif field == "currency":
+            has = facts.get("currency")
+            fits = has in values
+        elif field in ("issued", "due"):
+            has = facts.get("due_date") if field == "due" else result["date"]
+            since, until = part.get("since"), part.get("until")
+            fits = bool(has) and (since or has) <= has <= (until or has)
+        elif field == "gross":
+            has = self._gross(part, facts, record)
+            fits = has is not None and self._between(part, has)
+        elif field == "direction":
+            sides = {"in": "incoming", "out": "outgoing"}
+            has = record._name == "account.move" and sides.get(
+                record.move_type.partition("_")[0]
+            )
+            fits = has in values
+        elif field == "status":
+            has = facts.get("paid") and ("paid" if facts["paid"] == "yes" else "open")
+            fits = has in values
+        return bool(has) and fits != bool(part.get("excluded"))
+
+    @api.model
+    def _gross(self, part: Part, facts: Json, record) -> float | None:
+        """The bill's total in the currency the sentence's amount is in; that is
+        the company's own unless it says."""
+        if facts.get("gross") is None:
+            return None
+        if part.get("currency") in (None, facts["currency"]):
+            own = record.company_id.currency_id.name
+            if part.get("currency") or facts["currency"] == own:
+                return float(facts["gross"])
+            return abs(record.amount_total_signed)
+        return None
+
+    @api.model
+    def _between(self, part: Part, gross: float) -> bool:
+        low, high = part.get("gross_min"), part.get("gross_max")
+        over = (
+            low is None
+            or gross > float(low)
+            or (gross == float(low) and not part.get("above"))
+        )
+        under = (
+            high is None
+            or gross < float(high)
+            or (gross == float(high) and not part.get("below"))
+        )
+        return over and under
+
+    # What was understood, as the page shows it
+
+    @api.model
+    def _told(self, parts: list[Part]) -> Json:
+        """What Ocost understood: `filled`, what the page has a field for, and
+        `chips`, a word for each of the others."""
+        filled: Json = {}
+        chips: list[Json] = []
+        own = next(
+            (
+                p["values"][0]
+                for p in parts
+                if p.get("field") == "currency"
+                and len(p.get("values") or []) == 1
+                and not p.get("excluded")
+            ),
+            None,
+        )
+        for part in parts:
+            field, values = part.get("field"), part.get("values") or []
+            if not part.get("excluded"):
+                if field == "kind" and ("invoice" in values or len(values) == 1):
+                    kind = "invoice" if "invoice" in values else values[0]
+                    if kind in self._kinds():
+                        filled["kind"] = kind
+                        continue
+                if field == "issued":
+                    filled |= {k: part.get(k) for k in ("since", "until")}
+                    continue
+                if field == "party" and len(values) == 1:
+                    found = self.env["res.partner"].search(
+                        [("name", "=ilike", values[0])], limit=2
+                    )
+                    if len(found) == 1:
+                        filled |= {"partnerId": found.id, "partnerName": found.name}
+                        continue
+            if text := self._word(part, own):
+                chips.append({"field": field, "text": text})
+        return {"filled": filled, "chips": chips}
+
+    @api.model
+    def _word(self, part: Part, currency: str | None) -> str:
+        field, values = part.get("field"), [str(v) for v in part.get("values") or []]
+        if field == "gross":
+            return self._money(part, part.get("currency") or currency)
+        if field in ("issued", "due"):
+            days = [
+                format_date(self.env, part[k]) if part.get(k) else "…"
+                for k in ("since", "until")
+            ]
+            span = days[0] if days[0] == days[1] else " – ".join(days)
+            return self.env._("Due %s", span) if field == "due" else span
+        if field == "words":
+            return self.env._("Holds “%s”", " ".join(values))
+        names = {
+            **self._kinds(),
+            "incoming": self.env._("From suppliers"),
+            "outgoing": self.env._("To customers"),
+            "open": self.env._("Not paid"),
+            "paid": self.env._("Paid"),
+        }
+        if field not in ("kind", "party", "currency", "direction", "status"):
+            return ""
+        said = ", ".join(
+            values if field == "party" else [names.get(v, v) for v in values]
+        )
+        return self.env._("All but %s", said) if part.get("excluded") else said
+
+    @api.model
+    def _money(self, part: Part, code: str | None) -> str:
+        Currency = self.env["res.currency"].with_context(active_test=False)
+        currency = Currency.search([("name", "=", code)], limit=1) if code else Currency
+        currency = currency or self.env.company.currency_id
+        low, high = (
+            format_amount(self.env, float(part[k]), currency)
+            if part.get(k) is not None
+            else ""
+            for k in ("gross_min", "gross_max")
+        )
+        if low and high:
+            return f"{low} – {high}"
+        if low:
+            over, least = self.env._("Over %s", low), self.env._("From %s", low)
+            return over if part.get("above") else least
+        under, most = self.env._("Under %s", high), self.env._("Up to %s", high)
+        return under if part.get("below") else most
 
     @api.model
     def _allowed(self, connection, hits: list[Json]) -> dict[str, list]:

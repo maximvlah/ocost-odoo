@@ -63,13 +63,16 @@ export class OcostSearch extends Component {
             page: null, // the page pressed, else the best one
             open: false, // the document over the list, on a phone
             offline: false,
+            filled: {}, // what the question says itself, in the fields above
+            chips: [], // and what has no field
+            off: [], // of these, what was taken off
             loading: false,
             asked: false,
             failed: false,
             ...(this.props.state?.search || {}),
         });
         useSetupAction({ getLocalState: () => ({ search: { ...this.state, loading: false } }) });
-        this.searchSoon = useDebounced(() => this.search(), 300);
+        this.searchSoon = useDebounced(() => this.search(), 400);
         onWillStart(async () => {
             this.info = await this.orm.call("ocost.connection", "search_info", []);
             if (!this.state.asked && (this.state.query || this.state.partnerId)) {
@@ -92,8 +95,13 @@ export class OcostSearch extends Component {
         return this.state.results.find((r) => r.id === this.state.selected);
     }
 
+    /** A field's value: the person's own, else what their question says. */
+    value(field) {
+        return this.state[field] || this.state.filled[field] || "";
+    }
+
     get dates() {
-        const { since, until } = this.state;
+        const [since, until] = [this.value("since"), this.value("until")];
         return since || until ? `${since || "…"} – ${until || "…"}` : _t("Date");
     }
 
@@ -110,10 +118,10 @@ export class OcostSearch extends Component {
     }
 
     async search() {
-        const { query, kind, partnerId, since, until } = this.state;
+        const { query, kind, partnerId, since, until, off } = this.state;
         if (query.trim().length < 2 && !partnerId) {
             this.keepLast.add(Promise.resolve());
-            Object.assign(this.state, { results: [], selected: null, asked: false });
+            Object.assign(this.state, { results: [], selected: null, asked: false, filled: {}, chips: [] });
             return;
         }
         this.state.loading = true;
@@ -126,11 +134,15 @@ export class OcostSearch extends Component {
                           partner_id: partnerId || false,
                           since: since || false,
                           until: until || false,
+                          read: true,
+                          off: [...off],
                           context: user.context,
                       })
                     : Promise.resolve(searchSamples(query, kind))
             );
             Object.assign(this.state, {
+                filled: {},
+                chips: [],
                 ...found,
                 asked: true,
                 loading: false,
@@ -144,7 +156,7 @@ export class OcostSearch extends Component {
     }
 
     onInput(ev) {
-        this.state.query = ev.target.value;
+        Object.assign(this.state, { query: ev.target.value, off: [] });
         this.searchSoon();
     }
 
@@ -162,11 +174,32 @@ export class OcostSearch extends Component {
     }
 
     set(field, value) {
+        const days = ["since", "until"];
+        if (days.includes(field)) {
+            // The other day of what the question says stays with it.
+            days.forEach((day) => (this.state[day] = this.value(day)));
+        }
         this.state[field] = value;
+        const part = { kind: "kind", partnerId: "party", since: "issued", until: "issued" }[field];
+        const empty = days.includes(field) ? !this.state.since && !this.state.until : !value;
+        if (part && empty) {
+            this.state.off.push(part);
+        }
+        this.search();
+    }
+
+    leavesOut(chip) {
+        return _t("Leave out %s", chip.text);
+    }
+
+    /** What the question said is no filter any more. */
+    leaveOut(field) {
+        this.state.off.push(field);
         this.search();
     }
 
     example(text) {
+        this.state.off = [];
         this.set("query", text.toString());
     }
 

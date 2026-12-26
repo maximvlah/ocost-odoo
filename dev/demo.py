@@ -16,6 +16,7 @@ Partner, vats = (
         "Aufzug West KG": "DE222222220",
         "Nordlager GmbH": "DE333333339",
         "Seiltechnik West": False,
+        "Example Cloud Inc.": False,
     },
 )
 partners = {
@@ -40,6 +41,23 @@ def order(partner, product, quantity):
         )
         found.button_confirm()
     return found
+
+
+def dollars(partner, ref):
+    usd = env.ref("base.USD")
+    usd.active = True
+    line = {"name": "Hosting", "price_unit": 1240}
+    found = env["account.move"].search([("ref", "=", ref)], limit=1)
+    return found or env["account.move"].create(
+        {
+            "move_type": "in_invoice",
+            "partner_id": partner.id,
+            "currency_id": usd.id,
+            "ref": ref,
+            "invoice_date": "2026-11-05",
+            "invoice_line_ids": [(0, 0, line)],
+        }
+    )
 
 
 def bill(partner):
@@ -68,6 +86,8 @@ for file in files:
         record = rope.picking_ids[0]
     elif kind == "bill":
         record = bill(partners[name])
+    elif kind == "dollars":
+        record = dollars(partners[name], file["name"])
     elif kind == "order":
         record = order(partners[name], products["Rope, 12 mm"], 1)
     elif kind == "product":

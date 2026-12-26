@@ -21,21 +21,25 @@
                             <input type="search" class="form-control border-start-0" t-ref="this.queryRef" t-att-value="this.state.query" placeholder="Search every document: words, a number, or what it means" aria-label="Search every document" t-on-input="this.onInput" t-on-keydown="this.onKeydown"/>
                         </div>
                         <select class="o_ocost_kind form-select w-auto" aria-label="Kind" t-on-change="(ev) => this.set('kind', ev.target.value)">
-                            <option value="" t-att-selected="!this.state.kind">Every kind</option>
-                            <option t-foreach="this.info.kinds" t-as="kind" t-key="kind[0]" t-att-value="kind[0]" t-att-selected="this.state.kind === kind[0]" t-out="kind[1]"/>
+                            <option value="" t-att-selected="!this.value('kind')">Every kind</option>
+                            <option t-foreach="this.info.kinds" t-as="kind" t-key="kind[0]" t-att-value="kind[0]" t-att-selected="this.value('kind') === kind[0]" t-out="kind[1]"/>
                         </select>
                         <div t-if="this.info.connected" class="o_ocost_partner">
-                            <RecordSelector resModel="'res.partner'" resId="this.state.partnerId" update="(id) => this.set('partnerId', id)" placeholder.translate="Partner"/>
+                            <RecordSelector resModel="'res.partner'" resId="this.value('partnerId') || false" update="(id) => this.set('partnerId', id)" placeholder.translate="Partner"/>
                         </div>
                         <Dropdown t-if="this.info.connected">
                             <button type="button" class="o_ocost_date btn btn-light border" t-out="this.dates"/>
                             <t t-set-slot="content">
                                 <div class="p-3 d-grid gap-2">
-                                    <label>From <input type="date" class="form-control" t-att-value="this.state.since" t-on-change="(ev) => this.set('since', ev.target.value)"/></label>
-                                    <label>Until <input type="date" class="form-control" t-att-value="this.state.until" t-on-change="(ev) => this.set('until', ev.target.value)"/></label>
+                                    <label>From <input type="date" class="form-control" t-att-value="this.value('since')" t-on-change="(ev) => this.set('since', ev.target.value)"/></label>
+                                    <label>Until <input type="date" class="form-control" t-att-value="this.value('until')" t-on-change="(ev) => this.set('until', ev.target.value)"/></label>
                                 </div>
                             </t>
                         </Dropdown>
+                        <span t-foreach="this.state.chips" t-as="chip" t-key="chip.field" class="o_ocost_chip badge rounded-pill border fw-normal text-reset d-inline-flex align-items-center gap-1 px-3">
+                            <t t-out="chip.text"/>
+                            <button type="button" class="btn-close" t-att-aria-label="this.leavesOut(chip)" t-on-click="() => this.leaveOut(chip.field)"/>
+                        </span>
                     </div>
                     <div t-if="this.state.offline" class="o_ocost_offline px-3 py-2 border-bottom text-muted" role="status">Ocost can't be reached just now. These are files by their name.</div>
                     <div class="o_ocost_two flex-grow-1">
