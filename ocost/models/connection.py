@@ -740,6 +740,12 @@ class OcostConnection(models.Model):
             rows._closed_there(file)
         elif kind == "file.deleted":
             rows._forgotten()
+            return
+        if "expense" in file:
+            rows = rows.search(  # one just announced has its line only now
+                [("connection_id", "=", self.id), ("ocost_id", "=", file.get("id"))]
+            )
+            rows._marked(file, changed=kind == "expense.changed")
 
     def _was_before(self, at: str | None) -> bool:
         """Whether a file came into Ocost before the two were connected."""
@@ -791,6 +797,12 @@ class OcostConnection(models.Model):
                     )
                     old = self._was_before(file.get("created_at"))
                     rows._announced(self, file, old)
+                    self.env["ocost.file"].search(
+                        [
+                            ("connection_id", "=", self.id),
+                            ("ocost_id", "=", file["id"]),
+                        ]
+                    )._marked(file)
                     # What moved while the feed was missed. One deleted here
                     # may be listed still: the law keeps it there.
                     rows.filtered(

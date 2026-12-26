@@ -46,6 +46,7 @@ KINDS = [
     "project",
     "task",
     "document",
+    "expense",
     "other",
 ]
 
@@ -87,6 +88,10 @@ class Ocost:
             str, list[str]
         ] = {}  # sha256: [text per page], as OCR would read a scan
         self.documents: dict[str, Json] = {}  # sha256: what the document says
+        self.expenses: dict[str, list[Json]] = {}  # file id: whose they are
+        self.asked: set[str] = set()  # files Ocost asks about
+        self.tells_expenses = True  # An older Ocost says nothing of them.
+        self.books_here = False
         self.plan: Json | None = (
             None  # {included, left, renews_on}; none: an older Ocost
         )
@@ -149,6 +154,19 @@ class Ocost:
         with self.lock:
             self.files[file_id].update(what)
             self._event(kind, self.files[file_id])
+
+    def spend(self, file_id: str, *expenses: Json, asked: bool = False) -> None:
+        """Whose expense a file is, told as a change; none: nobody's."""
+        with self.lock:
+            self.expenses[file_id] = list(expenses)
+            (self.asked.add if asked else self.asked.discard)(file_id)
+            self._event("expense.changed", self.files[file_id])
+
+    def mark(self, file_id: str) -> Json:
+        if not self.tells_expenses:
+            return {}
+        said = "asked" if file_id in self.asked else None
+        return {"expense": "yes" if self.expenses.get(file_id) else said}
 
     def rename_folder(self, *path: Json) -> None:
         """The last one of a path has a new name."""
@@ -217,6 +235,7 @@ class Ocost:
             "folders": file["folders"],
             "created_at": file["created_at"],
             "updated_at": file["created_at"],
+            **self.mark(file["id"]),
         }
 
     def of(self, connection: Json, file_id: str) -> Json:
@@ -359,6 +378,7 @@ class Ocost:
                         "records": records,
                         "folders": file["folders"],
                         "made_in_ocost": file.get("made_in_ocost", False),
+                        **self.mark(file["id"]),
                     },
                 }
             )
@@ -387,6 +407,12 @@ class Ocost:
             "belongs_to": [],
             **document,
         }
+
+    def spent(self, connection: Json, file_id: str) -> Answer:
+        self.of(connection, file_id)
+        if self.books_here:
+            raise Refusal(403, "urn:ocost:books:here")
+        return 200, {"expenses": self.expenses.get(file_id, [])}
 
     def search(self, connection: Json, query: Query) -> Answer:
         words = re.findall(r"\w+", query["q"][0].lower())
@@ -542,6 +568,8 @@ class Ocost:
                     return 200, self.of(connection, file_id)["content"]
                 case ("GET", "files", file_id, "document"):
                     return self.document(connection, file_id)
+                case ("GET", "files", file_id, "expenses") if self.tells_expenses:
+                    return self.spent(connection, file_id)
                 case ("PUT", "files", file_id, "records"):
                     return self.set_records(connection, file_id, json.loads(body))
                 case ("GET", "allowance") if self.plan:

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Installs the addon in an Odoo that runs with Docker Compose, or brings it up
 # to date: `install.sh <its folder> <database>`. Run by hand, by whom the Odoo
-# belongs to. It saves the database first, puts the four modules into the
+# belongs to. It saves the database first, puts the five modules into the
 # folder's `addons/`, installs them and starts Odoo again. Nothing goes to
 # Ocost before an administrator connects in Odoo and presses Start.
 set -euo pipefail
 target=$(cd "${1:?the folder with the docker-compose.yml}" && pwd)
 db=${2:?the database}
 here=$(cd "$(dirname "$0")/.." && pwd)
-modules=(ocost ocost_account ocost_purchase ocost_documents)
+modules=(ocost ocost_account ocost_purchase ocost_expense ocost_documents)
 cd "$target"
 [[ -d addons ]] || { echo "No folder addons/ in $target." >&2; exit 1; }
 

@@ -13,13 +13,13 @@ demo version="20.0" edition="community":
     dev/demo.sh {{version}} {{edition}}
 
 # Format, lint, types and OCA's rules, but a README in each module (there is one
-# for all four) and `search([])` on a handful of rows
+# for all five) and `search([])` on a handful of rows
 check:
     uv run ruff format --check .
     uv run ruff check .
     dev/odoo_source.sh
     uv run ty check
-    uv run pylint --disable=C8112,W8163 ocost ocost_account ocost_purchase ocost_documents
+    uv run pylint --disable=C8112,W8163 ocost ocost_account ocost_purchase ocost_expense ocost_documents
 
 # Puts the code in order as far as the tools can
 fix:

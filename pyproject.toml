@@ -90,7 +90,7 @@ enable = ["odoolint"]
 manifest-required-authors = ["Ocost"]
 
 [tool.ty.src]
-include = ["ocost", "ocost_account", "ocost_documents", "ocost_purchase", "dev"]
+include = ["ocost", "ocost_account", "ocost_documents", "ocost_expense", "ocost_purchase", "dev"]
 
 [tool.ty.environment]
 python-version = "3.12"  # As `requires-python`.
