@@ -1,0 +1,205 @@
+# German for Odoo's words of this module.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "%s has no work email in Ocost yet."
+msgstr "%s hat in Ocost noch keine geschäftliche E-Mail-Adresse."
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "%s isn't switched on in Odoo: look at the amount."
+msgstr "%s ist in Odoo nicht aktiviert: Bitte prüfen Sie den Betrag."
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__said
+msgid "A digest of what was last said on it."
+msgstr "Ein Prüfwert dessen, was zuletzt dazu gesagt wurde."
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__stamp
+msgid "As the expense was left (`ocost.file._stamp`)."
+msgstr "Wie die Auslage hinterlassen wurde (`ocost.file._stamp`)."
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__connection_id
+msgid "Connection"
+msgstr "Verbindung"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__create_date
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_account_move__display_name
+#: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__display_name
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__display_name
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__display_name
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_outbox__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__document_id
+msgid "Document"
+msgstr "Dokument"
+
+#. module: ocost_expense
+#: model:ir.model.constraint,message:ocost_expense.constraint_ocost_expense_document_uniq
+msgid "Each document is one expense."
+msgstr "Jedes Dokument ist eine Auslage."
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__email
+msgid "Email"
+msgstr "E-Mail"
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_hr_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__expense_id
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__expense_ids
+msgid "Expense"
+msgstr "Auslage"
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_ocost_expense
+msgid "Expense from Ocost"
+msgstr "Auslage aus Ocost"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__file_id
+msgid "File"
+msgstr "Datei"
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_ocost_file
+msgid "File in Ocost"
+msgstr "Datei in Ocost"
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_ocost_outbox
+msgid "Files that changed"
+msgstr "Geänderte Dateien"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_account_move__id
+#: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__id
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__id
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__id
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_outbox__id
+msgid "ID"
+msgstr "ID"
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/file.py:0
+msgid "Its bill was there already: %s."
+msgstr "Die Rechnung dazu gab es schon: %s."
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+#: code:addons/ocost_expense/models/hr_expense.py:0
+msgid "Its expense was deleted in Odoo."
+msgstr "Die Auslage dazu wurde in Odoo gelöscht."
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_account_move
+msgid "Journal Entry"
+msgstr "Buchungssatz"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Left as it is here: %s."
+msgstr "Hier unverändert gelassen: %s."
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__made
+msgid "Made"
+msgstr "Angelegt"
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "No employee has the address %s."
+msgstr "Kein Mitarbeiter hat die Adresse %s."
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Ocost says this is nobody's expense."
+msgstr "Laut Ocost ist das niemandes Auslage."
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__person
+msgid "Person"
+msgstr "Person"
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__said
+msgid "Said"
+msgstr "Gesagt"
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Several employees have the address %s."
+msgstr "Mehrere Mitarbeiter haben die Adresse %s."
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__stamp
+msgid "Stamp"
+msgstr "Stand"
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__document_id
+msgid "The document's id in Ocost."
+msgstr "Die ID des Dokuments in Ocost."
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__email
+msgid "Their address, while no employee has it."
+msgstr "Die Adresse der Person, solange kein Mitarbeiter sie hat."
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__made
+msgid "There was an expense: deleted, it isn't made again."
+msgstr "Es gab eine Auslage: Gelöscht wird sie nicht wieder angelegt."
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__wrote
+msgid "What was written on it, to know what a person changed."
+msgstr "Was darin eingetragen wurde, um Änderungen einer Person zu erkennen."
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__person
+msgid "Whose it is, by the person's id in Ocost."
+msgstr "Wessen es ist, nach der ID der Person in Ocost."
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__wrote
+msgid "Wrote"
+msgstr "Eingetragen"

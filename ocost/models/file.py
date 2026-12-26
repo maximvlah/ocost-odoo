@@ -9,7 +9,8 @@ from typing import Literal
 
 from dateutil.parser import isoparse
 
-from odoo import SUPERUSER_ID, api, fields, models
+from odoo import api, fields, models
+from odoo.api import SUPERUSER_ID
 from odoo.exceptions import AccessError
 from odoo.tools import SQL, format_amount, format_date
 

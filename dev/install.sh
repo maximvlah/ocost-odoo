@@ -38,9 +38,12 @@ for module in "${modules[@]}"; do
 done
 
 docker compose stop odoo
-# Those whose app is there install themselves beside `ocost`.
+# Those whose app is there install themselves beside `ocost`, but one that is
+# new in an update doesn't.
+new_ones=$(docker compose exec -T db psql -U odoo -d "$db" -Atc \
+  "SELECT ',ocost_expense' FROM ir_module_module WHERE name = 'hr_expense' AND state = 'installed'")
 list=$(IFS=,; echo "${modules[*]}")
-if ! docker compose run --rm -T odoo odoo -d "$db" -i ocost -u "$list" --no-http --stop-after-init --log-level=warn; then
+if ! docker compose run --rm -T odoo odoo -d "$db" -i "ocost$new_ones" -u "$list" --no-http --stop-after-init --log-level=warn; then
   docker compose up -d odoo
   echo "The installation failed, see above; Odoo runs again. To go back:" >&2
   echo "  docker compose exec -T db pg_restore -U odoo -d $db --clean --if-exists < $backup" >&2

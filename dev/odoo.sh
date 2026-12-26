@@ -16,6 +16,7 @@ paths=/addons
 mounts=(-v "$here:/addons:ro")
 if [[ $edition == enterprise ]]; then
   # Odoo's own code, read where it lies and never copied here.
+  [[ -d $enterprise ]] || { echo "No Enterprise in $enterprise: name it in ODOO_ENTERPRISE." >&2; exit 1; }
   mounts+=(-v "$enterprise:/enterprise:ro")
   paths=/enterprise,/addons
   modules+=,ocost_documents

@@ -1,7 +1,7 @@
 from typing import Any
 from unittest.mock import patch
 
-from odoo import Command
+from odoo.fields import Command
 from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -247,6 +247,15 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         self.assertIn(JON["email"], self.line_of(file_id).reason)
         self.assertTrue(self.kept(file_id))
 
+    def test_somebody_elses_after_somebody_worked_on_it(self):
+        file_id = self.hand_in(ONE)
+        expense = self.expenses()
+        self.by_clerk(expense).name = "Drill"
+        self.ocost.spend(file_id, {**ONE, "person": JON})
+        self.turn()
+        self.assertEqual((expense.name, expense.employee_id), ("Drill", self.mira))
+        self.assertIn(JON["email"], self.words(expense))
+
     def test_undone_there(self):
         """A draft nobody touched goes, and the invoice is a bill."""
         file_id = self.hand_in(ONE)
@@ -315,6 +324,13 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         expense = self.expenses()
         self.assertEqual(expense.currency_id.name, "EUR")
         self.assertEqual(expense.total_amount_currency, 119, "as Ocost booked it")
+        self.assertIn("JPY", self.words(expense))
+        self.hand_in(
+            {**ONE, "document_id": "d-2", "currency": "JPY", "booked_currency": None},
+            name="B.pdf",
+        )
+        other = self.expenses() - expense
+        self.assertEqual(other.total_amount_currency, 0, "a guess would be paid")
 
     def test_what_was_there_before_makes_none(self):
         name = "Old.pdf"
@@ -547,7 +563,8 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
     def kept(self, file_id):
         """Whether the receipt lies in Odoo, in a folder."""
         row = self.line_of(file_id)
-        there = self.env["ir.attachment"].browse(row.attachment).exists()
+        # The folder is closed to all but administrators.
+        there = self.env["ir.attachment"].sudo().browse(row.attachment).exists()
         self.assertNotEqual(there.res_model, "hr.expense")
         return there and row.aside
 

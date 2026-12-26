@@ -1182,3 +1182,194 @@ msgstr "von"
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "p."
 msgstr "S."
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_said
+msgid "A digest of what its record was last told of it."
+msgstr "Ein Prüfwert dessen, was seinem Datensatz zuletzt dazu gesagt wurde."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Approved in Ocost by %(who)s, %(day)s."
+msgstr "In Ocost genehmigt von %(who)s am %(day)s."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Approved in Ocost, %s."
+msgstr "In Ocost genehmigt am %s."
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__asked
+msgid "Asked whose it is"
+msgstr "Gefragt, wessen es ist"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__connection_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__connection_id
+msgid "Connection"
+msgstr "Verbindung"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Cost centre: %s."
+msgstr "Kostenstelle: %s."
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_date
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ir_attachment__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__display_name
+#: model:ir.model.fields,field_description:ocost.field_res_partner__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense
+msgid "Expense"
+msgstr "Auslage"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_due
+msgid "Expense Due"
+msgstr "Auslage zu prüfen"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_note
+msgid "Expense Note"
+msgstr "Hinweis zur Auslage"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_said
+msgid "Expense Said"
+msgstr "Zur Auslage gesagt"
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ocost_outbox
+msgid "Files that changed"
+msgstr "Geänderte Dateien"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ir_attachment__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__id
+#: model:ir.model.fields,field_description:ocost.field_res_partner__id
+msgid "ID"
+msgstr "ID"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__made
+msgid "Made"
+msgstr "Angelegt"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Not approved in Ocost yet."
+msgstr "In Ocost noch nicht genehmigt."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Ocost asks whether one of your people paid this with their own money. Nothing is to be paid until then."
+msgstr "Ocost fragt, ob jemand aus Ihrem Unternehmen das mit eigenem Geld bezahlt hat. Bis dahin ist nichts zu zahlen."
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_due
+msgid "Ocost said something new of the expense."
+msgstr "Ocost hat etwas Neues zur Auslage gesagt."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Ocost says this is nobody's expense."
+msgstr "Laut Ocost ist das niemandes Auslage."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Owed after credit notes: %s."
+msgstr "Nach Gutschriften zu erstatten: %s."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Paid by %s with their own money, not a bill to pay."
+msgstr "Von %s mit eigenem Geld bezahlt, keine zu zahlende Rechnung."
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense
+msgid "Paid by one of the business's people with their own money: never a bill, whose supplier would be paid twice."
+msgstr "Von jemandem aus dem Unternehmen mit eigenem Geld bezahlt: nie eine Rechnung, sonst bekäme der Lieferant sein Geld zweimal."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Project: %s."
+msgstr "Projekt: %s."
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__yes
+msgid "Somebody's expense"
+msgstr "Jemandes Auslage"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Somebody's expense. Ocost doesn't say whose."
+msgstr "Jemandes Auslage. Ocost sagt nicht, wessen."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Somebody's expense. Ocost keeps your books and pays it back."
+msgstr "Jemandes Auslage. Ihre Bücher führt Ocost und erstattet sie dort."
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__made
+msgid "The record made of this file, as it was left (`_stamp`)."
+msgstr "Der aus dieser Datei angelegte Datensatz, wie er hinterlassen wurde (`_stamp`)."
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_note
+msgid "Why it is no expense here."
+msgstr "Warum es hier keine Auslage ist."

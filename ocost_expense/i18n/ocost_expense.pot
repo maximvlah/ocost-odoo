@@ -1,0 +1,213 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* ocost_expense
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0+e-20261215\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "%s has no work email in Ocost yet."
+msgstr ""
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "%s isn't switched on in Odoo: look at the amount."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__said
+msgid "A digest of what was last said on it."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__stamp
+msgid "As the expense was left (`ocost.file._stamp`)."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__connection_id
+msgid "Connection"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_account_move__display_name
+#: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__display_name
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__display_name
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__display_name
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_outbox__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__document_id
+msgid "Document"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.constraint,message:ocost_expense.constraint_ocost_expense_document_uniq
+msgid "Each document is one expense."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__email
+msgid "Email"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_hr_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__expense_id
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__expense_ids
+msgid "Expense"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_ocost_expense
+msgid "Expense from Ocost"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__file_id
+msgid "File"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_ocost_file
+msgid "File in Ocost"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_ocost_outbox
+msgid "Files that changed"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_account_move__id
+#: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__id
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__id
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__id
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_outbox__id
+msgid "ID"
+msgstr ""
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/file.py:0
+msgid "Its bill was there already: %s."
+msgstr ""
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+#: code:addons/ocost_expense/models/hr_expense.py:0
+msgid "Its expense was deleted in Odoo."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_account_move
+msgid "Journal Entry"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Left as it is here: %s."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__made
+msgid "Made"
+msgstr ""
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "No employee has the address %s."
+msgstr ""
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Ocost says this is nobody's expense."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__person
+msgid "Person"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__said
+msgid "Said"
+msgstr ""
+
+#. module: ocost_expense
+#. odoo-python
+#: code:addons/ocost_expense/models/expense.py:0
+msgid "Several employees have the address %s."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__stamp
+msgid "Stamp"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__document_id
+msgid "The document's id in Ocost."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__email
+msgid "Their address, while no employee has it."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__made
+msgid "There was an expense: deleted, it isn't made again."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__wrote
+msgid "What was written on it, to know what a person changed."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_ocost_expense__person
+msgid "Whose it is, by the person's id in Ocost."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__wrote
+msgid "Wrote"
+msgstr ""
