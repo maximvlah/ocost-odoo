@@ -58,7 +58,7 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         cls.company.currency_id = cls.env.ref("base.EUR")
         cls.connection.company_id = cls.company
         cls.connection.instance = cls.connection._this_instance()
-        cls.env.registry.clear_cache()
+        cls.env.transaction.invalidate_ormcache()
         return res
 
     @classmethod
@@ -119,7 +119,7 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         self.assertEqual(expense.currency_id.name, "EUR")
         self.assertFalse(expense.product_id, "the category is a person's to choose")
         self.assertEqual(expense.message_main_attachment_id, expense.attachment_ids)
-        self.assertEqual(expense.attachment_ids.raw, pdf("R-20884.pdf"))
+        self.assertEqual(bytes(expense.attachment_ids.raw), pdf("R-20884.pdf"))
         self.assertFalse(self.bills(), "the supplier has the money")
         said = self.words(expense)
         for word in ("Mira Sommerfeld", "Jana Fischer", "Baustoff Keller"):
@@ -496,15 +496,8 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
 
     def posted(self, expense):
         self.submitted(expense)
-        expense.sudo()._do_approve(check=False)
-        action = expense.sudo().action_post()
-        if action:
-            wizard = self.env["hr.expense.post.wizard"].with_company(self.company)
-            wizard = wizard.with_context(**action["context"])
-            wizard.browse(action["res_id"]).action_post_entry()
-        move = expense.account_move_id
-        if move.state == "draft":
-            move.action_post()
+        expense.sudo()._do_approve()
+        expense.account_move_id.action_post()  # Made by the approval.
 
     def test_posted_then_paid_back(self):
         file_id = self.hand_in(ONE)

@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0+e-20261215\n"
+"Project-Id-Version: Odoo Server 20.0+e-20261215\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -461,6 +461,11 @@ msgid "Document"
 msgstr ""
 
 #. module: ocost
+#: model:ir.module.module,shortdesc:base.module_ocost
+msgid "Document Search and Sync"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Documents"
@@ -598,6 +603,11 @@ msgstr ""
 #. module: ocost
 #: model:ir.model,name:ocost.model_ocost_outbox
 msgid "Files that changed"
+msgstr ""
+
+#. module: ocost
+#: model:ir.module.module,summary:base.module_ocost
+msgid "Find every document by its words and its meaning, scans too"
 msgstr ""
 
 #. module: ocost
