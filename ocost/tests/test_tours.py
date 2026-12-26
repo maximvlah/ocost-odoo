@@ -32,6 +32,22 @@ class TestTours(WithOcost, HttpCase):
         self.files()
         self.start_tour("/odoo/ocost", "ocost_search", login="admin")
 
+    def test_a_sentence(self):
+        self.files()
+        self.ocost.sentences["contracts over 500 in dollars"] = [
+            {"field": "kind", "values": ["contract"]},
+            {"field": "gross", "gross_min": 500, "above": True},
+            {"field": "currency", "values": ["USD"]},
+        ]
+        for file in self.ocost.files.values():
+            file["status"] = "read"
+            self.ocost.documents[file["sha256"]] = {
+                "kind": "contract",
+                "currency": "USD" if "Wartung" in file["name"] else "EUR",
+                "totals": {"gross": 900},
+            }
+        self.start_tour("/odoo/ocost", "ocost_sentence", login="admin")
+
     def test_search_on_a_phone(self):
         self.browser_size = "375x667"
         self.touch_enabled = True

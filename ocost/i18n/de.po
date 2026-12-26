@@ -84,6 +84,12 @@ msgstr "Diese Art von Datei liest Ocost nicht."
 
 #. module: ocost
 #. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "All but %s"
+msgstr "Alles außer %s"
+
+#. module: ocost
+#. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "About %(count)s documents count in your plan. %(left)s of %(included)s are left this month."
 msgstr "Etwa %(count)s Dokumente zählen in Ihrem Tarif. %(left)s von %(included)s sind diesen Monat noch frei."
@@ -313,6 +319,12 @@ msgid "Download the file"
 msgstr "Datei herunterladen"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Due %s"
+msgstr "Fällig %s"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Every kind"
@@ -394,6 +406,12 @@ msgid "From"
 msgstr "Von"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "From %s"
+msgstr "Ab %s"
+
+#. module: ocost
 #: model:ir.actions.act_window,name:ocost.action_aside
 #: model:ir.actions.server,name:ocost.action_open_folder
 #: model:ir.ui.menu,name:ocost.menu_aside
@@ -405,6 +423,12 @@ msgstr "Aus Ocost"
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "From Odoo"
 msgstr "Aus Odoo"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "From suppliers"
+msgstr "Von Lieferanten"
 
 #. module: ocost
 #. odoo-javascript
@@ -432,6 +456,12 @@ msgstr "Gruppen, die ihn sehen"
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Holds the words"
 msgstr "Enthält die Wörter"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Holds “%s”"
+msgstr "Enthält „%s“"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__full
@@ -495,6 +525,12 @@ msgstr "Zuletzt nachgesehen"
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Leave out %s"
+msgstr "%s weglassen"
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid "Many files were deleted in Ocost at once. %s of them wait here, untouched."
 msgstr "In Ocost wurden viele Dateien auf einmal gelöscht. %s davon warten hier, unverändert."
@@ -542,6 +578,12 @@ msgstr "Nicht verbunden"
 #: code:addons/ocost/models/file.py:0
 msgid "Not in Ocost any more, kept in Odoo."
 msgstr "Nicht mehr in Ocost, in Odoo behalten."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Not paid"
+msgstr "Nicht bezahlt"
 
 #. module: ocost
 #. odoo-python
@@ -726,6 +768,12 @@ msgstr "Bestellung"
 #: code:addons/ocost/models/search.py:0
 msgid "Order confirmation"
 msgstr "Auftragsbestätigung"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Over %s"
+msgstr "Über %s"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__parent_id
@@ -1014,6 +1062,12 @@ msgid "This is the original"
 msgstr "Das ist das Original"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "To customers"
+msgstr "An Kunden"
+
+#. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__confidential__told
 msgid "To look at"
 msgstr "Anzusehen"
@@ -1025,10 +1079,22 @@ msgid "Type a word, a number or what it is about."
 msgstr "Geben Sie ein Wort, eine Nummer oder das Thema ein."
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Under %s"
+msgstr "Unter %s"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Until"
 msgstr "Bis"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Up to %s"
+msgstr "Bis %s"
 
 #. module: ocost
 #. odoo-javascript
@@ -1329,6 +1395,12 @@ msgstr "Laut Ocost ist das niemandes Auslage."
 #: code:addons/ocost/models/file.py:0
 msgid "Owed after credit notes: %s."
 msgstr "Nach Gutschriften zu erstatten: %s."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Paid"
+msgstr "Bezahlt"
 
 #. module: ocost
 #. odoo-python

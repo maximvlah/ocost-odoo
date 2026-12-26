@@ -23,6 +23,18 @@ mark.o_ocost_hit {
         align-self: center;
     }
 
+    // What the question says and no field shows.
+    .o_ocost_chip {
+        max-width: 100%;
+        font-size: inherit;
+        white-space: normal;
+
+        .btn-close {
+            padding: 0.35em;
+            font-size: 0.65em;
+        }
+    }
+
     .o_ocost_two {
         display: grid;
         grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);

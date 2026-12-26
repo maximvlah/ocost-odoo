@@ -141,6 +141,70 @@ class TestSearch(OcostCase):
         self.assertFalse(self.names("lift", partner_id=other.id))
         self.assertEqual(len(self.names("lift", partner_id=self.partner.id)), 2)
 
+    def asks(self, query, **kw):
+        search = self.env["ocost.connection"].with_user(self.clerk)
+        return search.search_documents(query, read=True, **kw)
+
+    def reads(self, attachment, **document):
+        line = self.line(attachment)
+        self.ocost.documents[line.sha256] = document
+        self.ocost.files[line.ocost_id]["status"] = "read"
+
+    def test_a_sentence_sets_the_filters(self):
+        query = "Angebote von letztem Monat über 500 Euro"
+        self.ocost.sentences[query] = [
+            {"field": "kind", "said": "Angebote", "values": ["quote"]},
+            {"field": "issued", "since": "2026-11-01", "until": "2026-11-30"},
+            {"field": "gross", "gross_min": 500, "currency": "EUR", "above": True},
+        ]
+        for file, gross, day in (
+            (self.contract, 900, "2026-11-16"),
+            (self.scan, 300, "2026-11-16"),
+            (self.attach(self.partner, "late", "Late.pdf"), 900, "2026-12-01"),
+        ):
+            self.run_job()
+            self.reads(
+                file,
+                kind="quote",
+                issue_date=day,
+                currency="EUR",
+                totals={"gross": gross},
+            )
+        found = self.asks(query)
+        self.assertEqual([r["name"] for r in found["results"]], ["Contract.pdf"])
+        self.assertEqual(
+            found["filled"],
+            {"kind": "quote", "since": "2026-11-01", "until": "2026-11-30"},
+        )
+        [chip] = found["chips"]
+        self.assertEqual(chip["field"], "gross")
+        self.assertIn("500", chip["text"])
+        # Taken off, it is no filter; its fields stay.
+        found = self.asks(query, off=["gross"])
+        names = {r["name"] for r in found["results"]}
+        self.assertEqual(names, {"Contract.pdf", "Scan.pdf"})
+        self.assertFalse(found["chips"])
+
+    def test_a_partner_is_filled_in_when_it_is_one(self):
+        self.ocost.sentences["contracts of West"] = [
+            {"field": "party", "values": ["Aufzug West KG"]},
+            {"field": "words", "said": "yearly", "values": ["yearly"]},
+        ]
+        found = self.asks("contracts of West")
+        self.assertEqual(found["filled"]["partnerId"], self.partner.id)
+        self.assertEqual([c["field"] for c in found["chips"]], ["words"])
+        self.partner.copy({"name": "Aufzug West KG"})
+        found = self.asks("contracts of West")
+        self.assertFalse(found["filled"], "one of two, nobody knows which")
+        self.assertEqual(found["chips"][0]["text"], "Aufzug West KG")
+
+    def test_an_ocost_that_reads_no_sentences(self):
+        self.ocost.reads = False
+        found = self.asks("lift maintenance")
+        names = [r["name"] for r in found["results"]]
+        self.assertEqual(names, ["Contract.pdf", "Scan.pdf"])
+        self.assertNotIn("chips", found)
+
     def test_a_partners_files_before_asking(self):
         self.assertEqual(
             self.names("", partner_id=self.partner.id), ["Scan.pdf", "Contract.pdf"]

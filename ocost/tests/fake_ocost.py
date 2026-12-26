@@ -55,6 +55,17 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+# The few words of a sentence it reads by itself, for the demo.
+INVOICES = {"field": "kind", "values": ["invoice", "tax_invoice"]}
+DOLLARS = {"field": "currency", "values": ["USD"]}
+EUROS = {"field": "currency", "values": ["EUR"]}
+SAYS: dict[str, Json] = {
+    **dict.fromkeys(("invoices", "rechnungen"), INVOICES),
+    **dict.fromkeys(("dollar", "dollars"), DOLLARS),
+    **dict.fromkeys(("euro", "euros"), EUROS),
+}
+
+
 class Refusal(Exception):
     def __init__(
         self,
@@ -88,6 +99,8 @@ class Ocost:
             str, list[str]
         ] = {}  # sha256: [text per page], as OCR would read a scan
         self.documents: dict[str, Json] = {}  # sha256: what the document says
+        self.sentences: dict[str, list[Json]] = {}  # question: what it asks for
+        self.reads = True  # An older Ocost knows no `read`.
         self.expenses: dict[str, list[Json]] = {}  # file id: whose they are
         self.asked: set[str] = set()  # files Ocost asks about
         self.tells_expenses = True  # An older Ocost says nothing of them.
@@ -414,7 +427,36 @@ class Ocost:
             raise Refusal(403, "urn:ocost:books:here")
         return 200, {"expenses": self.expenses.get(file_id, [])}
 
+    def understood(self, query: Query) -> list[Json] | None:
+        """What it reads in a sentence it was told of, what is `off` aside."""
+        if "read" not in query:
+            return None
+        if not self.reads:
+            raise Refusal(422, "about:blank")
+        asked = query["q"][0]
+        parts = self.sentences.get(asked) or [
+            SAYS[w] for w in re.findall(r"\w+", asked.lower()) if w in SAYS
+        ]
+        # A kind alone is a word to look for.
+        parts = [] if [p["field"] for p in parts] == ["kind"] else parts
+        return [p for p in parts if p["field"] not in query.get("off", [])]
+
+    def says(self, part: Json, document: Json) -> bool:
+        """Whether a document is what the sentence asks for."""
+        if part["field"] == "kind":
+            return document.get("kind") in part["values"]
+        if part["field"] == "currency":
+            held = document.get("currency") in part["values"]
+            return held != bool(part.get("excluded"))
+        if part["field"] == "gross":
+            gross = document.get("totals", {}).get("gross", 0)
+            return gross > part["gross_min"]
+        if part["field"] == "issued":
+            return part["since"] <= document.get("issue_date", "") <= part["until"]
+        return True
+
     def search(self, connection: Json, query: Query) -> Answer:
+        parts = self.understood(query)
         words = re.findall(r"\w+", query["q"][0].lower())
         exact, meant = [], []
         for file in self.files.values():
@@ -424,6 +466,10 @@ class Ocost:
             if file["status"] != "read":
                 document = {}
             if "kind" in query and document.get("kind") not in query["kind"]:
+                continue
+            # Of a file it only made searchable it knows nothing to fit.
+            fits = document and all(self.says(p, document) for p in parts or [])
+            if parts and not fits:
                 continue
             seller = document.get("seller") or {}
             if "vat_id" in query and seller.get("vat_id") != query["vat_id"][0]:
@@ -461,7 +507,7 @@ class Ocost:
                             "found_by": "words" if marks else "meaning",
                         }
                     )
-            if passages:
+            if passages or parts:
                 passages.sort(key=lambda p: -len(p["highlights"]))
                 hit = {
                     "file_id": file["id"],
@@ -479,7 +525,8 @@ class Ocost:
                     "passages": passages[:5],
                     "facts": [],
                 }
-                (exact if passages[0]["found_by"] == "words" else meant).append(hit)
+                by_words = parts or passages[0]["found_by"] == "words"
+                (exact if by_words else meant).append(hit)
         found = exact + meant
         limit, offset = int(query["limit"][0]), int(query.get("offset", ["0"])[0])
         if limit > 50 or offset > 250:
@@ -489,6 +536,7 @@ class Ocost:
             "total": len(found),
             "truncated": False,
             "meaning": "available",
+            "understood": parts,
         }
 
     # Connecting
