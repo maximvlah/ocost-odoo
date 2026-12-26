@@ -5,6 +5,7 @@ from odoo.fields import Command
 from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.ocost.client import Client
 from odoo.addons.ocost.tests.common import TOKEN, OcostCase, pdf
 from odoo.addons.ocost_account.tests.test_bill import INVOICE
 
@@ -222,6 +223,33 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         self.ocost.spend(file_id, {**credited, "supplier": "Keller KG"})
         self.turn()
         self.assertEqual(expense.name, "Drill", "and goes on winning")
+
+    def test_less_is_owed_in_another_currency(self):
+        """What is paid back is the amount in the company's currency."""
+        usd = self.env.ref("base.USD")
+        usd.active = True
+        self.env["res.currency.rate"].create(
+            {
+                "name": "2026-01-01",
+                "currency_id": usd.id,
+                "company_id": self.company.id,
+                "rate": 1.25,
+            }
+        )
+        dollars = {**ONE, "currency": "USD", "gross": 100, "owed": 100}
+        file_id = self.hand_in(dollars)
+        expense = self.expenses()
+        self.assertEqual(expense.total_amount, 80)
+        self.ocost.spend(file_id, {**dollars, "owed": 50})
+        self.turn()
+        expense.invalidate_recordset()
+        self.assertEqual(
+            (expense.total_amount_currency, expense.total_amount), (50, 40)
+        )
+        self.by_clerk(expense).total_amount = 45  # The bank's rate.
+        self.ocost.spend(file_id, {**dollars, "owed": 25})
+        self.turn()
+        self.assertEqual(expense.total_amount, 45, "a person's own")
 
     def test_past_a_draft_nothing_is_written(self):
         file_id = self.hand_in(ONE)
@@ -448,11 +476,11 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         self.assertTrue(bill.exists())
         self.assertIn("Mira Sommerfeld", self.words(bill))
 
-    def test_the_same_receipt_handed_in_here_too(self):
+    def handed_in_here(self, employee):
         there = self.env["hr.expense"].create(
             {
                 "name": "Drill",
-                "employee_id": self.mira.id,
+                "employee_id": employee.id,
                 "company_id": self.company.id,
                 "total_amount_currency": 119,
             }
@@ -465,12 +493,131 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
                 "res_id": there.id,
             }
         )
+        return there
+
+    def test_the_same_receipt_handed_in_here_too(self):
+        there = self.handed_in_here(self.mira)
         self.assertFalse(self.sent(), "people's own never go over")
         file_id = self.hand_in({**ONE, **APPROVED})
         self.assertEqual(self.expenses(), there)
         self.assertEqual((there.name, len(there.attachment_ids)), ("Drill", 1))
         self.assertIn("Jana Fischer", self.words(there))
         self.assertEqual(len(self.told(file_id)), 1)
+
+    def test_the_same_receipt_under_another_name(self):
+        jon = self.employee("Jon", JON["email"])
+        there = self.handed_in_here(jon)
+        file_id = self.hand_in(ONE)
+        self.assertEqual(self.expenses(), there, "never a second one")
+        self.assertIn("Here it is the expense of Jon", self.words(there))
+        self.posted(there)
+        self.pay(there)
+        self.run_job()
+        [record] = self.told(file_id)
+        self.assertEqual(record["facts"]["paid"], "no", "Mira has nothing yet")
+
+    def test_a_receipt_whose_invoice_comes_later(self):
+        """One purchase: the expense somebody works on becomes the invoice's,
+        whichever of the two files is looked at first."""
+        for n, invoice_first in enumerate((False, True)):
+            with self.subTest(invoice_first=invoice_first):
+                slip, whole = f"slip-{n}", f"whole-{n}"
+                receipt = self.hand_in(
+                    {**ONE, "document_id": slip}, name=f"Slip {n}.pdf", number=None
+                )
+                expense = self.line_of(receipt).expense_ids.expense_id
+                self.submitted(expense)
+                part = {**ONE, "document_id": slip, "part_of": whole, "owed": None}
+                if not invoice_first:
+                    self.ocost.spend(receipt, part)
+                invoice = self.hand_in(
+                    {**ONE, "document_id": whole}, name=f"Invoice {n}.pdf", number=None
+                )
+                self.ocost.spend(receipt, part)
+                self.turn()
+                self.turn()
+                self.assertTrue(expense.exists())
+                self.assertEqual(self.line_of(invoice).expense_ids.expense_id, expense)
+                self.assertEqual(len(self.expenses()), n + 1)
+                self.assertEqual(len(expense.attachment_ids), 2)
+                [record] = self.told(invoice)
+                self.assertEqual(record["facts"]["document_id"], whole)
+
+    def test_read_again_it_has_another_id(self):
+        file_id = self.hand_in(ONE)
+        expense = self.submitted(self.expenses())
+        self.ocost.spend(file_id, {**ONE, "document_id": "d-9"})
+        self.turn()
+        self.assertEqual(self.expenses(), expense)
+        self.assertEqual(self.told(file_id)[0]["facts"]["document_id"], "d-9")
+
+    def test_a_bill_deleted_makes_room(self):
+        """As it said itself that it isn't to be paid."""
+        file_id = self.hand_in()
+        bill = self.by_clerk(self.bills())
+        bill.narration = "Site 4"
+        self.ocost.spend(file_id, ONE)
+        self.turn()
+        bill.unlink()
+        self.run_job()
+        self.assertIn(file_id, self.ocost.files, "not in Ocost's Trash")
+        self.turn()
+        self.assertEqual(self.expenses().employee_id, self.mira)
+
+    def test_a_bill_cancelled_makes_room(self):
+        file_id = self.hand_in()
+        bill = self.by_clerk(self.bills())
+        bill.narration = "Site 4"
+        self.ocost.spend(file_id, ONE)
+        self.turn()
+        bill.button_cancel()
+        self.run_job("compare")
+        self.connection.compared_at = False
+        self.turn()
+        self.turn()
+        self.assertEqual(len(self.expenses()), 1)
+
+    def test_a_bill_typed_without_the_file(self):
+        keller = self.env["res.partner"].create(
+            {"name": "Baustoff Keller GmbH", "vat": "DE111111117", "is_company": True}
+        )
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "company_id": self.company.id,
+                "partner_id": keller.id,
+                "ref": "R-20884",
+                "invoice_date": "2026-11-12",
+            }
+        )
+        self.hand_in(ONE)
+        self.assertFalse(self.expenses())
+        self.assertIn("Mira Sommerfeld", self.words(bill))
+
+    def test_what_is_said_while_ocost_answers_counts(self):
+        file_id = self.hand_in()
+        bill, ask = self.bills(), Client.expenses
+
+        def slowly(client, asked):
+            self.by_clerk(bill).message_post(body="Whose?", message_type="comment")
+            return ask(client, asked)
+
+        self.ocost.spend(file_id, ONE)
+        with patch.object(Client, "expenses", slowly):
+            self.turn()
+        self.assertTrue(bill.exists())
+        self.assertFalse(self.expenses())
+
+    def test_a_draft_bill_from_before_says_it_too(self):
+        file_id = self.hand_in()
+        bill = self.bills()
+        self.connection.connected_at = "2099-01-01"
+        bill.sudo().narration = "Connected again since"
+        self.line_of(file_id).made = False
+        self.ocost.spend(file_id, ONE)
+        self.turn()
+        self.assertIn("Mira Sommerfeld", self.words(bill))
+        self.assertFalse(self.expenses())
 
     # Odoo to Ocost
 
@@ -499,6 +646,12 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         expense.sudo()._do_approve()
         expense.account_move_id.action_post()  # Made by the approval.
 
+    def pay(self, expense):
+        register = self.env["account.payment.register"].with_context(
+            active_model="account.move", active_ids=expense.account_move_id.ids
+        )
+        register.create({"payment_date": "2026-12-23"})._create_payments()
+
     def test_posted_then_paid_back(self):
         file_id = self.hand_in(ONE)
         expense = self.expenses()
@@ -508,10 +661,7 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         self.assertEqual(
             (record["facts"]["state"], record["facts"]["paid"]), ("posted", "no")
         )
-        register = self.env["account.payment.register"].with_context(
-            active_model="account.move", active_ids=expense.account_move_id.ids
-        )
-        register.create({"payment_date": "2026-12-23"})._create_payments()
+        self.pay(expense)
         self.run_job()
         [record] = self.told(file_id)
         self.assertEqual(record["facts"]["paid"], "yes")
@@ -586,6 +736,37 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         self.run_job()
         self.assertTrue(self.kept(credit))
         self.assertIn(credit, self.ocost.files)
+
+    def test_deleted_after_its_receipt(self):
+        file_id = self.hand_in(ONE)
+        expense = self.by_clerk(self.expenses())
+        expense.attachment_ids.unlink()
+        self.run_job("compare")
+        self.turn()
+        self.assertEqual(len(self.told(file_id)), 1, "still told of")
+        expense.unlink()
+        self.turn()
+        self.turn()
+        self.assertTrue(self.kept(file_id))
+        self.assertIn(file_id, self.ocost.files)
+        self.assertFalse(self.expenses())
+
+    def test_ones_own_expense_posted_and_cancelled(self):
+        """Odoo copies its receipt onto the entry: no invoice of a supplier's."""
+        expense = self.handed_in_here(self.mira)
+        self.posted(expense)
+        entry = expense.account_move_id
+        self.assertTrue(
+            self.env["ir.attachment"].search(
+                [("res_model", "=", "account.move"), ("res_id", "=", entry.id)]
+            )
+        )
+        self.run_job()
+        self.assertFalse(self.sent())
+        entry.button_draft()
+        entry.button_cancel()
+        self.run_job()
+        self.assertFalse(self.sent())
 
     def test_peoples_own_receipts_never_go_over(self):
         self.hand_in(ONE)
