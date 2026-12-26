@@ -119,7 +119,7 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         self.assertEqual(expense.currency_id.name, "EUR")
         self.assertFalse(expense.product_id, "the category is a person's to choose")
         self.assertEqual(expense.message_main_attachment_id, expense.attachment_ids)
-        self.assertEqual(expense.attachment_ids.raw, pdf("R-20884.pdf"))
+        self.assertEqual(bytes(expense.attachment_ids.raw), pdf("R-20884.pdf"))
         self.assertFalse(self.bills(), "the supplier has the money")
         said = self.words(expense)
         for word in ("Mira Sommerfeld", "Jana Fischer", "Baustoff Keller"):
