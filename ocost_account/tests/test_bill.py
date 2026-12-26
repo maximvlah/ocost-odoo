@@ -219,7 +219,7 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         for name in ("Mira Sommerfeld", "Jana Fischer"):
             self.assertIn(name, row.reason)
         if "documents.document" in self.env:
-            document = self.env[row.res_model].browse(row.res_id)
+            document = self.env[row.res_model].sudo().browse(row.res_id)
             said = " ".join(document.message_ids.mapped("body"))
             self.assertIn("Mira Sommerfeld", said)
 

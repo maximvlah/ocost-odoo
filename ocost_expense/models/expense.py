@@ -58,12 +58,13 @@ class OcostExpense(models.Model):
             if not employee:
                 self.email = person.get("email")
                 return why
-            self._make(self._values(one, employee), one)
+            self._make(self._values(one, employee))
             left = []
         else:
             left = self._bring_up(self._values(one, employee))
-        self.write({"person": person.get("id"), "email": False})
-        self._say(one, left)
+        strange = others and not employee  # Still the former one's, then.
+        self.write({"email": False} | ({} if strange else {"person": person.get("id")}))
+        self._say(one, left, why if strange else "")
         return False
 
     def _employee(self, email: str | None, name: str | None) -> tuple[Any, str]:
@@ -102,7 +103,7 @@ class OcostExpense(models.Model):
         }
         return {**values, "employee_id": employee.id} if employee else values
 
-    def _make(self, values: Json, one: Json) -> None:
+    def _make(self, values: Json) -> None:
         """A draft without a category, which only a person can choose."""
         expense = self.env["hr.expense"].create(
             {
@@ -153,12 +154,18 @@ class OcostExpense(models.Model):
             "employee_id": expense.employee_id.id,
         }
 
-    def _say(self, one: Json, left: list[str]) -> None:
+    def _say(self, one: Json, left: list[str], why: str) -> None:
         """Whose it is and whether it is approved, in a note, once each time it
         is something else. Approving here stays Odoo's people's."""
         said = self.file_id._expense_words(one)
+        named = one.get("currency")
+        if named and not self.env["res.currency"].search([("name", "=", named)]):
+            said += " " + self.env._(
+                "%s isn't switched on in Odoo: look at the amount.", named
+            )
         if left:
             said += " " + self.env._("Left as it is here: %s.", ", ".join(left))
+        said = f"{said} {why}".strip()
         digest = hashlib.sha256(said.encode()).hexdigest()
         if digest != self.said:
             self.said = digest
@@ -175,7 +182,7 @@ class OcostExpense(models.Model):
                 ("checksum", "=", self.file_id.sha1),
             ]
         )
-        found = self.env["hr.expense"].browse(files.mapped("res_id")).exists()
+        found = self.env["hr.expense"].browse([f.res_id for f in files]).exists()
         found = found.filtered(
             lambda e: (
                 e.company_id == self.connection_id.company_id
@@ -219,7 +226,7 @@ class OcostExpense(models.Model):
     def _employees_came(self) -> None:
         """Those that waited for an employee with their address."""
         for line in self.search([("email", "!=", False), ("expense_id", "=", False)]):
-            if line._employee(line.email, None)[0]:
+            if line._employee(line.email or None, None)[0]:
                 line.email = False
                 line.file_id.expense_due = True
                 line.file_id._again()

@@ -19,9 +19,27 @@ Find every document in Odoo by its words and its meaning, scans too. Files go be
 | `ocost` | Connecting with a code, the sync, the search page, Ctrl K, a search on each partner, "In sync" |
 | `ocost_account` | An invoice from Ocost becomes a draft vendor bill with its file, never posted |
 | `ocost_purchase` | A delivery note goes on its receipt, a confirmation on its order |
+| `ocost_expense` | What somebody paid with their own money becomes their draft expense with its receipt, never a bill |
 | `ocost_documents` | Enterprise's Documents app: its files too, and the folder "Ocost" in it |
 
-The last three install themselves where their app is.
+The last four install themselves where their app is. One that comes new with an update doesn't: where Expenses was there before, install "Receipts to Expenses" in Apps once.
+
+## What goes over
+
+Ocost and Odoo exchange the documents, where they lie and what the books say of them. Files of Odoo's people and payroll apps never go to Ocost, and nobody can switch that on.
+
+People's expenses are the one place with names. Of what somebody paid with their own money and handed in through Ocost:
+
+| Comes to Odoo | Goes to Ocost | Never goes over |
+| --- | --- | --- |
+| The person's name and work email | That their expense is posted, refused or paid back, and the day | Anyone's bank details |
+| The name of who approved it | Its description, date and amount | Expenses people enter in Odoo that Ocost doesn't know |
+| Supplier, number, amounts, project and cost centre | | People without an expense |
+
+- The employee is the one with exactly that work email, never one of the same name. Without one no expense is made; "In sync" says why, and it is made once an employee has the address.
+- Whoever may see the receipt in Odoo may read the name beside it.
+- Expenses arrive as drafts. The addon never submits, approves, posts or pays one, and never writes over what a person changed.
+- Without the Expenses app the file says whose expense it is, and no bill is made.
 
 ## A bug, or a security problem
 

@@ -94,6 +94,11 @@ msgid "A digest of the records Ocost was last told."
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_said
+msgid "A digest of what its record was last told of it."
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_outbox__folder
 msgid "A folder: the job looks what lies in it."
 msgstr ""
@@ -159,8 +164,25 @@ msgid "Answered At"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Approved in Ocost by %(who)s, %(day)s."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Approved in Ocost, %s."
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__aside
 msgid "Aside"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__asked
+msgid "Asked whose it is"
 msgstr ""
 
 #. module: ocost
@@ -313,6 +335,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Corrected invoice"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Cost centre: %s."
 msgstr ""
 
 #. module: ocost
@@ -481,6 +509,26 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Every kind"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense
+msgid "Expense"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_due
+msgid "Expense Due"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_note
+msgid "Expense Note"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_said
+msgid "Expense Said"
 msgstr ""
 
 #. module: ocost
@@ -759,6 +807,11 @@ msgid "List Until"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__made
+msgid "Made"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid ""
@@ -803,6 +856,12 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__0
 msgid "None, only make them searchable"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Not approved in Ocost yet."
 msgstr ""
 
 #. module: ocost
@@ -873,6 +932,14 @@ msgid "Ocost asked to go slower. It goes on by itself."
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid ""
+"Ocost asks whether one of your people paid this with their own money. "
+"Nothing is to be paid until then."
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Ocost can't be reached just now. These are files by their name."
@@ -915,11 +982,22 @@ msgid "Ocost has this file where this connection may not see it."
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_due
+msgid "Ocost said something new of the expense."
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.xml:0
 msgid ""
 "Ocost says these files are confidential. In Odoo they lie where more people "
 "may see them. You decide."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Ocost says this is nobody's expense."
 msgstr ""
 
 #. module: ocost
@@ -1048,6 +1126,25 @@ msgid "Over Plan"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Owed after credit notes: %s."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Paid by %s with their own money, not a bill to pay."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense
+msgid ""
+"Paid by one of the business's people with their own money: never a bill, "
+"whose supplier would be paid twice."
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__parent_id
 msgid "Parent"
 msgstr ""
@@ -1156,6 +1253,12 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__project
 msgid "Project"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Project: %s."
 msgstr ""
 
 #. module: ocost
@@ -1348,6 +1451,23 @@ msgid "So far"
 msgstr ""
 
 #. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__yes
+msgid "Somebody's expense"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Somebody's expense. Ocost doesn't say whose."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Somebody's expense. Ocost keeps your books and pays it back."
+msgstr ""
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Something went wrong in Odoo. It is tried again."
@@ -1408,6 +1528,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "The others wait and are read by themselves from %s."
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__made
+msgid "The record made of this file, as it was left (`_stamp`)."
 msgstr ""
 
 #. module: ocost
@@ -1554,6 +1679,11 @@ msgstr ""
 #: model:ir.actions.act_window,name:ocost.action_folders
 #: model:ir.ui.menu,name:ocost.menu_folders
 msgid "Who sees the folders"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_note
+msgid "Why it is no expense here."
 msgstr ""
 
 #. module: ocost
