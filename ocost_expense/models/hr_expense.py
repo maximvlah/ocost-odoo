@@ -58,7 +58,11 @@ class HrExpense(models.Model):
             [("res_model", "=", self._name), ("res_id", "in", self.ids)]
         )
         for row in rows.filtered("attachment"):
-            row._back_in_folder()
+            if env["ir.attachment"].browse(row.attachment).exists():
+                row._back_in_folder()
+            elif row.direction == "in":
+                # Somebody took the receipt off before: it comes once more.
+                row._fetch_again(row.folder_id or row.put_in_id)
         for line in lines:
             words = line.connection_id._speaking().env
             line.file_id.expense_note = words._("Its expense was deleted in Odoo.")
@@ -71,6 +75,8 @@ class HrExpense(models.Model):
         line = self._ocost_lines()[:1]
         if line:
             facts = self.sudo()._ocost_expense_facts()  # its entry is the books'
+            if line.other:  # Another's is paid back, not whose Ocost knows.
+                facts = {**facts, "paid": "no", "paid_on": None}
             record["kind"] = "expense"
             record["facts"] = {**facts, "document_id": line.document_id}
         return record

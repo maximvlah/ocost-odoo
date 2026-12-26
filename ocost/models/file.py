@@ -26,6 +26,8 @@ RECORDS = 20  # The most Ocost keeps with a file, per connection.
 AT_ONCE, PART = 50, 10
 LEASE = timedelta(minutes=6)  # Longer than the longest upload may take.
 URGENT, OLD = 0, 10
+# The expenses of a file, and why Ocost says nothing of them.
+Spent = tuple[list[Json], str]
 READ = ("read", "searchable")
 
 
@@ -315,30 +317,33 @@ class OcostFile(models.Model):
             self.env["ir.cron"]._commit_progress()
         return row
 
-    def _attempt(self, work: Callable[[], None]) -> None:
-        """Runs one file's work; whatever happens, the next one comes."""
+    def _attempt(self, work: Callable[[], None]) -> bool:
+        """Runs one file's work; whatever happens, the next one comes. Whether
+        it went through."""
         self.ensure_one()
         connection = self.connection_id
         try:
             with self.env.cr.savepoint():
                 work()
             connection._worked()
+            return True
         except OcostError as e:
             # Kept: out of our sight, or deleted there a moment ago, which the
             # feed says within a minute or two.
             soon = e.urn == KEPT and self.tries < 2
             if e.kind == "refused" and not soon:
                 self._set("held", connection._words(e))
-                return
+                return False
             if e.kind in ("waits", "refused"):
                 self._later(True)
-                return
+                return False
             connection._failed(e)
             self._later(e.kind == "server")
         except Exception:
             _logger.exception("Ocost: file %s couldn't be synced", self.id)
             self._later(True)
             self.reason = self.env._("Something went wrong in Odoo. It is tried again.")
+        return False
 
     def _later(self, its_fault: bool) -> None:
         """Tried again: at once when only the network was away, else longer
@@ -365,16 +370,30 @@ class OcostFile(models.Model):
     # One file from Odoo
 
     def _send(self):
-        self._attempt(self._reconcile)
+        spent: list[Spent] = []
+        if self.expense_due and self.expense == "yes" and self.ocost_id:
+            if not self._attempt(lambda: spent.append(self._spent())):
+                return
+            # Ocost may take its time to answer. What a person did here in the
+            # meantime counts: from now on Odoo is looked at anew.
+            self.env["ir.cron"]._commit_progress()
+            self.env.invalidate_all()
+        self._attempt(lambda: self._reconcile(*spent))
 
-    def _reconcile(self):
+    def _reconcile(self, spent: Spent | None = None):
         """Makes Ocost hold what Odoo has now, whatever happened since."""
         attachment = self.env["ir.attachment"].browse(self.attachment).exists()
         wanted = attachment._ocost_connection() if attachment else None
         if not wanted:
+            if not attachment and self._bill_went():
+                # The bill of what somebody paid themselves: rightly deleted,
+                # and now there is room for the expense.
+                self.expense_due = True
+                self._fetch_again(self.folder_id or self.put_in_id)
+                return
             record = attachment and attachment._ocost_parent()
             self._withdraw(gone=not record or not record._ocost_there())
-            self._set("gone", withdrawn=True)
+            self._set("gone", withdrawn=not self._stands())
             return
         if wanted != self.connection_id:
             # Its record went to another company, and with it to its business.
@@ -414,7 +433,7 @@ class OcostFile(models.Model):
             self._set("done", self.env._("Not in Ocost any more, kept in Odoo."))
             return
         if self.expense_due and self.ocost_id:
-            self._put_expense()
+            self._put_expense(spent)
             attachment = self.env["ir.attachment"].browse(self.attachment).exists()
             if not attachment:
                 return  # On its way again, a bill after all.
@@ -682,7 +701,7 @@ class OcostFile(models.Model):
         self._drop(attachment)
 
     def _drop(self, attachment) -> None:
-        attachment.unlink()
+        attachment.exists().unlink()
 
     def _closed_there(self, file: Json) -> None:
         """Confidential in Ocost, and where Odoo's own rights decide: on a
@@ -936,31 +955,52 @@ class OcostFile(models.Model):
         """Whether to ask again at night what a missed event would have said."""
         return False
 
-    def _put_expense(self) -> None:
+    def _stands(self) -> bool:
+        """Whether something made of the file is still told of without it."""
+        return False
+
+    def _bill_went(self) -> bool:
+        """Whether it hung on a bill that was deleted, and is an expense."""
+        if not self.expense or self.direction != "in":
+            return False
+        if self.res_model != "account.move" or self.res_model not in self.env:
+            return False
+        return not self.env[self.res_model].browse(self.res_id).exists()
+
+    def _spent(self) -> Spent:
+        """What Ocost says of the expenses in this file."""
+        try:
+            return self.connection_id._client().expenses(self.ocost_id), ""
+        except OcostError as e:
+            if e.status != 403:
+                raise
+            if e.urn == BOOKS:
+                return [], self.env._(
+                    "Somebody's expense. Ocost keeps your books and pays it back."
+                )
+            return [], self.env._("Somebody's expense. Ocost doesn't say whose.")
+
+    def _put_expense(self, spent: Spent | None) -> None:
         """Makes Odoo say of the file what Ocost does: whose expense it is, that
         this is still asked, or neither, and then it may be a bill after all."""
+        if self.expense == "yes" and spent is None:
+            raise OcostError("waits")  # Marked just now: asked the next time.
+        found, why = spent or ([], "")
         self.expense_due = False
         attachment = self.env["ir.attachment"].browse(self.attachment)
         before = self.connection_id.connected_at
         if self.old or (before and attachment.create_date < before):
-            return  # Booked long ago, as all from before the two were connected.
-        place, found = self._as_odoo(), []
-        if self.expense == "yes":
-            try:
-                found = self.connection_id._client().expenses(self.ocost_id)
-            except OcostError as e:
-                if e.status != 403:
-                    raise
-                place._take_back()  # Whoever it is, the supplier has the money.
-                said = self.env._("Somebody's expense. Ocost doesn't say whose.")
-                if e.urn == BOOKS:
-                    said = self.env._(
-                        "Somebody's expense. Ocost keeps your books and pays it back."
-                    )
-                self.expense_note = said
+            # Booked long ago, as all from before the two were connected; but a
+            # bill that is still a draft says it is not to be paid.
+            record = attachment._ocost_parent()
+            if record._name != "account.move" or record.state != "draft":
                 return
+        place = self._as_odoo()
         if self.expense:
-            place._take_back()
+            place._take_back()  # Whoever it is, the supplier has the money.
+        if why:
+            self.expense_note = why
+            return
         self.expense_note = place._expenses(found)
         if self.expense or not (self.direction == "in" and self.aside):
             return
@@ -1070,6 +1110,7 @@ class OcostFile(models.Model):
             stamp
             and self._stamp(record) == stamp
             and not others
+            and any(f.checksum == self.sha1 for f in files)
             and all(f.create_uid.id == SUPERUSER_ID for f in files)
             and all(a.create_uid.id == SUPERUSER_ID for a in record.activity_ids)
         )

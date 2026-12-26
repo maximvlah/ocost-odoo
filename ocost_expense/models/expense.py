@@ -29,6 +29,7 @@ class OcostExpense(models.Model):
     wrote = fields.Json(help="What was written on it, to know what a person changed.")
     stamp = fields.Char(help="As the expense was left (`ocost.file._stamp`).")
     said = fields.Char(help="A digest of what was last said on it.")
+    other = fields.Boolean(help="Odoo has it as another employee's.")
 
     _document_uniq = models.Constraint(
         "unique (connection_id, document_id)", "Each document is one expense."
@@ -64,7 +65,12 @@ class OcostExpense(models.Model):
             left = self._bring_up(self._values(one, employee))
         strange = others and not employee  # Still the former one's, then.
         self.write({"email": False} | ({} if strange else {"person": person.get("id")}))
-        self._say(one, left, why if strange else "")
+        if employee or not self.wrote:
+            self.other = self.expense_id.employee_id != employee
+        if self.other:
+            whose = self.expense_id.employee_id.name
+            why = self.env._("Here it is the expense of %s.", whose)
+        self._say(one, left, why if strange or self.other else "")
         return False
 
     def _employee(self, email: str | None, name: str | None) -> tuple[Any, str]:
@@ -126,8 +132,16 @@ class OcostExpense(models.Model):
         now, alone = self._now(), self._untouched()
         changed = {k: v for k, v in values.items() if k in wrote and v != wrote[k]}
         mine = {k: v for k, v in changed.items() if now[k] == wrote[k]}
+        amounts = {"total_amount_currency", "currency_id"}
+        if expense.total_amount != wrote.get("total_amount"):
+            # A rate of a person's own stays, and so does the amount with it.
+            mine = {k: v for k, v in mine.items() if k not in amounts}
         if expense.state != "draft":
             mine = {}
+        if mine.keys() & {*amounts, "date"}:
+            # Written along, it makes Odoo convert anew: else what is paid back
+            # in the company's currency stays what it was.
+            mine = {"currency_id": now["currency_id"], **mine}
         if mine:
             expense.write(mine)
         self._remember(mine, untouched=alone)
@@ -140,7 +154,8 @@ class OcostExpense(models.Model):
     def _remember(self, values: Json, untouched: bool = True) -> None:
         """What was written, as Odoo has it, which may round it."""
         now = self._now()
-        self.wrote = {**(self.wrote or {}), **{k: now[k] for k in values}}
+        keys = {*values, "total_amount"} if "currency_id" in values else values
+        self.wrote = {**(self.wrote or {}), **{k: now[k] for k in keys}}
         if untouched:
             self.stamp = self.file_id._stamp(self.expense_id)
 
@@ -152,6 +167,7 @@ class OcostExpense(models.Model):
             "currency_id": expense.currency_id.id,
             "total_amount_currency": expense.total_amount_currency,
             "employee_id": expense.employee_id.id,
+            "total_amount": expense.total_amount,
         }
 
     def _say(self, one: Json, left: list[str], why: str) -> None:
@@ -197,6 +213,47 @@ class OcostExpense(models.Model):
             self.file_id._is_on(found)
         return found
 
+    def _read_anew(self, new: list[Json], alone: bool):
+        """Read once more in Ocost, a document has another id and is the same
+        expense. Returns the lines that are none any more."""
+        left = self
+        for one in new:
+            person = (one.get("person") or {}).get("id")
+            theirs = left.filtered(lambda r, p=person: r.made and r.person == p)[:1]
+            if not theirs and alone and len(self) == 1:
+                theirs = left.filtered("made")
+            theirs.document_id = one["document_id"]
+            left -= theirs
+        return left
+
+    def _joins(self, whole, one: Json) -> None:
+        """The receipt of an invoice that came later, or a credit note's: one
+        purchase, so one expense, the one somebody worked on."""
+        if not self or self == whole:
+            return
+        mine = self.expense_id
+        if mine and not self._untouched() and whole.expense_id and whole._untouched():
+            whole._take_away()
+        if not whole.expense_id and self.made:
+            again = whole.file_id
+            whole.unlink()
+            self.document_id = one["part_of"]
+            again.expense_due = True
+            again._again()
+        elif not mine or self._untouched():
+            if mine:
+                self._take_away()
+            self.unlink()
+        elif self.said != "twice":
+            self.said = "twice"
+            mine.message_post(
+                body=self.env._(
+                    "Ocost says this is one purchase with %s. Only one of the two "
+                    "is to be paid back.",
+                    whole.expense_id.display_name,
+                )
+            )
+
     def _untouched(self) -> bool:
         return self.expense_id.state == "draft" and self.file_id._untouched(
             self.expense_id, self.stamp
@@ -211,6 +268,8 @@ class OcostExpense(models.Model):
         """No expense in Ocost any more: a draft nobody touched goes, any other
         stays, and says so."""
         for line in self:
+            if line.made and not line.expense_id:
+                continue  # Deleted here: remembered, should Ocost change again.
             if line.expense_id and not line._untouched():
                 if line.said != "gone":
                     line.said = "gone"

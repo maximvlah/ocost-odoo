@@ -59,7 +59,29 @@ class Base(models.AbstractModel):
             return bool(self.project_id)
         if self._name == "knowledge.article":
             return self.category == "workspace"
+        if self._name in ("account.move", "account.payment"):
+            return not self._ocost_of_expense()
         return True
+
+    def _ocost_of_expense(self) -> bool:
+        """Whether an entry was made of somebody's expense: Odoo copies the
+        person's receipts onto it, and those are never ours to send."""
+        if "hr.expense" not in self.env:
+            return False
+        entry = self.sudo()  # only whether there is one
+        if entry.expense_ids:
+            return True
+        if self._name == "account.move" and entry.move_type not in (
+            "entry",
+            "in_receipt",
+        ):
+            return False
+        # Cancelled or reversed, the entry has lost its expense; its copies stay.
+        files = entry.env["ir.attachment"]
+        mine = files.search([("res_model", "=", self._name), ("res_id", "=", self.id)])
+        receipt: list = [("res_model", "=", "hr.expense"), ("res_id", ">", 0)]
+        receipt.append(("checksum", "in", mine.mapped("checksum")))
+        return bool(files.search_count(receipt, limit=1))
 
     def _ocost_there(self) -> bool:
         """Whether the record is there, and not in an app's trash."""
