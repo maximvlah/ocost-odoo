@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="account_accountant.BankRecStatementLine" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_grid_container')]" position="inside">
+            <OcostBankDocument t-if="!recordData.is_reconciled and !linesToReconcile.length" record="record"/>
+        </xpath>
+    </t>
+
+    <t t-name="ocost_bank.Document">
+        <div t-if="told" class="o_ocost_bank small" t-on-click.stop="">
+            <div class="d-flex align-items-center gap-2 text-muted">
+                <t t-call="ocost.Mark"/>
+                <span class="o_ocost_said" t-esc="told.said"/>
+                <button t-if="!one" type="button" class="o_ocost_choose btn btn-link btn-sm p-0"
+                        t-on-click="() => this.compare()">
+                    <t t-if="told.documents.length">Choose</t>
+                    <t t-else="">Search</t>
+                </button>
+            </div>
+            <div t-if="one" class="o_ocost_document d-flex flex-wrap align-items-center gap-2 mt-1">
+                <div class="flex-grow-1 min-w-0">
+                    <div class="text-truncate">
+                        <b t-esc="one.title"/>
+                        <span class="o_ocost_amount ms-2" t-esc="one.amount"/>
+                    </div>
+                    <div class="text-truncate text-muted" t-att-title="one.line" t-esc="one.line"/>
+                </div>
+                <button type="button" class="o_ocost_compare btn btn-secondary btn-sm"
+                        t-on-click="() => this.compare()">Compare</button>
+                <button type="button" class="o_ocost_book btn btn-sm"
+                        t-att-class="told.sure ? 'btn-primary' : 'btn-secondary'"
+                        t-att-disabled="state.busy" t-on-click="() => this.book(one)">
+                    <t t-if="one.bill">Match its bill</t>
+                    <t t-else="">Create draft bill</t>
+                </button>
+            </div>
+        </div>
+    </t>
+</templates>

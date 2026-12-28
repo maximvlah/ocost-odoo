@@ -185,6 +185,56 @@ class TestSearch(OcostCase):
         self.assertEqual(names, {"Contract.pdf", "Scan.pdf"})
         self.assertFalse(found["chips"])
 
+    def test_a_sum_beside_a_name_comes_first(self):
+        self.reads(self.contract, kind="invoice", totals={"gross": 5.46})
+        self.reads(self.scan, kind="invoice", totals={"gross": 1166.49})
+        for said in ("1.166,49 €", "1166.49", "1,166.49 EUR", "-1166,49"):
+            [first, second] = self.asks(f"lift {said}")["results"]
+            self.assertEqual(first["name"], "Scan.pdf", said)
+            self.assertEqual(second["name"], "Contract.pdf", said)
+        # No sum: a day, a version, a number's end.
+        for said in ("02.09.2026", "RE-1166.49", "1166.49.1", "1166"):
+            first = self.asks(f"lift {said}")["results"][0]
+            self.assertEqual(first["name"], "Contract.pdf", said)
+
+    def test_a_sum_the_sentence_reads_itself(self):
+        query = "lift over 5.46 euros"
+        self.reads(self.contract, kind="invoice", totals={"gross": 5.46})
+        self.reads(self.scan, kind="invoice", totals={"gross": 9})
+        self.ocost.sentences[query] = [
+            {"field": "gross", "gross_min": 5.46, "currency": "EUR", "above": True}
+        ]
+        names = [r["name"] for r in self.asks(query)["results"]]
+        self.assertEqual(names, ["Scan.pdf"])
+
+    def test_what_a_result_says(self):
+        self.reads(
+            self.scan,
+            kind="invoice",
+            number="7",
+            issue_date="2026-11-05",
+            currency="EUR",
+            totals={"gross": 12},
+        )
+        [scan] = self.found("Lieferschein")
+        self.assertEqual(scan["title"], "Aufzug West KG")
+        self.assertIn("12", scan["amount"])
+        self.assertTrue(scan["line"].startswith("Invoice 7 · "), scan["line"])
+        self.assertTrue(scan["line"].endswith("2026 · Scan.pdf"), scan["line"])
+        # Without a partner in Odoo: whom it is from, or whom ours is to.
+        search = self.env["ocost.connection"]
+        own = f"{self.env.company.name} - Jana"
+        side = search._other_side
+        self.assertEqual(side({"seller": "Seil AG", "buyer": own}), "Seil AG")
+        self.assertEqual(side({"seller": own, "buyer": "Seil AG"}), "To Seil AG")
+        self.assertEqual(side({"seller": own, "buyer": own}), own)
+        self.assertIsNone(side({}))
+
+    def test_a_form_s_dots_say_nothing(self):
+        text = "Total ............ 48.60 ..... EUR 8736-8772"
+        parts = self.env["ocost.connection"]._parts({"text": text, "highlights": []})
+        self.assertEqual(parts, [["Total … 48.60 … EUR 8736-8772", False]])
+
     def test_a_partner_is_filled_in_when_it_is_one(self):
         self.ocost.sentences["contracts of West"] = [
             {"field": "party", "values": ["Aufzug West KG"]},

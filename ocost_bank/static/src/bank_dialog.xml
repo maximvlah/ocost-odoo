@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ocost_bank.Dialog">
+        <Dialog title.translate="Payment and document" size="'xl'" contentClass="'o_ocost_bank_dialog'">
+            <div class="row g-3">
+                <div class="col-lg-4">
+                    <div class="o_ocost_payment mb-3">
+                        <div class="d-flex justify-content-between gap-2">
+                            <b t-esc="line.name or line.text"/>
+                            <b class="o_ocost_amount text-nowrap" t-esc="line.amount"/>
+                        </div>
+                        <div class="text-muted small">
+                            <t t-esc="line.date"/><t t-if="line.name"> · <t t-esc="line.text"/></t>
+                        </div>
+                    </div>
+                    <input type="search" class="form-control mb-2" t-ref="query" placeholder="Look for another document"
+                           aria-label="Look for another document"
+                           t-model="state.query" t-on-input="search"/>
+                    <div class="o_ocost_choices list-group">
+                        <button t-foreach="state.documents" t-as="document" t-key="document.id" type="button"
+                                class="list-group-item list-group-item-action"
+                                t-att-class="{'o_ocost_on': document.id === state.chosen?.id}"
+                                t-att-aria-current="document.id === state.chosen?.id ? 'true' : undefined"
+                                t-on-click="() => this.choose(document)">
+                            <div class="d-flex justify-content-between gap-2">
+                                <b class="text-truncate" t-esc="document.title"/>
+                                <span class="o_ocost_amount text-nowrap" t-esc="document.amount"/>
+                            </div>
+                            <div class="text-truncate text-muted small" t-att-title="document.line" t-esc="document.line"/>
+                        </button>
+                    </div>
+                    <div t-if="!state.documents.length" class="text-muted small">No document found</div>
+                </div>
+                <div class="col-lg-8">
+                    <t t-if="state.chosen">
+                        <div t-if="state.problem" class="alert alert-warning" role="alert" t-esc="state.problem"/>
+                        <t t-elif="state.told">
+                            <div class="o_ocost_fitting mb-1">
+                                <b><t t-esc="fitting"/> of <t t-esc="state.told.checks.length"/></b> checks fit
+                            </div>
+                            <table class="o_ocost_checks table table-sm align-middle">
+                                <thead>
+                                    <tr class="small text-muted">
+                                        <th/><th>Payment</th><th/><th>Document</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="state.told.checks" t-as="check" t-key="check.name" t-att-data-fits="check.fits">
+                                        <th class="text-nowrap" t-esc="check.name"/>
+                                        <td class="text-break" t-esc="check.paid"/>
+                                        <td>
+                                            <span class="badge rounded-pill text-wrap"
+                                                  t-att-class="check.fits === 'off' ? 'text-bg-warning' : check.fits === 'exact' ? 'text-bg-success' : 'text-bg-info'">
+                                                <i class="fa me-1" t-att-class="check.fits === 'off' ? 'fa-exclamation-triangle' : 'fa-check'" aria-hidden="true"/>
+                                                <t t-esc="check.said"/>
+                                            </span>
+                                        </td>
+                                        <td class="text-break" t-esc="check.asked"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                        <div t-else="" class="text-muted mb-3" role="status">
+                            <i class="fa fa-circle-o-notch fa-spin me-1" aria-hidden="true"/>Comparing…
+                        </div>
+                        <a t-if="ui.isSmall" class="btn btn-secondary" t-att-href="preview" target="_blank" rel="noopener">View</a>
+                        <iframe t-else="" class="o_ocost_page border rounded w-100" t-att-src="preview" t-att-title="state.chosen.name"/>
+                    </t>
+                    <div t-else="" class="o_ocost_none text-muted text-center p-5">
+                        Look for the document on the left, and it is compared here.
+                    </div>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button type="button" class="o_ocost_book btn" t-on-click="book"
+                        t-att-class="state.told and !fits ? 'btn-secondary' : 'btn-primary'"
+                        t-att-disabled="!state.told or state.busy">
+                    <t t-if="state.told and !fits">Book it anyway</t>
+                    <t t-elif="state.told?.bill">Match its bill</t>
+                    <t t-else="">Create draft bill</t>
+                </button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Close</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

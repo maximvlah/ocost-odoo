@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 from collections.abc import Sequence
 from datetime import date
@@ -28,6 +29,13 @@ KIND_OF_RECORD = {
     "receipt": "delivery_note",
     "delivery": "delivery_note",
 }
+# A sum with its cents ("1.284,00 €"), no part of a number, a day or a version.
+SUM = re.compile(
+    r"(?<!\w)(?<!\w[.,/-])(\d{1,3}(?:[.,' ]\d{3})+|\d+)[.,](\d{2})(?!\w|[.,/-]\d)"
+    r"(?:\s?(?:€|EUR\b|Euro\b))?",
+    re.IGNORECASE,
+)
+LEADERS = re.compile(r"(?:\s*[.·_…-]){4,}\s*")  # "Total ............ 48.60"
 Wanted = dict[str, Any]  # kind, partner, since and until, or none of them
 Result = dict[str, Any]  # one document as the page shows it
 # What Ocost understood of a sentence, one thing each: its field and values.
@@ -208,6 +216,8 @@ class OcostConnection(models.Model):
                     )
                 if first and not offset:
                     parts = page.get("understood") or []
+                    said = {*off, *(p.get("field") for p in parts)}
+                    found |= self._of_sum(connection, client, query, params, said)
                 hits = page.get("results", [])
                 allowed = self._allowed(connection, hits)
                 for hit in hits:
@@ -227,6 +237,33 @@ class OcostConnection(models.Model):
             if len(found) >= shown or time.monotonic() > until:
                 break
         return list(found.values())[:shown], parts
+
+    @api.model
+    def _of_sum(
+        self, connection, client, query: str, params: Json, said: set
+    ) -> dict[str, Result]:
+        """The documents of exactly the sum named beside other words
+        ("Hetzner 166,49"), listed first: Ocost looks for it as a word, which
+        "€166.49" doesn't hold. A sum alone it finds itself, and one the
+        sentence `said` something of ("over 100.00") is no such sum."""
+        named = SUM.search(query)
+        rest = SUM.sub(" ", query, count=1).strip()
+        if not named or len(rest) < 2 or "gross" in said:
+            return {}
+        gross = f"{re.sub(r'[^0-9]', '', named[1])}.{named[2]}"
+        asked = {**params, "gross_min": gross, "gross_max": gross}
+        try:
+            page = client.search({**asked, "q": rest, "limit": PAGE, "offset": 0})
+        except OcostError as e:
+            _logger.info("Ocost: a sum wasn't looked for (%s)", e.kind)
+            return {}
+        hits = page.get("results", [])
+        allowed = self._allowed(connection, hits)
+        return {
+            hit["file_id"]: self._result(hit, allowed[hit["file_id"]])
+            for hit in hits
+            if allowed.get(hit.get("file_id"))
+        }
 
     @api.model
     def _fits_parts(
@@ -473,43 +510,54 @@ class OcostConnection(models.Model):
             if currency:
                 amount = format_amount(self.env, hit["gross"], currency)
         passages = [
-            {
-                "page": p.get("page"),
-                "parts": self._parts(p),
-                "meaning": p.get("found_by") == "meaning",
-            }
+            {"page": p.get("page"), "parts": self._parts(p)}
             for p in hit.get("passages") or []
         ]
         who = partner.name if partner and partner.has_access("read") else None
+        title = who or self._other_side(hit) or attachment.name
+        kind_name = self._kinds().get(kind) or self._kinds()["other"]
+        # Copies of one file have one name: it is said once.
+        named: dict[str, Json] = {}
+        for _file, r in places:
+            if r._name != OWN:
+                archived = "active" in r._fields and not r.active
+                record = {"model": r._name, "id": r.id, "name": r.display_name}
+                named.setdefault(r.display_name, {**record, "archived": archived})
+        records = list(named.values())[:5]
+        first = records[0] if records else {"name": "", "archived": False}
+        place = "" if first["name"] in (title, attachment.name) else first["name"]
+        if place and first["archived"]:
+            place = self.env._("%s (archived)", place)
+        said = [
+            " ".join(x for x in (kind_name, hit.get("number")) if x),
+            format_date(self.env, day or attachment.create_date.date()),
+            place,
+            attachment.name if attachment.name != title else "",
+        ]
         return {
             "id": attachment.id,
             "name": attachment.name,
             "mimetype": attachment.mimetype,
             "kind": kind,
-            "kind_name": self._kinds().get(kind) or self._kinds()["other"],
-            "line": " · ".join(
-                x
-                for x in (
-                    who or hit.get("seller"),
-                    format_date(self.env, day or attachment.create_date.date()),
-                    amount,
-                )
-                if x
-            ),
+            "title": title,
+            "amount": amount,
+            "line": " · ".join(x for x in said if x),
             "date": (day or attachment.create_date.date()).isoformat(),
             "passages": passages,
-            "words": any(not p["meaning"] for p in passages) or not passages,
-            "records": [
-                {
-                    "model": r._name,
-                    "id": r.id,
-                    "name": r.display_name,
-                    "archived": "active" in r._fields and not r.active,
-                }
-                for _file, r in places[:5]
-                if r._name != OWN
-            ],
+            # Ocost also calls a passage found by its meaning that has them.
+            "words": not passages
+            or any(on for p in passages for _bit, on in p["parts"]),
+            "records": records,
         }
+
+    @api.model
+    def _other_side(self, hit: Json) -> str | None:
+        """Whom a document is from; one of the company's own, whom it is to."""
+        seller, buyer = hit.get("seller"), hit.get("buyer")
+        own = self.env.company.name.casefold()
+        if buyer and own in (seller or "").casefold() and own not in buyer.casefold():
+            return self.env._("To %s", buyer)
+        return seller
 
     @api.model
     def _parts(self, passage: Json) -> list[list]:
@@ -522,7 +570,7 @@ class OcostConnection(models.Model):
             parts += [[text[at:start], False], [text[start:end], True]]
             at = end
         parts.append([text[at:], False])
-        return [p for p in parts if p[0]]
+        return [[LEADERS.sub(" … ", bit), on] for bit, on in parts if bit]
 
     @api.model
     def _fits_wanted(self, result: Result, places: list[tuple], wanted: Wanted) -> bool:

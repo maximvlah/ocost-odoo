@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Installs the addon in an Odoo that runs with Docker Compose, or brings it up
 # to date: `install.sh <its folder> <database>`. Run by hand, by whom the Odoo
-# belongs to. It saves the database first, puts the five modules into the
+# belongs to. It saves the database first, puts the six modules into the
 # folder's `addons/`, installs them and starts Odoo again. Nothing goes to
 # Ocost before an administrator connects in Odoo and presses Start.
 set -euo pipefail
 target=$(cd "${1:?the folder with the docker-compose.yml}" && pwd)
 db=${2:?the database}
 here=$(cd "$(dirname "$0")/.." && pwd)
-modules=(ocost ocost_account ocost_purchase ocost_expense ocost_documents)
+modules=(ocost ocost_account ocost_purchase ocost_expense ocost_documents ocost_bank)
 cd "$target"
 [[ -d addons ]] || { echo "No folder addons/ in $target." >&2; exit 1; }
 
@@ -41,7 +41,10 @@ docker compose stop odoo
 # Those whose app is there install themselves beside `ocost`, but one that is
 # new in an update doesn't.
 new_ones=$(docker compose exec -T db psql -U odoo -d "$db" -Atc \
-  "SELECT ',ocost_expense' FROM ir_module_module WHERE name = 'hr_expense' AND state = 'installed'")
+  "SELECT string_agg(',' || new.name, '') FROM ir_module_module app
+   JOIN (VALUES ('hr_expense', 'ocost_expense'), ('account_accountant', 'ocost_bank'))
+     new (app, name) ON new.app = app.name
+   WHERE app.state = 'installed'")
 list=$(IFS=,; echo "${modules[*]}")
 if ! docker compose run --rm -T odoo odoo -d "$db" -i "ocost$new_ones" -u "$list" --no-http --stop-after-init --log-level=warn; then
   docker compose up -d odoo

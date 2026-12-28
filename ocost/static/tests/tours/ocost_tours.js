@@ -11,9 +11,9 @@ const press = (trigger) => ({ trigger, run: "click" });
 tours.add("ocost_search", {
     steps: () => [
         ask("lift maintenance"),
-        see(".o_ocost_group:contains(Holds the words)"),
-        see(`${HIT}:contains(Wartungsvertrag.pdf) mark.o_ocost_hit:contains(lift)`),
-        see(".o_ocost_group:contains(Means the same)"),
+        see(".o_ocost_count:contains(2 documents)"),
+        see(`${HIT}.o_ocost_on:contains(Wartungsvertrag.pdf) mark.o_ocost_hit:contains(lift)`),
+        see(`${HIT}:contains(Technikmappe.pdf) .o_ocost_alike`),
         press(".o_ocost_to_page:contains(p. 1)"),
         see("iframe.o_ocost_page[src*='page=1']"),
         press(`${HIT}:contains(Technikmappe.pdf)`),
@@ -94,7 +94,7 @@ tours.add("ocost_samples", {
         see(".alert:contains(Sample documents)"),
         press(".o_ocost_example:contains(lift)"),
         see(`${HIT}:contains(Wartungsvertrag_AW-118.pdf) mark`),
-        see(".o_ocost_group:contains(Means the same)"),
+        see(`${HIT} .o_ocost_alike`),
     ],
 });
 

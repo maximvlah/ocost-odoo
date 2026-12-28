@@ -1,0 +1,43 @@
+// Inside Odoo's grid of a payment: under its text, up to its amount.
+.o_ocost_bank {
+    grid-column: 1 / -1;
+    min-width: 0;
+
+    @include media-breakpoint-up(md) {
+        grid-column: 2 / 5;
+    }
+
+    .o_ocost_document {
+        padding: map-get($spacers, 2);
+        border: $border-width solid $border-color;
+        border-radius: $border-radius;
+        line-height: 1.4;
+    }
+}
+
+.o_ocost_bank_dialog {
+    .o_ocost_payment {
+        padding-bottom: map-get($spacers, 2);
+        border-bottom: $border-width solid $border-color;
+    }
+
+    .o_ocost_choices {
+        max-height: 50vh;
+        overflow: auto;
+
+        .o_ocost_on {
+            box-shadow: inset 3px 0 0 $primary;
+            background: rgba($primary, 0.08);
+        }
+    }
+
+    .o_ocost_page {
+        height: 45vh;
+    }
+
+    @include media-breakpoint-down(md) {
+        .o_ocost_checks {
+            font-size: 0.8em; // a day stays on one line
+        }
+    }
+}

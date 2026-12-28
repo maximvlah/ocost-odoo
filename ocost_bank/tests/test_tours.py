@@ -1,0 +1,36 @@
+from odoo.tests import HttpCase, tagged
+
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.ocost.tests.common import WithOcost
+
+from .test_bank import WithPayments
+
+
+@tagged("post_install", "-at_install")
+class TestBankTour(WithPayments, WithOcost, AccountTestInvoicingCommon, HttpCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.start_ocost()
+
+    def test_a_document_beside_a_payment(self):
+        self.arrive()
+        for number, day in {"H-1001": "2026-10-20", "H-1002": "2026-10-28"}.items():
+            seller = {"name": "Hosting West AG"}
+            self.arrive(
+                f"{number}.pdf",
+                number=number,
+                issue_date=day,
+                seller=seller,
+                totals={"gross": 20},
+                vat_breakdown=[],
+            )
+        self.pay()
+        line = self.pay(-20.0, "HOSTING WEST", "2026-10-24")
+        self.pay(-900.0, "Rent November")
+        page = "account_accountant.action_bank_statement_line_transactions_kanban"
+        url = f"/odoo/action-{page}?active_id={line.journal_id.id}"
+        self.start_tour(url, "ocost_bank", login=self.env.user.login)
+        bills = self.env["account.move"].search([("ref", "in", ["R-20884", "H-1001"])])
+        self.assertEqual(sorted(bills.mapped("amount_total")), [20, 119])
+        self.assertEqual(set(bills.mapped("state")), {"draft"})

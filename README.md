@@ -21,8 +21,9 @@ Find every document in Odoo by its words and its meaning, scans too. Files go be
 | `ocost_purchase` | A delivery note goes on its receipt, a confirmation on its order |
 | `ocost_expense` | What somebody paid with their own money becomes their draft expense with its receipt, never a bill |
 | `ocost_documents` | Enterprise's Documents app: its files too, and the folder "Ocost" in it |
+| `ocost_bank` | Enterprise's bank matching: beside a payment nothing is booked for, its document from Ocost, and its draft bill in one click, never posted |
 
-The last four install themselves where their app is. One that comes new with an update doesn't: where Expenses was there before, install "Receipts to Expenses" in Apps once.
+The last five install themselves where their app is. One that comes new with an update doesn't: where Expenses was there before, install "Receipts to Expenses" in Apps once, and where Accounting was, "Documents for Bank Payments".
 
 ## What goes over
 

@@ -10,7 +10,7 @@ const TONES = {
     done: "text-bg-success",
     todo: "text-bg-info",
     reading: "text-bg-info",
-    filed: "text-bg-warning",
+    filed: "text-bg-secondary", // in its folder, as it should be
     unread: "text-bg-warning",
     held: "text-bg-warning",
     gone: "text-bg-secondary",

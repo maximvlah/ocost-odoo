@@ -1,0 +1,313 @@
+# German for Odoo's words of this module.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "%s documents with this amount: you choose."
+msgstr "%s Belege mit diesem Betrag: Sie wählen."
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.js:0
+msgid "%s is on the payment, not posted yet."
+msgstr "%s ist der Zahlung zugeordnet und noch nicht gebucht."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "%s too little"
+msgstr "%s zu wenig"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "%s too much"
+msgstr "%s zu viel"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Account"
+msgstr "Konto"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Amount"
+msgstr "Betrag"
+
+#. module: ocost_bank
+#: model:ir.model,name:ocost_bank.model_account_bank_statement_line
+msgid "Bank Statement Line"
+msgstr "Bankauszugszeile"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Book it anyway"
+msgstr "Trotzdem zuordnen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Choose"
+msgstr "Auswählen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Close"
+msgstr "Schließen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Compare"
+msgstr "Vergleichen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Comparing…"
+msgstr "Wird verglichen …"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Create draft bill"
+msgstr "Rechnungsentwurf anlegen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Date"
+msgstr "Datum"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Document"
+msgstr "Beleg"
+
+#. module: ocost_bank
+#: model:ir.model,name:ocost_bank.model_ocost_file
+msgid "File in Ocost"
+msgstr "Datei in Ocost"
+
+#. module: ocost_bank
+#: model:ir.model,name:ocost_bank.model_account_move
+msgid "Journal Entry"
+msgstr "Buchungssatz"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Look for another document"
+msgstr "Anderen Beleg suchen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Look for the document on the left, and it is compared here."
+msgstr "Suchen Sie links den Beleg, dann wird er hier verglichen."
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Match its bill"
+msgstr "Mit Rechnung abgleichen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "No document found"
+msgstr "Kein Beleg gefunden"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Number"
+msgstr "Nummer"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Number and amount fit."
+msgstr "Nummer und Betrag passen."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Only the amount fits."
+msgstr "Nur der Betrag passt."
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.js:0
+msgid "Open"
+msgstr "Öffnen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Payee"
+msgstr "Empfänger"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Payer"
+msgstr "Zahler"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Payment"
+msgstr "Zahlung"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Payment and document"
+msgstr "Zahlung und Beleg"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/file.py:0
+msgid "Please check the tax: Ocost left it out here."
+msgstr "Bitte prüfen Sie die Steuer: Ocost hat sie hier offen gelassen."
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Search"
+msgstr "Suchen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Supplier and amount fit, please check the date."
+msgstr "Lieferant und Betrag passen, bitte prüfen Sie das Datum."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Supplier, amount and date fit."
+msgstr "Lieferant, Betrag und Datum passen."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "The payment names %s, another number."
+msgstr "Die Zahlung nennt %s, eine andere Nummer."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "This document can't go on the payment: it isn't an open bill, or Ocost doesn't answer just now."
+msgstr "Dieser Beleg kann der Zahlung nicht zugeordnet werden: Er ist keine offene Eingangsrechnung, oder Ocost antwortet gerade nicht."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "This is booked and paid already: %s"
+msgstr "Das ist schon gebucht und bezahlt: %s"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "View"
+msgstr "Ansehen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "another currency"
+msgstr "andere Währung"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "another number"
+msgstr "andere Nummer"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "another: check for changed bank details"
+msgstr "ein anderes: geänderte Bankverbindung prüfen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "as the document names it"
+msgstr "wie auf dem Beleg"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "checks fit"
+msgstr "Prüfungen passen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "days earlier: %s"
+msgstr "Tage früher: %s"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "days later: %s"
+msgstr "Tage später: %s"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "in the payment's text"
+msgstr "im Verwendungszweck"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "known in Odoo, another than on the document"
+msgstr "in Odoo bekannt, ein anderes als auf dem Beleg"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "of"
+msgstr "von"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "somebody else"
+msgstr "jemand anderes"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "the same"
+msgstr "gleich"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "the same company"
+msgstr "dieselbe Firma"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "the same day"
+msgstr "derselbe Tag"

@@ -12,9 +12,15 @@ import { standardActionServiceProps } from "@web/webclient/actions/action_servic
 
 import { searchSamples } from "./samples";
 
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
 
-const EXAMPLES = [_t("lift maintenance"), _t("cement"), _t("notice period")];
+const SAMPLES = [_t("lift maintenance"), _t("cement"), _t("notice period")];
+const SENTENCES = [
+    _t("Invoices over 500 euros"),
+    _t("Unpaid invoices from last month"),
+    _t("Contracts from this year"),
+];
+const MOST = 40; // what one search brings, as the server has it
 
 /** The file as its page shows it: a PDF opens at the page, its words marked. */
 export function previewUrl(result, page) {
@@ -45,9 +51,17 @@ export class OcostSearch extends Component {
         this.action = useService("action");
         this.ui = useService("ui");
         this.keepLast = new KeepLast();
-        this.examples = EXAMPLES;
-        this.display = { controlPanel: {} };
+        this.display = { controlPanel: { layoutActions: true } };
         useAutofocus({ refName: "query" });
+        this.list = useRef("list");
+        // The document the arrow keys chose stays in sight.
+        useEffect(
+            () => {
+                const chosen = this.list.el?.querySelector("[aria-current=true]");
+                chosen?.scrollIntoView({ block: "nearest" });
+            },
+            () => [this.state.selected]
+        );
         const context = this.props.action.context || {};
         const [partnerId, partnerName] = context.ocost_partner || [];
         this.state = useState({
@@ -74,20 +88,19 @@ export class OcostSearch extends Component {
         this.searchSoon = useDebounced(() => this.search(), 400);
         onWillStart(async () => {
             this.info = await this.orm.call("ocost.connection", "search_info", []);
+            this.examples = this.info.connected ? SENTENCES : SAMPLES;
             if (!this.state.asked && (this.state.query || this.state.partnerId)) {
                 this.search();
             }
         });
     }
 
-    get groups() {
-        const words = this.state.results.filter((r) => r.words);
-        const meaning = this.state.results.filter((r) => !r.words);
-        const latest = !this.state.query.trim() || this.state.offline;
-        return [
-            { name: latest ? _t("Documents") : _t("Holds the words"), results: words },
-            { name: _t("Means the same"), results: meaning },
-        ].filter((group) => group.results.length);
+    get count() {
+        const found = this.state.results.length;
+        if (found >= MOST) {
+            return _t("The first %s documents", found);
+        }
+        return found === 1 ? _t("1 document") : _t("%s documents", found);
     }
 
     get selected() {
@@ -163,7 +176,7 @@ export class OcostSearch extends Component {
         const step = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
         if (step) {
             ev.preventDefault();
-            const order = this.groups.flatMap((g) => g.results.map((r) => r.id));
+            const order = this.state.results.map((r) => r.id);
             const at = order.indexOf(this.state.selected) + step;
             this.state.selected = order[Math.min(Math.max(at, 0), order.length - 1)] ?? null;
             this.state.page = null;
@@ -215,6 +228,12 @@ export class OcostSearch extends Component {
                 views: [[false, "form"]],
             });
         }
+    }
+
+    /** "Open BILL/2026/11/0042"; a record named as its file says no more. */
+    opens(result) {
+        const { name } = result.records[0];
+        return name === result.name ? _t("Open") : _t("Open %s", name);
     }
 
     connect() {

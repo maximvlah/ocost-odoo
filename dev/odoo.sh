@@ -19,8 +19,8 @@ if [[ $edition == enterprise ]]; then
   [[ -d $enterprise ]] || { echo "No Enterprise in $enterprise: name it in ODOO_ENTERPRISE." >&2; exit 1; }
   mounts+=(-v "$enterprise:/enterprise:ro")
   paths=/enterprise,/addons
-  modules+=,ocost_documents
-  apps+=,documents,web_enterprise
+  modules+=,ocost_documents,ocost_bank
+  apps+=,documents,account_accountant,web_enterprise
 fi
 chrome=${CHROME_DIR:-$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux* 2>/dev/null | tail -1)}
 [[ -n $chrome ]] && mounts+=(-v "$chrome:/chrome:ro")
@@ -58,7 +58,7 @@ test)
   fi
   docker exec ocost-odoo-db dropdb -U odoo --if-exists "$name-test"
   docker exec ocost-odoo-db createdb -U odoo -T "$name-apps" "$name-test"
-  tags=${TAGS:-/ocost,/ocost_account,/ocost_purchase,/ocost_expense,/ocost_documents}
+  tags=${TAGS:-/ocost,/ocost_account,/ocost_purchase,/ocost_expense,/ocost_documents,/ocost_bank}
   "${run[@]}" "$image" odoo --addons-path "$paths" -d "$name-test" -i "$modules" \
     --test-tags "$tags" --stop-after-init --log-level=warn --log-handler odoo.tests:INFO --log-handler odoo.addons.ocost:INFO "$@"
   ;;

@@ -99,7 +99,10 @@ class Ocost:
             str, list[str]
         ] = {}  # sha256: [text per page], as OCR would read a scan
         self.documents: dict[str, Json] = {}  # sha256: what the document says
-        self.sentences: dict[str, list[Json]] = {}  # question: what it asks for
+        # question: what it asks for
+        self.sentences: dict[str, list[Json]] = {
+            "over 0": [{"field": "gross", "gross_min": 0, "above": True}]
+        }
         self.reads = True  # An older Ocost knows no `read`.
         self.expenses: dict[str, list[Json]] = {}  # file id: whose they are
         self.asked: set[str] = set()  # files Ocost asks about
@@ -481,6 +484,19 @@ class Ocost:
                 continue
             if "until" in query and (not day or day > query["until"][0]):
                 continue
+            if any(
+                key in query and document.get(key) != query[key][0]
+                for key in ("currency", "direction")
+            ):
+                continue
+            gross = (document.get("totals") or {}).get("gross")
+            if "gross_min" in query and (
+                gross is None
+                or not float(query["gross_min"][0])
+                <= gross
+                <= float(query["gross_max"][0])
+            ):
+                continue
             passages: list[Json] = []
             for page, text in enumerate(self.text(file), 1):
                 marks, means = [], False
@@ -518,6 +534,7 @@ class Ocost:
                     "kind": document.get("kind"),
                     "number": document.get("number"),
                     "seller": seller.get("name"),
+                    "buyer": (document.get("buyer") or {}).get("name"),
                     "issue_date": document.get("issue_date"),
                     "gross": (document.get("totals") or {}).get("gross"),
                     "currency": document.get("currency"),

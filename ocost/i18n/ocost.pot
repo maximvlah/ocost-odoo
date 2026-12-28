@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0+e-20261215\n"
+"Project-Id-Version: Odoo Server 19.0-20261223\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -17,6 +17,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "%(time)s: about %(count)s"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "%s (archived)"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "%s documents"
 msgstr ""
 
 #. module: ocost
@@ -44,16 +56,16 @@ msgid "%s on the way"
 msgstr ""
 
 #. module: ocost
-#. odoo-javascript
-#: code:addons/ocost/static/src/search/search.xml:0
-msgid "(archived)"
-msgstr ""
-
-#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid ""
 "). Never: files of employees and applicants, private messages, Odoo's own "
 "files. Nothing is sent before you choose and press Start."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "1 document"
 msgstr ""
 
 #. module: ocost
@@ -338,6 +350,12 @@ msgid "Contract"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Contracts from this year"
+msgstr ""
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Corrected invoice"
@@ -464,12 +482,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/file.py:0 code:addons/ocost/models/search.py:0
 msgid "Document"
-msgstr ""
-
-#. module: ocost
-#. odoo-javascript
-#: code:addons/ocost/static/src/search/search.js:0
-msgid "Documents"
 msgstr ""
 
 #. module: ocost
@@ -698,12 +710,6 @@ msgid "Groups who see it"
 msgstr ""
 
 #. module: ocost
-#. odoo-javascript
-#: code:addons/ocost/static/src/search/search.js:0
-msgid "Holds the words"
-msgstr ""
-
-#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Holds “%s”"
@@ -773,6 +779,12 @@ msgstr ""
 #: code:addons/ocost/models/search.py:0
 #: code:addons/ocost/static/src/search/samples.js:0
 msgid "Invoice"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Invoices over 500 euros"
 msgstr ""
 
 #. module: ocost
@@ -852,12 +864,6 @@ msgstr ""
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid ""
 "Many files were deleted in Ocost at once. %s of them wait here, untouched."
-msgstr ""
-
-#. module: ocost
-#. odoo-javascript
-#: code:addons/ocost/static/src/search/search.js:0
-msgid "Means the same"
 msgstr ""
 
 #. module: ocost
@@ -1124,11 +1130,17 @@ msgstr ""
 
 #. module: ocost
 #. odoo-javascript
-#: code:addons/ocost/static/src/search/search.xml:0
+#: code:addons/ocost/static/src/search/search.js:0
 #: code:addons/ocost/static/src/sync/sync.xml:0
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
 #: model_terms:ir.ui.view,arch_db:ocost.file_list_folder
 msgid "Open"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Open %s"
 msgstr ""
 
 #. module: ocost
@@ -1500,6 +1512,12 @@ msgid "Shared"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Similar in meaning"
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "So far"
 msgstr ""
@@ -1579,6 +1597,12 @@ msgid "The connection was ended in Ocost. Connect again to go on."
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "The first %s documents"
+msgstr ""
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "The others wait and are read by themselves from %s."
@@ -1615,6 +1639,12 @@ msgstr ""
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+msgid "To %s"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
 msgid "To customers"
 msgstr ""
 
@@ -1641,13 +1671,19 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
-msgid "Type a word, a number or what it is about."
+msgid "Type a word, a number or what it is about. A whole sentence works too."
 msgstr ""
 
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Under %s"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Unpaid invoices from last month"
 msgstr ""
 
 #. module: ocost
