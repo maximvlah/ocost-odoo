@@ -89,6 +89,11 @@ msgid "A company has one connection to Ocost."
 msgstr "Ein Unternehmen hat eine Verbindung zu Ocost."
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_said
+msgid "A digest of what its record was last told of it."
+msgstr "Ein Prüfwert dessen, was seinem Datensatz zuletzt dazu gesagt wurde."
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "A kind of file Ocost doesn't read."
@@ -96,15 +101,15 @@ msgstr "Diese Art von Datei liest Ocost nicht."
 
 #. module: ocost
 #. odoo-python
-#: code:addons/ocost/models/search.py:0
-msgid "All but %s"
-msgstr "Alles außer %s"
-
-#. module: ocost
-#. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "About %(count)s documents count in your plan. %(left)s of %(included)s are left this month."
 msgstr "Etwa %(count)s Dokumente zählen in Ihrem Tarif. %(left)s von %(included)s sind diesen Monat noch frei."
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Accounting"
+msgstr "Buchhaltung"
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
@@ -115,6 +120,12 @@ msgstr "Administratoren sehen ihn immer. Er enthält vertrauliche Dateien: Teile
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
 msgid "Administrators always see it. New folders below it start with the same people. Folders with pay slips and people's papers, private contracts, bank statements and files Ocost could not read stay closed: share each on its own."
 msgstr "Administratoren sehen ihn immer. Neue Ordner darunter beginnen mit denselben Personen. Ordner mit Lohnabrechnungen und Personalunterlagen, privaten Verträgen, Kontoauszügen und Dateien, die Ocost nicht lesen konnte, bleiben geschlossen: Teilen Sie jeden einzeln."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "All but %s"
+msgstr "Alles außer %s"
 
 #. module: ocost
 #. odoo-javascript
@@ -140,6 +151,29 @@ msgstr "Alles abgeglichen"
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Also on"
 msgstr "Auch an"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Amount"
+msgstr "Betrag"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Approved in Ocost by %(who)s, %(day)s."
+msgstr "In Ocost genehmigt von %(who)s am %(day)s."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Approved in Ocost, %s."
+msgstr "In Ocost genehmigt am %s."
+
+#. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__asked
+msgid "Asked whose it is"
+msgstr "Gefragt, wessen es ist"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__at_night
@@ -175,14 +209,38 @@ msgid "Business in Ocost:"
 msgstr "Unternehmen in Ocost:"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Buying"
+msgstr "Einkauf"
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "Cancel"
 msgstr "Abbrechen"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Category"
+msgstr "Kategorie"
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__changed_at
 msgid "Changed At"
 msgstr "Geändert am"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Chemicals & lab"
+msgstr "Chemie & Labor"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Clear the filters"
+msgstr "Filter zurücksetzen"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__user_code
@@ -224,9 +282,27 @@ msgid "Connecting to Ocost opens soon."
 msgstr "Das Verbinden mit Ocost ist bald möglich."
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__connection_id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__connection_id
+msgid "Connection"
+msgstr "Verbindung"
+
+#. module: ocost
 #: model:ir.model,name:ocost.model_ocost_connection
 msgid "Connection to Ocost"
 msgstr "Verbindung zu Ocost"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Construction"
+msgstr "Bau"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Consumables"
+msgstr "Hilfsstoffe"
 
 #. module: ocost
 #. odoo-javascript
@@ -235,6 +311,18 @@ msgstr "Verbindung zu Ocost"
 #: code:addons/ocost/static/src/search/samples.js:0
 msgid "Contract"
 msgstr "Vertrag"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Contract ends"
+msgstr "Vertragsende"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Contract ends %s"
+msgstr "Vertragsende %s"
 
 #. module: ocost
 #. odoo-javascript
@@ -250,6 +338,28 @@ msgstr "Korrigierte Rechnung"
 
 #. module: ocost
 #. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Cost centre: %s."
+msgstr "Kostenstelle: %s."
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__create_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_uid
+msgid "Created by"
+msgstr "Erstellt von"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__create_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_date
+msgid "Created on"
+msgstr "Erstellt am"
+
+#. module: ocost
+#. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Credit note"
 msgstr "Gutschrift"
@@ -257,8 +367,20 @@ msgstr "Gutschrift"
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
+msgid "Currency"
+msgstr "Währung"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
 msgid "Date"
 msgstr "Datum"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Date is missing"
+msgstr "Datum fehlt"
 
 #. module: ocost
 #. odoo-javascript
@@ -287,6 +409,8 @@ msgid "Delivery note"
 msgstr "Lieferschein"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__direction
 msgid "Direction"
 msgstr "Richtung"
@@ -306,6 +430,25 @@ msgstr "Hier getrennt. Beenden Sie die Verbindung auch in Ocost unter Einstellun
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__revoked
 msgid "Disconnected in Ocost"
 msgstr "In Ocost getrennt"
+
+#. module: ocost
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Discount to take"
+msgstr "Skonto offen"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ir_attachment__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__display_name
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__display_name
+#: model:ir.model.fields,field_description:ocost.field_res_partner__display_name
+msgid "Display Name"
+msgstr "Anzeigename"
 
 #. module: ocost
 #. odoo-python
@@ -331,16 +474,54 @@ msgid "Download the file"
 msgstr "Datei herunterladen"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Due"
+msgstr "Fällig"
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Due %s"
 msgstr "Fällig %s"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Electrical"
+msgstr "Elektro"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Energy & raw materials"
+msgstr "Energie & Rohstoffe"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Every kind"
 msgstr "Alle Arten"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense
+msgid "Expense"
+msgstr "Auslage"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_due
+msgid "Expense Due"
+msgstr "Auslage zu prüfen"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_note
+msgid "Expense Note"
+msgstr "Hinweis zur Auslage"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_said
+msgid "Expense Said"
+msgstr "Zur Auslage gesagt"
 
 #. module: ocost
 #: model:ir.model,name:ocost.model_ocost_file
@@ -394,6 +575,17 @@ msgid "Files that arrive in Ocost lie here in its folders. You see those shared 
 msgstr "Dateien, die in Ocost ankommen, liegen hier in ihren Ordnern. Sie sehen die mit Ihnen geteilten."
 
 #. module: ocost
+#: model:ir.model,name:ocost.model_ocost_outbox
+msgid "Files that changed"
+msgstr "Geänderte Dateien"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Filters"
+msgstr "Filter"
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__folder_id
 #: model:ir.model.fields,field_description:ocost.field_ocost_outbox__folder
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__folder
@@ -405,6 +597,12 @@ msgstr "Ordner"
 #: model:ir.model,name:ocost.model_ocost_folder
 msgid "Folder from Ocost"
 msgstr "Ordner aus Ocost"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Food & household"
+msgstr "Lebensmittel & Haushalt"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__search
@@ -443,6 +641,12 @@ msgid "From suppliers"
 msgstr "Von Lieferanten"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Furniture"
+msgstr "Möbel"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.xml:0
 msgid "Go on"
@@ -468,6 +672,23 @@ msgstr "Gruppen, die ihn sehen"
 #: code:addons/ocost/models/search.py:0
 msgid "Holds “%s”"
 msgstr "Enthält „%s“"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ir_attachment__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__id
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__id
+#: model:ir.model.fields,field_description:ocost.field_res_partner__id
+msgid "ID"
+msgstr "ID"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "IT & media"
+msgstr "IT & Medien"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__full
@@ -506,6 +727,24 @@ msgid "Invoices over 500 euros"
 msgstr "Rechnungen über 500 Euro"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Its amount"
+msgstr "Sein Betrag"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Its name"
+msgstr "Sein Name"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Its number"
+msgstr "Seine Nummer"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.xml:0
 msgid "Keep them"
@@ -526,6 +765,22 @@ msgid "Larger than 25 MB."
 msgstr "Größer als 25 MB."
 
 #. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__write_uid
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_uid
+msgid "Last Updated by"
+msgstr "Zuletzt aktualisiert von"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_folder__write_date
+#: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_date
+msgid "Last Updated on"
+msgstr "Zuletzt aktualisiert am"
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__compared_at
 msgid "Last compared"
 msgstr "Zuletzt verglichen"
@@ -542,10 +797,57 @@ msgid "Leave out %s"
 msgstr "%s weglassen"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Machines & plants"
+msgstr "Maschinen & Anlagen"
+
+#. module: ocost
+#: model:ir.model.fields,field_description:ocost.field_ocost_file__made
+msgid "Made"
+msgstr "Angelegt"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Maintenance"
+msgstr "Wartung"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid "Many files were deleted in Ocost at once. %s of them wait here, untouched."
 msgstr "In Ocost wurden viele Dateien auf einmal gelöscht. %s davon warten hier, unverändert."
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Match, from 0 to 1:"
+msgstr "Treffer, von 0 bis 1:"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Means the same"
+msgstr "Bedeutet das Gleiche"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Medical & care"
+msgstr "Medizin & Pflege"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Missing"
+msgstr "Es fehlt"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Money"
+msgstr "Geld"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__name
@@ -573,6 +875,12 @@ msgstr "Noch kein Ordner"
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__full_months__0
 msgid "None, only make them searchable"
 msgstr "Keine, nur auffindbar machen"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Not approved in Ocost yet."
+msgstr "In Ocost noch nicht genehmigt."
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__new
@@ -622,6 +930,12 @@ msgstr "Nichts hier"
 
 #. module: ocost
 #. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Number is missing"
+msgstr "Nummer fehlt"
+
+#. module: ocost
+#. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "Ocost answered with an address that isn't its own."
 msgstr "Ocost hat mit einer fremden Adresse geantwortet."
@@ -631,6 +945,12 @@ msgstr "Ocost hat mit einer fremden Adresse geantwortet."
 #: code:addons/ocost/models/connection.py:0
 msgid "Ocost asked to go slower. It goes on by itself."
 msgstr "Ocost bittet um langsameres Senden. Es geht von selbst weiter."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Ocost asks whether one of your people paid this with their own money. Nothing is to be paid until then."
+msgstr "Ocost fragt, ob jemand aus Ihrem Unternehmen das mit eigenem Geld bezahlt hat. Bis dahin ist nichts zu zahlen."
 
 #. module: ocost
 #. odoo-javascript
@@ -675,10 +995,21 @@ msgid "Ocost has this file where this connection may not see it."
 msgstr "Ocost hat diese Datei, wo diese Verbindung sie nicht sehen darf."
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_due
+msgid "Ocost said something new of the expense."
+msgstr "Ocost hat etwas Neues zur Auslage gesagt."
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.xml:0
 msgid "Ocost says these files are confidential. In Odoo they lie where more people may see them. You decide."
 msgstr "Laut Ocost sind diese Dateien vertraulich. In Odoo liegen sie dort, wo mehr Personen sie sehen können. Sie entscheiden."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Ocost says this is nobody's expense."
+msgstr "Laut Ocost ist das niemandes Auslage."
 
 #. module: ocost
 #: model:ir.actions.server,name:ocost.action_settings
@@ -715,6 +1046,12 @@ msgid "Odoo → Ocost"
 msgstr "Odoo → Ocost"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Office"
+msgstr "Büro"
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__files_waiting
 msgid "On the way"
 msgstr "Unterwegs"
@@ -744,7 +1081,7 @@ msgstr "Nur wenn diese Datenbank verschoben oder umbenannt wurde und es die frü
 
 #. module: ocost
 #. odoo-javascript
-#: code:addons/ocost/static/src/search/search.xml:0
+#: code:addons/ocost/static/src/search/search.js:0
 #: code:addons/ocost/static/src/sync/sync.xml:0
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
 #: model_terms:ir.ui.view,arch_db:ocost.file_list_folder
@@ -784,8 +1121,45 @@ msgstr "Auftragsbestätigung"
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+msgid "Other goods"
+msgstr "Sonstiges"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
 msgid "Over %s"
 msgstr "Über %s"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Owed after credit notes: %s."
+msgstr "Nach Gutschriften zu erstatten: %s."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Packaging"
+msgstr "Verpackung"
+
+#. module: ocost
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Paid"
+msgstr "Bezahlt"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Paid by %s with their own money, not a bill to pay."
+msgstr "Von %s mit eigenem Geld bezahlt, keine zu zahlende Rechnung."
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense
+msgid "Paid by one of the business's people with their own money: never a bill, whose supplier would be paid twice."
+msgstr "Von jemandem aus dem Unternehmen mit eigenem Geld bezahlt: nie eine Rechnung, sonst bekäme der Lieferant sein Geld zweimal."
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__parent_id
@@ -797,6 +1171,12 @@ msgstr "Übergeordnet"
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Partner"
 msgstr "Partner"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Parts & fasteners"
+msgstr "Teile & Befestigung"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__complete_name
@@ -860,9 +1240,21 @@ msgstr "Projekt"
 
 #. module: ocost
 #. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Project: %s."
+msgstr "Projekt: %s."
+
+#. module: ocost
+#. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Quote"
 msgstr "Angebot"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Read from it"
+msgstr "Daraus gelesen"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__full_months
@@ -914,10 +1306,34 @@ msgid "Removed"
 msgstr "Entfernt"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Reverse charge"
+msgstr "Reverse Charge (§ 13b)"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Safety & clothing"
+msgstr "Arbeitsschutz & Kleidung"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Sample documents. Connect Ocost and this finds your own."
 msgstr "Beispieldokumente. Verbinden Sie Ocost, dann findet die Suche Ihre eigenen."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Says it as typed"
+msgstr "Steht so darin"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Says it in another form"
+msgstr "Steht in anderer Form darin"
 
 #. module: ocost
 #: model:ir.actions.client,name:ocost.action_search
@@ -974,6 +1390,18 @@ msgstr "Erneut senden"
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Sender's country"
+msgstr "Land des Absenders"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Services"
+msgstr "Dienstleistung"
+
+#. module: ocost
+#. odoo-javascript
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
 #: code:addons/ocost/static/src/sync/sync.xml:0
@@ -999,6 +1427,23 @@ msgid "So far"
 msgstr "Bisher"
 
 #. module: ocost
+#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__yes
+msgid "Somebody's expense"
+msgstr "Jemandes Auslage"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Somebody's expense. Ocost doesn't say whose."
+msgstr "Jemandes Auslage. Ocost sagt nicht, wessen."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/file.py:0
+msgid "Somebody's expense. Ocost keeps your books and pays it back."
+msgstr "Jemandes Auslage. Ihre Bücher führt Ocost und erstattet sie dort."
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Something went wrong in Odoo. It is tried again."
@@ -1020,6 +1465,12 @@ msgstr "Status"
 #: code:addons/ocost/models/search.py:0
 msgid "Statement"
 msgstr "Abrechnung"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Supplier is missing"
+msgstr "Firma fehlt"
 
 #. module: ocost
 #. odoo-python
@@ -1063,6 +1514,11 @@ msgid "The others wait and are read by themselves from %s."
 msgstr "Die übrigen warten und werden ab %s von selbst gelesen."
 
 #. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__made
+msgid "The record made of this file, as it was left (`_stamp`)."
+msgstr "Der aus dieser Datei angelegte Datensatz, wie er hinterlassen wurde (`_stamp`)."
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "This connection may not do that in Ocost."
@@ -1103,6 +1559,12 @@ msgid "To look at"
 msgstr "Anzusehen"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Tools"
+msgstr "Werkzeug"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Type a word, a number or what it is about. A whole sentence works too."
@@ -1131,6 +1593,18 @@ msgstr "Bis"
 #: code:addons/ocost/models/search.py:0
 msgid "Up to %s"
 msgstr "Bis %s"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "VAT"
+msgstr "MwSt."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Vehicles"
+msgstr "Fahrzeuge"
 
 #. module: ocost
 #. odoo-javascript
@@ -1193,6 +1667,12 @@ msgstr "Wo"
 
 #. module: ocost
 #. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Who it is from"
+msgstr "Von wem er ist"
+
+#. module: ocost
+#. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "Who sees the folder"
 msgstr "Wer den Ordner sieht"
@@ -1202,6 +1682,11 @@ msgstr "Wer den Ordner sieht"
 #: model:ir.ui.menu,name:ocost.menu_folders
 msgid "Who sees the folders"
 msgstr "Wer die Ordner sieht"
+
+#. module: ocost
+#: model:ir.model.fields,help:ocost.field_ocost_file__expense_note
+msgid "Why it is no expense here."
+msgstr "Warum es hier keine Auslage ist."
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
@@ -1246,6 +1731,12 @@ msgstr "Dokumenten durchsuchbar"
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "from"
+msgstr "von"
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid "last looked %s minutes ago"
 msgstr "zuletzt nachgesehen vor %s Minuten"
@@ -1286,198 +1777,19 @@ msgid "p."
 msgstr "S."
 
 #. module: ocost
-#: model:ir.model.fields,help:ocost.field_ocost_file__expense_said
-msgid "A digest of what its record was last told of it."
-msgstr "Ein Prüfwert dessen, was seinem Datensatz zuletzt dazu gesagt wurde."
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Approved in Ocost by %(who)s, %(day)s."
-msgstr "In Ocost genehmigt von %(who)s am %(day)s."
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Approved in Ocost, %s."
-msgstr "In Ocost genehmigt am %s."
-
-#. module: ocost
-#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__asked
-msgid "Asked whose it is"
-msgstr "Gefragt, wessen es ist"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__connection_id
-#: model:ir.model.fields,field_description:ocost.field_ocost_folder__connection_id
-msgid "Connection"
-msgstr "Verbindung"
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Cost centre: %s."
-msgstr "Kostenstelle: %s."
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_uid
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__create_uid
-#: model:ir.model.fields,field_description:ocost.field_ocost_folder__create_uid
-#: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_uid
-msgid "Created by"
-msgstr "Erstellt von"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_connection__create_date
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__create_date
-#: model:ir.model.fields,field_description:ocost.field_ocost_folder__create_date
-#: model:ir.model.fields,field_description:ocost.field_ocost_scope__create_date
-msgid "Created on"
-msgstr "Erstellt am"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ir_attachment__display_name
-#: model:ir.model.fields,field_description:ocost.field_ocost_connection__display_name
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__display_name
-#: model:ir.model.fields,field_description:ocost.field_ocost_folder__display_name
-#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__display_name
-#: model:ir.model.fields,field_description:ocost.field_ocost_scope__display_name
-#: model:ir.model.fields,field_description:ocost.field_res_partner__display_name
-msgid "Display Name"
-msgstr "Anzeigename"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense
-msgid "Expense"
-msgstr "Auslage"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_due
-msgid "Expense Due"
-msgstr "Auslage zu prüfen"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_note
-msgid "Expense Note"
-msgstr "Hinweis zur Auslage"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__expense_said
-msgid "Expense Said"
-msgstr "Zur Auslage gesagt"
-
-#. module: ocost
-#: model:ir.model,name:ocost.model_ocost_outbox
-msgid "Files that changed"
-msgstr "Geänderte Dateien"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ir_attachment__id
-#: model:ir.model.fields,field_description:ocost.field_ocost_connection__id
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__id
-#: model:ir.model.fields,field_description:ocost.field_ocost_folder__id
-#: model:ir.model.fields,field_description:ocost.field_ocost_outbox__id
-#: model:ir.model.fields,field_description:ocost.field_ocost_scope__id
-#: model:ir.model.fields,field_description:ocost.field_res_partner__id
-msgid "ID"
-msgstr "ID"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_uid
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__write_uid
-#: model:ir.model.fields,field_description:ocost.field_ocost_folder__write_uid
-#: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_uid
-msgid "Last Updated by"
-msgstr "Zuletzt aktualisiert von"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_connection__write_date
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__write_date
-#: model:ir.model.fields,field_description:ocost.field_ocost_folder__write_date
-#: model:ir.model.fields,field_description:ocost.field_ocost_scope__write_date
-msgid "Last Updated on"
-msgstr "Zuletzt aktualisiert am"
-
-#. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ocost_file__made
-msgid "Made"
-msgstr "Angelegt"
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Not approved in Ocost yet."
-msgstr "In Ocost noch nicht genehmigt."
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Ocost asks whether one of your people paid this with their own money. Nothing is to be paid until then."
-msgstr "Ocost fragt, ob jemand aus Ihrem Unternehmen das mit eigenem Geld bezahlt hat. Bis dahin ist nichts zu zahlen."
-
-#. module: ocost
-#: model:ir.model.fields,help:ocost.field_ocost_file__expense_due
-msgid "Ocost said something new of the expense."
-msgstr "Ocost hat etwas Neues zur Auslage gesagt."
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Ocost says this is nobody's expense."
-msgstr "Laut Ocost ist das niemandes Auslage."
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Owed after credit notes: %s."
-msgstr "Nach Gutschriften zu erstatten: %s."
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "to"
+msgstr "bis"
 
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
-msgid "Paid"
-msgstr "Bezahlt"
+msgid "with VAT"
+msgstr "mit MwSt."
 
 #. module: ocost
 #. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Paid by %s with their own money, not a bill to pay."
-msgstr "Von %s mit eigenem Geld bezahlt, keine zu zahlende Rechnung."
-
-#. module: ocost
-#: model:ir.model.fields,help:ocost.field_ocost_file__expense
-msgid "Paid by one of the business's people with their own money: never a bill, whose supplier would be paid twice."
-msgstr "Von jemandem aus dem Unternehmen mit eigenem Geld bezahlt: nie eine Rechnung, sonst bekäme der Lieferant sein Geld zweimal."
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Project: %s."
-msgstr "Projekt: %s."
-
-#. module: ocost
-#: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__yes
-msgid "Somebody's expense"
-msgstr "Jemandes Auslage"
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Somebody's expense. Ocost doesn't say whose."
-msgstr "Jemandes Auslage. Ocost sagt nicht, wessen."
-
-#. module: ocost
-#. odoo-python
-#: code:addons/ocost/models/file.py:0
-msgid "Somebody's expense. Ocost keeps your books and pays it back."
-msgstr "Jemandes Auslage. Ihre Bücher führt Ocost und erstattet sie dort."
-
-#. module: ocost
-#: model:ir.model.fields,help:ocost.field_ocost_file__made
-msgid "The record made of this file, as it was left (`_stamp`)."
-msgstr "Der aus dieser Datei angelegte Datensatz, wie er hinterlassen wurde (`_stamp`)."
-
-#. module: ocost
-#: model:ir.model.fields,help:ocost.field_ocost_file__expense_note
-msgid "Why it is no expense here."
-msgstr "Warum es hier keine Auslage ist."
+#: code:addons/ocost/models/search.py:0
+msgid "without VAT"
+msgstr "ohne MwSt."

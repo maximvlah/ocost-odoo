@@ -20,12 +20,6 @@ msgid "%s documents with this amount: you choose."
 msgstr ""
 
 #. module: ocost_bank
-#. odoo-javascript
-#: code:addons/ocost_bank/static/src/bank_document.js:0
-msgid "%s is on the payment, not posted yet."
-msgstr ""
-
-#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "%s too little"
@@ -38,8 +32,14 @@ msgid "%s too much"
 msgstr ""
 
 #. module: ocost_bank
+#: model:ir.model.constraint,message:ocost_bank.constraint_ocost_bank_line_ref_uniq
+msgid "A payment is told once."
+msgstr ""
+
+#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__account
 msgid "Account"
 msgstr ""
 
@@ -52,6 +52,12 @@ msgstr ""
 #. module: ocost_bank
 #: model:ir.model,name:ocost_bank.model_account_bank_statement_line
 msgid "Bank Statement Line"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/told.py:0
+msgid "Bank statements are switched off in Ocost."
 msgstr ""
 
 #. module: ocost_bank
@@ -85,10 +91,25 @@ msgid "Comparing…"
 msgstr ""
 
 #. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__connection_id
+msgid "Connection"
+msgstr ""
+
+#. module: ocost_bank
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 #: code:addons/ocost_bank/static/src/bank_document.xml:0
 msgid "Create draft bill"
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__create_date
+msgid "Created on"
 msgstr ""
 
 #. module: ocost_bank
@@ -99,7 +120,9 @@ msgstr ""
 
 #. module: ocost_bank
 #: model:ir.model.fields,field_description:ocost_bank.field_account_bank_statement_line__display_name
+#: model:ir.model.fields,field_description:ocost_bank.field_account_journal__display_name
 #: model:ir.model.fields,field_description:ocost_bank.field_account_move__display_name
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__display_name
 #: model:ir.model.fields,field_description:ocost_bank.field_ocost_file__display_name
 msgid "Display Name"
 msgstr ""
@@ -116,15 +139,62 @@ msgid "File in Ocost"
 msgstr ""
 
 #. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_account_journal__ocost_bank
+msgid "Find bills with Ocost"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Fits: %s."
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Fits: %s. Please check."
+msgstr ""
+
+#. module: ocost_bank
 #: model:ir.model.fields,field_description:ocost_bank.field_account_bank_statement_line__id
+#: model:ir.model.fields,field_description:ocost_bank.field_account_journal__id
 #: model:ir.model.fields,field_description:ocost_bank.field_account_move__id
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__id
 #: model:ir.model.fields,field_description:ocost_bank.field_ocost_file__id
 msgid "ID"
 msgstr ""
 
 #. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/told.py:0
+msgid ""
+"In Ocost this company keeps its books in Ocost, which matches its bank "
+"itself. Say there that Odoo keeps them."
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model,name:ocost_bank.model_account_journal
+msgid "Journal"
+msgstr ""
+
+#. module: ocost_bank
 #: model:ir.model,name:ocost_bank.model_account_move
 msgid "Journal Entry"
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__line_id
+msgid "Line"
 msgstr ""
 
 #. module: ocost_bank
@@ -136,7 +206,20 @@ msgstr ""
 #. module: ocost_bank
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
-msgid "Look for the document on the left, and it is compared here."
+msgid "Look for another payment"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Look for the document, and it is compared here."
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Match all of them"
 msgstr ""
 
 #. module: ocost_bank
@@ -148,10 +231,22 @@ msgstr ""
 
 #. module: ocost_bank
 #. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Name, text or amount"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 msgid "No document found"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "No payment found"
 msgstr ""
 
 #. module: ocost_bank
@@ -167,6 +262,53 @@ msgid "Number and amount fit."
 msgstr ""
 
 #. module: ocost_bank
+#: model_terms:ir.ui.view,arch_db:ocost_bank.view_journal_form
+msgid "Ocost"
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_account_journal__ocost_problem
+msgid "Ocost Problem"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/told.py:0
+msgid "Ocost didn't take these payments."
+msgstr ""
+
+#. module: ocost_bank
+#: model_terms:ir.ui.view,arch_db:ocost_bank.view_journal_form
+msgid ""
+"Ocost then gets this account's payments of the last 12 months, and every new one: day, amount, text, and the name and IBAN of the other side. Salaries are among them.\n"
+"                        It says beside each payment which bills it was for. Nothing is booked by itself, and Odoo's own matching stays as it is.\n"
+"                        Switched off, Ocost deletes what came from here."
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Ocost thinks of this one. Please check."
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.actions.server,name:ocost_bank.cron_tell_ir_actions_server
+msgid "Ocost: send bank payments"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.js:0
+msgid "On the payment, not posted yet: %s"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "One of these %s documents, says Ocost."
+msgstr ""
+
+#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "Only the amount fits."
@@ -176,6 +318,18 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_document.js:0
 msgid "Open"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Paid together: %s documents."
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Paid with it too"
 msgstr ""
 
 #. module: ocost_bank
@@ -203,15 +357,36 @@ msgid "Payment and document"
 msgstr ""
 
 #. module: ocost_bank
+#: model:ir.model,name:ocost_bank.model_ocost_bank_line
+msgid "Payment in Ocost"
+msgstr ""
+
+#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/file.py:0
 msgid "Please check the tax: Ocost left it out here."
 msgstr ""
 
 #. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__ref
+msgid "Ref"
+msgstr ""
+
+#. module: ocost_bank
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_document.xml:0
 msgid "Search"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/told.py:0
+msgid "Somebody said in Ocost that this IBAN is none of the company's."
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__stamp
+msgid "Stamp"
 msgstr ""
 
 #. module: ocost_bank
@@ -250,6 +425,35 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 msgid "View"
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model.fields,help:ocost_bank.field_ocost_bank_line__stamp
+msgid "When it last changed, and whether it was matched"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "amount"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "amount at the day's rate"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "amount but for bank charges"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "amount less the discount"
 msgstr ""
 
 #. module: ocost_bank
@@ -307,6 +511,24 @@ msgid "known in Odoo, another than on the document"
 msgstr ""
 
 #. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "less the discount: %s"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "matched like this before"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "number"
+msgstr ""
+
+#. module: ocost_bank
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 msgid "of"
@@ -316,6 +538,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "somebody else"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "supplier"
 msgstr ""
 
 #. module: ocost_bank
@@ -334,4 +562,10 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "the same day"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "… and next"
 msgstr ""

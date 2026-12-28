@@ -1,62 +1,59 @@
 import { previewUrl } from "@ocost/search/search";
 import { Dialog } from "@web/core/dialog/dialog";
 import { KeepLast } from "@web/core/utils/concurrency";
-import { useAutofocus, useService } from "@web/core/utils/hooks";
+import { useService } from "@web/core/utils/hooks";
 import { useDebounced } from "@web/core/utils/timing";
-import { formatDate } from "@web/core/l10n/dates";
-import { formatMonetary } from "@web/views/fields/formatters";
 
 import { Component, onWillStart, useState } from "@odoo/owl";
 
-const BILLS = ["invoice", "invoice_correction", "credit_note"];
+const MODEL = "account.bank.statement.line";
 
-/** A payment beside a document: what fits, what doesn't, and the document
- * itself. Another is found by its words. */
+/** A payment on the left, its documents on the right, and between them what
+ * fits and what doesn't. Another of either is found by its words. */
 export class OcostBankDialog extends Component {
     static template = "ocost_bank.Dialog";
     static components = { Dialog };
     static props = {
-        record: Object,
-        documents: Array,
-        compared: { type: Object, optional: true },
+        payment: Object,
+        documents: Array, // what was found for it
+        chosen: Array, // those of them it was for
         book: Function,
+        next: Function,
         close: Function,
     };
 
     setup() {
         this.orm = useService("orm");
         this.ui = useService("ui");
-        this.asked = new KeepLast();
-        this.found = new KeepLast();
+        this.asked = { told: new KeepLast(), documents: new KeepLast(), payments: new KeepLast() };
         this.state = useState({
-            query: "",
-            documents: this.props.documents,
-            chosen: null,
-            told: null, // {checks, bill}: the chosen one beside the payment
-            problem: "",
+            ...this.fresh(this.props),
+            query: "", // the documents'
+            wanted: "", // the payments'
+            payments: null, // other ones, once looked for
             busy: false,
         });
-        this.search = useDebounced(() => this.look(), 300);
-        if (!this.props.documents.length) {
-            useAutofocus({ refName: "query" });
-        }
+        this.look = useDebounced(() => this.lookForDocuments(), 300);
+        this.lookPayments = useDebounced(() => this.lookForPayments(), 300);
         onWillStart(() => {
-            const [first] = this.props.documents;
-            if (first) {
-                this.choose(first, this.props.compared);
-            }
+            this.compare();
         });
     }
 
-    get line() {
-        const { amount, currency_id, date, partner_id, partner_name, payment_ref } =
-            this.props.record.data;
+    /** A payment, and what was found for it. */
+    fresh({ payment, documents, chosen }) {
         return {
-            amount: formatMonetary(amount, { currencyId: currency_id.id }),
-            date: formatDate(date),
-            name: partner_id?.display_name || partner_name || "",
-            text: payment_ref,
+            payment,
+            documents,
+            found: documents,
+            chosen: chosen.length ? [...chosen] : documents.slice(0, 1),
+            told: null, // {checks, bill}: the chosen ones beside the payment
+            problem: "",
         };
+    }
+
+    get ids() {
+        return this.state.chosen.map((d) => d.id);
     }
 
     /** "3 of 4": the same, or different and still fitting. */
@@ -68,44 +65,85 @@ export class OcostBankDialog extends Component {
         return !!this.state.told && this.fitting === this.state.told.checks.length;
     }
 
-    get preview() {
-        return previewUrl(this.state.chosen);
+    /** The one looked at: the last chosen. */
+    get shown() {
+        return this.state.chosen.at(-1);
     }
 
-    async choose(document, told = null) {
-        Object.assign(this.state, { chosen: document, told, problem: "" });
-        if (told) {
+    get preview() {
+        return previewUrl(this.shown);
+    }
+
+    isChosen(document) {
+        return this.ids.includes(document.id);
+    }
+
+    choose(document) {
+        this.state.chosen = [document];
+        this.compare();
+    }
+
+    /** One more bill the same payment was for, or one less. */
+    toggle(document) {
+        const { chosen } = this.state;
+        this.state.chosen = this.isChosen(document)
+            ? chosen.filter((d) => d.id !== document.id)
+            : [...chosen, document];
+        this.compare();
+    }
+
+    async compare() {
+        Object.assign(this.state, { told: null, problem: "" });
+        if (!this.ids.length) {
+            this.asked.told.add(Promise.resolve());
             return;
         }
         try {
-            this.state.told = await this.asked.add(
-                this.orm.silent.call("account.bank.statement.line", "ocost_compare", [
-                    this.props.record.resId,
-                    document.id,
-                ])
+            this.state.told = await this.asked.told.add(
+                this.orm.silent.call(MODEL, "ocost_compare", [this.state.payment.id, this.ids])
             );
         } catch (error) {
             this.state.problem = error.data?.message || error.message;
         }
     }
 
-    async look() {
+    async lookForDocuments() {
         const query = this.state.query.trim();
-        if (!query) {
-            this.state.documents = this.props.documents;
-            return;
-        }
-        const { results } = await this.found.add(
-            this.orm.silent.call("ocost.connection", "search_documents", [query], { read: true })
+        this.state.documents = await this.asked.documents.add(
+            query
+                ? this.orm.silent.call(MODEL, "ocost_look", [this.state.payment.id, query])
+                : Promise.resolve(this.state.found)
         );
-        this.state.documents = results.filter((d) => BILLS.includes(d.kind));
     }
 
-    async book() {
+    async lookForPayments() {
+        const ids = this.state.told ? this.ids : [];
+        this.state.payments = await this.asked.payments.add(
+            this.orm.silent.call(MODEL, "ocost_payments", [
+                this.state.payment.id,
+                this.state.wanted,
+                ids,
+            ])
+        );
+    }
+
+    takePayment(payment) {
+        Object.assign(this.state, { payment, payments: null, wanted: "" });
+        this.compare();
+    }
+
+    async book(goOn) {
         this.state.busy = true;
         try {
-            await this.props.book(this.state.chosen);
-            this.props.close();
+            const { id } = this.state.payment;
+            await this.props.book(id, this.ids);
+            const next = goOn && this.props.next(id);
+            if (!next) {
+                this.props.close();
+                return;
+            }
+            Object.assign(this.state, this.fresh(next), { query: "", payments: null, wanted: "" });
+            this.compare();
         } finally {
             this.state.busy = false;
         }

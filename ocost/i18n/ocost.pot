@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0-20261223\n"
+"Project-Id-Version: Odoo Server 19.0+e-20261223\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -130,6 +130,12 @@ msgid ""
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Accounting"
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.folder_form
 msgid ""
 "Administrators always see it. It holds confidential files: share it only "
@@ -174,6 +180,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Also on"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Amount"
 msgstr ""
 
 #. module: ocost
@@ -249,13 +261,37 @@ msgid "Business in Ocost:"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Buying"
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "Cancel"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Category"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__changed_at
 msgid "Changed At"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Chemicals & lab"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Clear the filters"
 msgstr ""
 
 #. module: ocost
@@ -337,6 +373,18 @@ msgid "Connection to Ocost"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Construction"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Consumables"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model,name:ocost.model_res_partner
 msgid "Contact"
 msgstr ""
@@ -347,6 +395,18 @@ msgstr ""
 #: code:addons/ocost/models/search.py:0
 #: code:addons/ocost/static/src/search/samples.js:0
 msgid "Contract"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Contract ends"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Contract ends %s"
 msgstr ""
 
 #. module: ocost
@@ -390,6 +450,12 @@ msgid "Credit note"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Currency"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__cursor
 msgid "Cursor"
 msgstr ""
@@ -398,6 +464,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Date"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Date is missing"
 msgstr ""
 
 #. module: ocost
@@ -447,6 +519,8 @@ msgid "Device Code"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__direction
 msgid "Direction"
 msgstr ""
@@ -465,6 +539,14 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_connection__state__revoked
 msgid "Disconnected in Ocost"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Discount to take"
 msgstr ""
 
 #. module: ocost
@@ -502,6 +584,12 @@ msgid "Download the file"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Due"
+msgstr ""
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Due %s"
@@ -518,6 +606,12 @@ msgid "Each model is listed once."
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Electrical"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_folder__ocost_id
 msgid ""
 "Empty for the one above them all; a closed one's kind, as Ocost has no "
@@ -527,6 +621,12 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_connection__plan_renews
 msgid "Empty while Ocost didn't say."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Energy & raw materials"
 msgstr ""
 
 #. module: ocost
@@ -625,6 +725,12 @@ msgid "Files that changed"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Filters"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__folder_id
 #: model:ir.model.fields,field_description:ocost.field_ocost_outbox__folder
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__folder
@@ -635,6 +741,12 @@ msgstr ""
 #. module: ocost
 #: model:ir.model,name:ocost.model_ocost_folder
 msgid "Folder from Ocost"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Food & household"
 msgstr ""
 
 #. module: ocost
@@ -684,6 +796,12 @@ msgid "From suppliers"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Furniture"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__given_name
 msgid "Given Name"
 msgstr ""
@@ -724,6 +842,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__id
 #: model:ir.model.fields,field_description:ocost.field_res_partner__id
 msgid "ID"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "IT & media"
 msgstr ""
 
 #. module: ocost
@@ -788,8 +912,26 @@ msgid "Invoices over 500 euros"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Its amount"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Its name"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_folder__given_name
 msgid "Its name in Ocost, to know a new name in Odoo."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Its number"
 msgstr ""
 
 #. module: ocost
@@ -855,8 +997,20 @@ msgid "List Until"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Machines & plants"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__made
 msgid "Made"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Maintenance"
 msgstr ""
 
 #. module: ocost
@@ -864,6 +1018,36 @@ msgstr ""
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid ""
 "Many files were deleted in Ocost at once. %s of them wait here, untouched."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Match, from 0 to 1:"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Means the same"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Medical & care"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Missing"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Money"
 msgstr ""
 
 #. module: ocost
@@ -950,6 +1134,12 @@ msgstr ""
 #. module: ocost
 #: model_terms:ir.actions.act_window,help:ocost.action_aside
 msgid "Nothing here"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Number is missing"
 msgstr ""
 
 #. module: ocost
@@ -1089,6 +1279,12 @@ msgid "Odoo → Ocost"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Office"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__old
 msgid "Old"
 msgstr ""
@@ -1177,6 +1373,12 @@ msgstr ""
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+msgid "Other goods"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
 msgid "Over %s"
 msgstr ""
 
@@ -1194,6 +1396,14 @@ msgstr ""
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+msgid "Packaging"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/search.js:0
 msgid "Paid"
 msgstr ""
 
@@ -1224,6 +1434,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Partner"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Parts & fasteners"
 msgstr ""
 
 #. module: ocost
@@ -1349,6 +1565,12 @@ msgid "Quote"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Read from it"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__full_months
 msgid "Read in full"
 msgstr ""
@@ -1418,9 +1640,33 @@ msgid "Retry At"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Reverse charge"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Safety & clothing"
+msgstr ""
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Sample documents. Connect Ocost and this finds your own."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Says it as typed"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Says it in another form"
 msgstr ""
 
 #. module: ocost
@@ -1479,6 +1725,18 @@ msgstr ""
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.file_list
 msgid "Send again"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Sender's country"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Services"
 msgstr ""
 
 #. module: ocost
@@ -1560,6 +1818,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Statement"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Supplier is missing"
 msgstr ""
 
 #. module: ocost
@@ -1664,6 +1928,12 @@ msgid "Told"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Tools"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__tries
 msgid "Tries"
 msgstr ""
@@ -1696,6 +1966,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Up to %s"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "VAT"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Vehicles"
 msgstr ""
 
 #. module: ocost
@@ -1779,6 +2061,12 @@ msgstr ""
 
 #. module: ocost
 #. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Who it is from"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
 #: code:addons/ocost/models/connection.py:0
 msgid "Who sees the folder"
 msgstr ""
@@ -1846,6 +2134,12 @@ msgstr ""
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "from"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid "last looked %s minutes ago"
 msgstr ""
@@ -1883,4 +2177,22 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "p."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "to"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "with VAT"
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "without VAT"
 msgstr ""

@@ -12,12 +12,6 @@ msgid "%s documents with this amount: you choose."
 msgstr "%s Belege mit diesem Betrag: Sie wählen."
 
 #. module: ocost_bank
-#. odoo-javascript
-#: code:addons/ocost_bank/static/src/bank_document.js:0
-msgid "%s is on the payment, not posted yet."
-msgstr "%s ist der Zahlung zugeordnet und noch nicht gebucht."
-
-#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "%s too little"
@@ -32,6 +26,7 @@ msgstr "%s zu viel"
 #. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__account
 msgid "Account"
 msgstr "Konto"
 
@@ -45,6 +40,12 @@ msgstr "Betrag"
 #: model:ir.model,name:ocost_bank.model_account_bank_statement_line
 msgid "Bank Statement Line"
 msgstr "Bankauszugszeile"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/told.py:0
+msgid "Bank statements are switched off in Ocost."
+msgstr "Kontoauszüge sind in Ocost ausgeschaltet."
 
 #. module: ocost_bank
 #. odoo-javascript
@@ -101,6 +102,29 @@ msgid "File in Ocost"
 msgstr "Datei in Ocost"
 
 #. module: ocost_bank
+#: model:ir.model.fields,field_description:ocost_bank.field_account_journal__ocost_bank
+msgid "Find bills with Ocost"
+msgstr "Rechnungen mit Ocost finden"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Fits: %s."
+msgstr "Es passt: %s."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Fits: %s. Please check."
+msgstr "Es passt: %s. Bitte prüfen."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/told.py:0
+msgid "In Ocost this company keeps its books in Ocost, which matches its bank itself. Say there that Odoo keeps them."
+msgstr "In Ocost führt dieses Unternehmen seine Bücher in Ocost, das die Bank dann selbst abgleicht. Geben Sie dort an, dass Odoo sie führt."
+
+#. module: ocost_bank
 #: model:ir.model,name:ocost_bank.model_account_move
 msgid "Journal Entry"
 msgstr "Buchungssatz"
@@ -114,8 +138,21 @@ msgstr "Anderen Beleg suchen"
 #. module: ocost_bank
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
-msgid "Look for the document on the left, and it is compared here."
-msgstr "Suchen Sie links den Beleg, dann wird er hier verglichen."
+msgid "Look for another payment"
+msgstr "Andere Zahlung suchen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Look for the document, and it is compared here."
+msgstr "Suchen Sie den Beleg, dann wird er hier verglichen."
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Match all of them"
+msgstr "Alle zuordnen"
 
 #. module: ocost_bank
 #. odoo-javascript
@@ -126,11 +163,23 @@ msgstr "Mit Rechnung abgleichen"
 
 #. module: ocost_bank
 #. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Name, text or amount"
+msgstr "Name, Text oder Betrag"
+
+#. module: ocost_bank
+#. odoo-javascript
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 msgid "No document found"
 msgstr "Kein Beleg gefunden"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "No payment found"
+msgstr "Keine Zahlung gefunden"
 
 #. module: ocost_bank
 #. odoo-python
@@ -146,6 +195,40 @@ msgstr "Nummer und Betrag passen."
 
 #. module: ocost_bank
 #. odoo-python
+#: code:addons/ocost_bank/models/told.py:0
+msgid "Ocost didn't take these payments."
+msgstr "Ocost hat diese Zahlungen nicht angenommen."
+
+#. module: ocost_bank
+#: model_terms:ir.ui.view,arch_db:ocost_bank.view_journal_form
+msgid "Ocost then gets this account's payments of the last 12 months, and every new one: day, amount, text, and the name and IBAN of the other side. Salaries are among them.\n                        It says beside each payment which bills it was for. Nothing is booked by itself, and Odoo's own matching stays as it is.\n                        Switched off, Ocost deletes what came from here."
+msgstr "Ocost erhält dann die Zahlungen dieses Kontos der letzten 12 Monate und jede neue: Tag, Betrag, Verwendungszweck sowie Name und IBAN der Gegenseite. Auch Gehälter gehören dazu.\n                        Es zeigt neben jeder Zahlung, für welche Rechnungen sie war. Nichts wird von selbst gebucht, und Odoos eigener Abgleich bleibt, wie er ist.\n                        Schalten Sie es aus, löscht Ocost, was von hier kam."
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Ocost thinks of this one. Please check."
+msgstr "Ocost vermutet diesen. Bitte prüfen."
+
+#. module: ocost_bank
+#: model:ir.actions.server,name:ocost_bank.cron_tell_ir_actions_server
+msgid "Ocost: send bank payments"
+msgstr "Ocost: Bankzahlungen senden"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.js:0
+msgid "On the payment, not posted yet: %s"
+msgstr "Der Zahlung zugeordnet, noch nicht gebucht: %s"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "One of these %s documents, says Ocost."
+msgstr "Einer dieser %s Belege, sagt Ocost."
+
+#. module: ocost_bank
+#. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "Only the amount fits."
 msgstr "Nur der Betrag passt."
@@ -155,6 +238,18 @@ msgstr "Nur der Betrag passt."
 #: code:addons/ocost_bank/static/src/bank_document.js:0
 msgid "Open"
 msgstr "Öffnen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "Paid together: %s documents."
+msgstr "Zusammen bezahlt: %s Belege."
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Paid with it too"
+msgstr "Auch damit bezahlt"
 
 #. module: ocost_bank
 #. odoo-python
@@ -181,6 +276,11 @@ msgid "Payment and document"
 msgstr "Zahlung und Beleg"
 
 #. module: ocost_bank
+#: model:ir.model,name:ocost_bank.model_ocost_bank_line
+msgid "Payment in Ocost"
+msgstr "Zahlung in Ocost"
+
+#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/file.py:0
 msgid "Please check the tax: Ocost left it out here."
@@ -191,6 +291,12 @@ msgstr "Bitte prüfen Sie die Steuer: Ocost hat sie hier offen gelassen."
 #: code:addons/ocost_bank/static/src/bank_document.xml:0
 msgid "Search"
 msgstr "Suchen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/told.py:0
+msgid "Somebody said in Ocost that this IBAN is none of the company's."
+msgstr "In Ocost wurde angegeben, dass diese IBAN nicht zum Unternehmen gehört."
 
 #. module: ocost_bank
 #. odoo-python
@@ -227,6 +333,30 @@ msgstr "Das ist schon gebucht und bezahlt: %s"
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 msgid "View"
 msgstr "Ansehen"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "amount"
+msgstr "Betrag"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "amount at the day's rate"
+msgstr "Betrag zum Tageskurs"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "amount but for bank charges"
+msgstr "Betrag bis auf Bankgebühren"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "amount less the discount"
+msgstr "Betrag abzüglich Skonto"
 
 #. module: ocost_bank
 #. odoo-python
@@ -283,6 +413,24 @@ msgid "known in Odoo, another than on the document"
 msgstr "in Odoo bekannt, ein anderes als auf dem Beleg"
 
 #. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "less the discount: %s"
+msgstr "abzüglich Skonto: %s"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "matched like this before"
+msgstr "schon einmal so zugeordnet"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "number"
+msgstr "Nummer"
+
+#. module: ocost_bank
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 msgid "of"
@@ -293,6 +441,12 @@ msgstr "von"
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "somebody else"
 msgstr "jemand anderes"
+
+#. module: ocost_bank
+#. odoo-python
+#: code:addons/ocost_bank/models/bank_line.py:0
+msgid "supplier"
+msgstr "Lieferant"
 
 #. module: ocost_bank
 #. odoo-python
@@ -311,3 +465,9 @@ msgstr "dieselbe Firma"
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "the same day"
 msgstr "derselbe Tag"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "… and next"
+msgstr "… und weiter"

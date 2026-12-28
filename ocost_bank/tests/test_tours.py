@@ -31,6 +31,8 @@ class TestBankTour(WithPayments, WithOcost, AccountTestInvoicingCommon, HttpCase
         page = "account_accountant.action_bank_statement_line_transactions_kanban"
         url = f"/odoo/action-{page}?active_id={line.journal_id.id}"
         self.start_tour(url, "ocost_bank", login=self.env.user.login)
-        bills = self.env["account.move"].search([("ref", "in", ["R-20884", "H-1001"])])
-        self.assertEqual(sorted(bills.mapped("amount_total")), [20, 119])
+        bills = self.env["account.move"].search(
+            [("ref", "in", ["R-20884", "H-1001", "H-1002"])]
+        )
+        self.assertEqual(sorted(bills.mapped("amount_total")), [20, 20, 119])
         self.assertEqual(set(bills.mapped("state")), {"draft"})

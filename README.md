@@ -16,12 +16,12 @@ Find every document in Odoo by its words and its meaning, scans too. Files go be
 
 | Module | Does |
 | --- | --- |
-| `ocost` | Connecting with a code, the sync, the search page, which reads a sentence ("invoices in dollars"), Ctrl K, a search on each partner, "In sync" |
+| `ocost` | Connecting with a code, the sync, the search page, which reads a sentence ("invoices in dollars"), has the filters of Ocost's own files and says from 0 to 1 how good each match is, Ctrl K, a search on each partner, "In sync" |
 | `ocost_account` | An invoice from Ocost becomes a draft vendor bill with its file, never posted |
 | `ocost_purchase` | A delivery note goes on its receipt, a confirmation on its order |
 | `ocost_expense` | What somebody paid with their own money becomes their draft expense with its receipt, never a bill |
 | `ocost_documents` | Enterprise's Documents app: its files too, and the folder "Ocost" in it |
-| `ocost_bank` | Enterprise's bank matching: beside a payment nothing is booked for, its document from Ocost, and its draft bill in one click, never posted |
+| `ocost_bank` | Enterprise's bank matching: beside a payment nothing is booked for, what it was for: one bill, several, or one less its discount. A dialog compares them and finds another document or payment. Draft bills in one click, never posted |
 
 The last five install themselves where their app is. One that comes new with an update doesn't: where Expenses was there before, install "Receipts to Expenses" in Apps once, and where Accounting was, "Documents for Bank Payments".
 
@@ -29,7 +29,18 @@ The last five install themselves where their app is. One that comes new with an 
 
 Ocost and Odoo exchange the documents, where they lie and what the books say of them. Files of Odoo's people and payroll apps never go to Ocost, and nobody can switch that on.
 
-People's expenses are the one place with names. Of what somebody paid with their own money and handed in through Ocost:
+Payments go over only from bank accounts where an administrator switches on "Find bills with Ocost", in the account's journal. It is off everywhere at first.
+
+| Goes to Ocost | Comes to Odoo | Never goes over |
+| --- | --- | --- |
+| The account's payments of the last 12 months and each new one: day, amount, text, the other side's name and IBAN. Salaries are among them | Which documents a payment was for, and why | Other bank accounts, balances, access to a bank |
+| Whether it is matched in Odoo, and with which files | | |
+
+- Ocost only suggests. A person matches, and Odoo's own matching stays as it is.
+- Without the switch the addon compares amounts, names and numbers itself, and no payment goes over.
+- Switched off again, Ocost deletes the payments that came from here.
+
+Of people's expenses names go over too. Of what somebody paid with their own money and handed in through Ocost:
 
 | Comes to Odoo | Goes to Ocost | Never goes over |
 | --- | --- | --- |

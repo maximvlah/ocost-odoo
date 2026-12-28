@@ -1,8 +1,9 @@
-import { useBankReconciliation } from "@account_accountant/components/bank_reconciliation/bank_reconciliation_service";
 import { BankRecStatementLine } from "@account_accountant/components/bank_reconciliation/statement_line/statement_line";
+import { formatDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { formatMonetary } from "@web/views/fields/formatters";
 
 import { OcostBankDialog } from "./bank_dialog";
 
@@ -10,11 +11,22 @@ import { Component, onWillStart, reactive, useState } from "@odoo/owl";
 
 const MODEL = "account.bank.statement.line";
 
+/** A payment on the page, as the dialog shows it and the server tells others. */
+function paymentOf({ resId, data }) {
+    return {
+        id: resId,
+        amount: formatMonetary(data.amount, { currencyId: data.currency_id.id }),
+        date: formatDate(data.date),
+        name: data.partner_id?.display_name || data.partner_name || "",
+        text: data.payment_ref || "",
+    };
+}
+
 /** What Ocost has for the payments on the page, asked for all of them at once
  * and beside the page, which never waits for it. */
 const bankDocuments = {
-    dependencies: ["orm"],
-    start(env, { orm }) {
+    dependencies: ["orm", "action", "bankReconciliation", "notification"],
+    start(env, { orm, action, bankReconciliation, notification }) {
         const found = reactive({});
         let waiting = new Set();
         async function answer() {
@@ -31,7 +43,36 @@ const bankDocuments = {
             }
             waiting.add(id);
         }
-        return { found, ask };
+        function open(ids) {
+            action.doAction({
+                type: "ir.actions.act_window",
+                res_model: "account.move",
+                views: ids.length > 1 ? [[false, "list"], [false, "form"]] : [[false, "form"]],
+                ...(ids.length > 1 ? { domain: [["id", "in", ids]] } : { res_id: ids[0] }),
+            });
+        }
+        /** Puts documents on a payment: true, or the checks that a person has
+         * to see first. It outlives the payment's row, which goes with it. */
+        async function book(id, documents, records, checked) {
+            const bills = await orm.call(MODEL, "ocost_book", [id, documents], { checked });
+            if (bills.checks) {
+                return bills;
+            }
+            notification.add(_t("On the payment, not posted yet: %s", bills.name), {
+                type: "success",
+                buttons: [{ name: _t("Open"), onClick: () => open(bills.ids) }],
+            });
+            // The documents are taken: another payment may have been offered them.
+            for (const [other, told] of Object.entries(found)) {
+                if (told?.documents.some((d) => documents.includes(d.id))) {
+                    ask(Number(other));
+                }
+            }
+            await bankReconciliation.reloadRecords(records.filter((r) => r.resId === id));
+            bankReconciliation.reloadChatter();
+            return true;
+        }
+        return { found, ask, book };
     },
 };
 registry.category("services").add("ocost_bank", bankDocuments);
@@ -41,12 +82,8 @@ export class OcostBankDocument extends Component {
     static props = { record: Object };
 
     setup() {
-        this.orm = useService("orm");
-        this.action = useService("action");
         this.dialog = useService("dialog");
-        this.notification = useService("notification");
         this.bank = useService("ocost_bank");
-        this.reconciliation = useBankReconciliation();
         this.found = useState(this.bank.found);
         this.state = useState({ busy: false });
         onWillStart(() => {
@@ -62,55 +99,49 @@ export class OcostBankDocument extends Component {
         return this.found[this.id];
     }
 
-    /** The one it was, else none: several are chosen from in the dialog. */
-    get one() {
-        const { documents } = this.told;
-        return documents.length === 1 && documents[0];
+    /** What it was for: one document, or several it surely paid together.
+     * Else a person chooses in the dialog. */
+    get offered() {
+        const { documents, sure } = this.told;
+        return documents.length === 1 || sure ? documents : [];
     }
 
-    compare(compared) {
+    compare() {
+        const { record } = this.props;
+        const { bank } = this;
+        const records = [...this.env.model.root.records];
         this.dialog.add(OcostBankDialog, {
-            record: this.props.record,
+            payment: paymentOf(record),
             documents: this.told.documents,
-            compared,
-            book: (document) => this.book(document, true),
+            chosen: this.offered,
+            book: (id, documents) => bank.book(id, documents, records, true),
+            // The next payment on the page Ocost has documents for.
+            next: (id) => {
+                const at = records.findIndex((r) => r.resId === id);
+                const after = [...records.slice(at + 1), ...records.slice(0, Math.max(at, 0))];
+                const next = after.find(
+                    (r) => !r.data.is_reconciled && bank.found[r.resId]?.documents.length
+                );
+                if (!next) {
+                    return null;
+                }
+                const { documents, sure } = bank.found[next.resId];
+                const chosen = documents.length === 1 || sure ? documents : [];
+                return { payment: paymentOf(next), documents, chosen };
+            },
         });
     }
 
-    async book(document, checked = false) {
+    async book() {
         this.state.busy = true;
         try {
-            const bill = await this.orm.call(MODEL, "ocost_book", [this.id, document.id], {
-                checked,
-            });
-            if (bill.checks) {
-                this.compare(bill);
-                return;
+            const ids = this.offered.map((d) => d.id);
+            if ((await this.bank.book(this.id, ids, [this.props.record], false)) !== true) {
+                this.compare();
             }
-            this.notification.add(_t("%s is on the payment, not posted yet.", bill.name), {
-                type: "success",
-                buttons: [{ name: _t("Open"), onClick: () => this.open(bill) }],
-            });
-            // The document is taken: another payment may have been offered it.
-            for (const [id, told] of Object.entries(this.found)) {
-                if (told?.documents.some((d) => d.id === document.id)) {
-                    this.bank.ask(Number(id));
-                }
-            }
-            await this.reconciliation.reloadRecords([this.props.record]);
-            this.reconciliation.reloadChatter();
         } finally {
             this.state.busy = false;
         }
-    }
-
-    open(bill) {
-        this.action.doAction({
-            type: "ir.actions.act_window",
-            res_model: "account.move",
-            res_id: bill.id,
-            views: [[false, "form"]],
-        });
     }
 }
 

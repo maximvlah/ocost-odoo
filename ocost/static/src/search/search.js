@@ -20,6 +20,35 @@ const SENTENCES = [
     _t("Unpaid invoices from last month"),
     _t("Contracts from this year"),
 ];
+// The filters beside kind, partner and date, grouped as Ocost's Files has them.
+const FILTERS = [
+    {
+        name: _t("Money"),
+        fields: [
+            { name: _t("Amount"), from: "gross_min", to: "gross_max", type: "number" },
+            { name: _t("Currency"), choose: "currency" },
+            { name: _t("Due"), from: "due_since", to: "due_until", type: "date" },
+            { name: _t("Paid"), choose: "status" },
+            { name: _t("Discount to take"), check: "discount" },
+        ],
+    },
+    {
+        name: _t("Buying"),
+        fields: [
+            { name: _t("Direction"), choose: "direction" },
+            { name: _t("Category"), choose: "category" },
+            { name: _t("Sender's country"), choose: "country" },
+            { name: _t("Contract ends"), from: "ends_since", to: "ends_until", type: "date" },
+        ],
+    },
+    {
+        name: _t("Accounting"),
+        fields: [
+            { name: _t("VAT"), choose: "vat" },
+            { name: _t("Missing"), choose: "missing" },
+        ],
+    },
+];
 const MOST = 40; // what one search brings, as the server has it
 
 /** The file as its page shows it: a PDF opens at the page, its words marked. */
@@ -71,6 +100,7 @@ export class OcostSearch extends Component {
             partnerName: partnerName || "",
             since: "",
             until: "",
+            more: {}, // the further filters: {gross_min: "500"}
             results: [],
             selected: null,
             page: null, // the page pressed, else the best one
@@ -130,8 +160,9 @@ export class OcostSearch extends Component {
     }
 
     async search() {
-        const { query, kind, partnerId, since, until, off } = this.state;
-        if (query.trim().length < 2 && !partnerId) {
+        const { query, kind, partnerId, since, until, off, more } = this.state;
+        const filtered = kind || partnerId || since || until || this.filters;
+        if (query.trim().length < 2 && !(filtered && this.info.connected)) {
             this.keepLast.add(Promise.resolve());
             Object.assign(this.state, { results: [], selected: null, asked: false, filled: {}, chips: [] });
             return;
@@ -148,6 +179,7 @@ export class OcostSearch extends Component {
                           until: until || false,
                           read: true,
                           off: [...off],
+                          more: { ...more },
                           context: user.context,
                       })
                     : Promise.resolve(searchSamples(query, kind))
@@ -200,13 +232,45 @@ export class OcostSearch extends Component {
         this.search();
     }
 
+    /** How many of the further filters are set. */
+    get filters() {
+        return FILTERS.flatMap((group) => group.fields).filter((field) =>
+            [field.from, field.to, field.choose, field.check].some((key) => this.state.more[key])
+        ).length;
+    }
+
+    /** Between fields Tab and the arrows do what they always do, where a menu
+     * would take them for its own. */
+    get keys() {
+        const taken = ["tab", "shift+tab", "arrowdown", "arrowup", "home", "end"];
+        return { hotkeys: Object.fromEntries(taken.map((key) => [key, false])) };
+    }
+
+    get groups() {
+        return FILTERS;
+    }
+
+    narrow(key, value) {
+        this.state.more[key] = value;
+        this.search();
+    }
+
+    clear() {
+        this.state.more = {};
+        this.search();
+    }
+
     leavesOut(chip) {
         return _t("Leave out %s", chip.text);
     }
 
-    /** What the question said is no filter any more. */
-    leaveOut(field) {
-        this.state.off.push(field);
+    /** What the question said, or a filter set here, is none any more. */
+    leaveOut({ field, keys }) {
+        if (keys) {
+            keys.forEach((key) => delete this.state.more[key]);
+        } else {
+            this.state.off.push(field);
+        }
         this.search();
     }
 

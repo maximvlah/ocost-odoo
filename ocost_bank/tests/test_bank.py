@@ -81,7 +81,7 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
 
     def book(self, line, at=0):
         document = self.told(line)["documents"][at]["id"]
-        return self.env["account.move"].browse(line.ocost_book(document)["id"])
+        return self.env["account.move"].browse(line.ocost_book(document)["ids"])
 
     def checks(self, line, row):
         return {
@@ -193,8 +193,59 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         told = line.ocost_book(row.attachment)
         self.assertIn("off", [c["fits"] for c in told["checks"]])
         self.assertFalse(line.is_reconciled)
-        self.assertTrue(line.ocost_book(row.attachment, checked=True)["id"])
+        self.assertTrue(line.ocost_book(row.attachment, checked=True)["ids"])
         self.assertTrue(line.is_reconciled)
+
+    def test_less_the_discount(self):
+        discount = {"percent": 2, "days": 10, "due_date": "2026-11-22"}
+        row = self.arrive(early_payment_discounts=[discount])
+        line = self.pay(-116.62)
+        self.assertEqual(self.checks(line, row)["Amount"], "fits")
+        late = self.pay(-116.62, day="2026-11-23")
+        self.assertEqual(self.checks(late, row)["Amount"], "off")
+
+    def test_several_bills_with_one_payment(self):
+        """Two bills less a credit note, all on the one payment."""
+        first = self.arrive()
+        second = self.arrive("R-20885.pdf", number="R-20885")
+        back = self.arrive("G-1.pdf", number="G-1000", kind="credit_note")
+        line, ids = self.pay(), [r.attachment for r in (first, second, back)]
+        told = line.ocost_compare(ids)
+        self.assertEqual(told["checks"][0]["fits"], "exact", told["checks"])
+        self.assertFalse(told["bill"])
+        moves = self.env["account.move"].browse(line.ocost_book(ids)["ids"])
+        self.assertEqual(len(moves), 3)
+        self.assertTrue(line.is_reconciled)
+        self.assertEqual(line.line_ids.reconciled_lines_ids.move_id, moves)
+        self.assertEqual(set(moves.mapped("state")), {"draft"})
+        with self.assertRaises(UserError):
+            self.pay().ocost_compare([back.attachment])
+
+    def test_another_payment_for_a_document(self):
+        row = self.arrive()
+        line, rent = self.pay(-20.0, "Coffee"), self.pay(-900.0, "Rent November")
+        keller = self.pay()
+        found = line.ocost_payments(attachment_ids=[row.attachment])
+        self.assertEqual(found[0]["id"], keller.id, "its amount first")
+        self.assertIn(rent.id, [x["id"] for x in found])
+        self.assertEqual([x["id"] for x in line.ocost_payments("rent")], [rent.id])
+        self.assertEqual([x["id"] for x in line.ocost_payments("900,00")], [rent.id])
+        self.book(keller)
+        self.assertNotIn(keller.id, [x["id"] for x in line.ocost_payments()])
+
+    def test_a_document_looked_for(self):
+        """Those of the payment's amount come first, contracts not at all."""
+        for name, gross, said in (
+            ("A.pdf", 20, {}),
+            ("B.pdf", 119, {}),
+            ("C.pdf", 119, {"kind": "contract"}),
+        ):
+            row = self.arrive(name, totals={"gross": gross}, number=name, **said)
+            self.ocost.pages[row.sha256] = ["scaffolding"]
+        found = self.pay().ocost_look("scaffolding")
+        self.assertEqual(
+            [(d["name"], d["same"]) for d in found], [("B.pdf", True), ("A.pdf", False)]
+        )
 
     def test_who_takes_it_itself(self):
         """A direct debit goes into an account no invoice prints."""
@@ -244,7 +295,7 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         with self.assertRaises(UserError):
             line.ocost_book(document)
         user.group_ids += self.env.ref("documents.group_documents_system")
-        move = self.env["account.move"].browse(line.ocost_book(document)["id"])
+        move = self.env["account.move"].browse(line.ocost_book(document)["ids"])
         self.assertEqual(move.create_uid, user)
         self.assertTrue(line.is_reconciled)
 

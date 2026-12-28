@@ -16,28 +16,29 @@
 }
 
 .o_ocost_bank_dialog {
-    .o_ocost_payment {
-        padding-bottom: map-get($spacers, 2);
-        border-bottom: $border-width solid $border-color;
+    .o_ocost_choices {
+        max-height: 24vh;
+        overflow: auto;
     }
 
-    .o_ocost_choices {
-        max-height: 50vh;
-        overflow: auto;
+    .o_ocost_on {
+        box-shadow: inset 3px 0 0 $primary;
+        background: rgba($primary, 0.08);
+    }
 
-        .o_ocost_on {
-            box-shadow: inset 3px 0 0 $primary;
-            background: rgba($primary, 0.08);
-        }
+    // What the payment says, and across from it what the document does.
+    .o_ocost_values {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: map-get($spacers, 2);
+        align-items: baseline;
+    }
+
+    .o_ocost_check[data-fits="off"] {
+        border-color: $warning !important;
     }
 
     .o_ocost_page {
         height: 45vh;
-    }
-
-    @include media-breakpoint-down(md) {
-        .o_ocost_checks {
-            font-size: 0.8em; // a day stays on one line
-        }
     }
 }

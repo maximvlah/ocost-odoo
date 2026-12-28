@@ -28,6 +28,23 @@ mark.o_ocost_hit {
     }
 }
 
+// How good a match is: a hint, quieter than what was found.
+.o_ocost_meter {
+    width: 2.5rem;
+    height: 0.6rem;
+}
+
+.o_ocost_filters {
+    width: 720px;
+    max-width: 92vw;
+    display: grid;
+    gap: 0 1.5rem;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 .o_ocost_search {
     // Where Odoo's own pages have their search.
     @include media-breakpoint-up(lg) {

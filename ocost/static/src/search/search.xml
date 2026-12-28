@@ -10,11 +10,20 @@
     <!-- One document found, on the page and in Ctrl K. -->
     <t t-name="ocost.Result">
         <span class="d-flex justify-content-between gap-3"><b class="text-truncate" t-esc="result.title"/><b t-if="result.amount" class="o_ocost_amount text-nowrap" t-esc="result.amount"/></span>
-        <span class="d-block text-muted small text-truncate" t-att-title="result.line" t-esc="result.line"/>
+        <span class="d-flex justify-content-between gap-3 text-muted small">
+            <span class="text-truncate" t-att-title="result.line" t-esc="result.line"/>
+            <span t-if="result.score" class="o_ocost_score d-inline-flex align-items-center gap-1 flex-none" t-att-title="result.why"><meter class="o_ocost_meter" min="0" max="1" t-att-value="result.score" aria-hidden="true"/><span class="visually-hidden">Match, from 0 to 1:</span><t t-esc="result.score.toFixed(2)"/></span>
+        </span>
         <span t-if="result.passages.length" class="o_ocost_found small">
             <span t-if="!result.words" class="o_ocost_alike badge rounded border fw-normal text-reset me-1">Similar in meaning</span>
             <t t-call="ocost.Passage"><t t-set="passage" t-value="result.passages[0]"/></t>
         </span>
+    </t>
+
+    <!-- Where a filter's span ends. -->
+    <t t-name="ocost.Until">
+        <span class="input-group-text">to</span>
+        <input t-att-type="field.type" class="form-control" min="0" step="any" aria-label="to" t-att-name="field.to" t-att-value="state.more[field.to]" t-on-change="(ev) => this.narrow(field.to, ev.target.value)"/>
     </t>
 
     <t t-name="ocost.Search">
@@ -48,9 +57,37 @@
                                 </div>
                             </t>
                         </Dropdown>
-                        <span t-foreach="this.state.chips" t-as="chip" t-key="chip.field" class="o_ocost_chip badge rounded-pill border fw-normal text-reset d-inline-flex align-items-center gap-1 px-3">
+                        <Dropdown t-if="info.connected" navigationOptions="keys">
+                            <button type="button" class="o_ocost_filter btn btn-light border"><i class="fa fa-filter me-1" aria-hidden="true"/>Filters<span t-if="filters" class="badge rounded-pill text-bg-primary ms-1" t-esc="filters"/></button>
+                            <t t-set-slot="content">
+                                <div class="o_ocost_filters p-3">
+                                    <fieldset t-foreach="groups" t-as="group" t-key="group_index">
+                                        <legend class="fs-6 fw-bold mb-2" t-esc="group.name"/>
+                                        <t t-foreach="group.fields" t-as="field" t-key="field_index">
+                                            <label t-if="field.choose" class="d-block mb-2"><t t-esc="field.name"/>
+                                                <select class="form-select" t-att-name="field.choose" t-on-change="(ev) => this.narrow(field.choose, ev.target.value)">
+                                                    <option value="" t-att-selected="!state.more[field.choose]"/>
+                                                    <option t-foreach="info.choices[field.choose]" t-as="choice" t-key="choice[0]" t-att-value="choice[0]" t-att-selected="state.more[field.choose] === choice[0]" t-esc="choice[1]"/>
+                                                </select>
+                                            </label>
+                                            <label t-elif="field.check" class="d-flex gap-2 align-items-center mb-2"><input type="checkbox" class="form-check-input mt-0" t-att-name="field.check" t-att-checked="state.more[field.check]" t-on-change="(ev) => this.narrow(field.check, ev.target.checked)"/> <t t-esc="field.name"/></label>
+                                            <div t-else="" class="mb-2"><t t-esc="field.name"/>
+                                                <div class="input-group" t-att-class="{ 'mb-1': field.type === 'date' }">
+                                                    <span class="input-group-text">from</span>
+                                                    <input t-att-type="field.type" class="form-control" min="0" step="any" aria-label="from" t-att-name="field.from" t-att-value="state.more[field.from]" t-on-change="(ev) => this.narrow(field.from, ev.target.value)"/>
+                                                    <t t-if="field.type !== 'date'" t-call="ocost.Until"/>
+                                                </div>
+                                                <div t-if="field.type === 'date'" class="input-group"><t t-call="ocost.Until"/></div>
+                                            </div>
+                                        </t>
+                                    </fieldset>
+                                    <button t-if="filters" type="button" class="o_ocost_clear btn btn-link p-0 text-start" t-on-click="clear">Clear the filters</button>
+                                </div>
+                            </t>
+                        </Dropdown>
+                        <span t-foreach="this.state.chips" t-as="chip" t-key="chip.field + (chip.keys ? '!' : '')" class="o_ocost_chip badge rounded-pill border fw-normal text-reset d-inline-flex align-items-center gap-1 px-3">
                             <t t-esc="chip.text"/>
-                            <button type="button" class="btn-close" t-att-aria-label="this.leavesOut(chip)" t-on-click="() => this.leaveOut(chip.field)"/>
+                            <button type="button" class="btn-close" t-att-aria-label="this.leavesOut(chip)" t-on-click="() => this.leaveOut(chip)"/>
                         </span>
                         <span t-if="state.results.length" class="o_ocost_count ms-auto text-muted" role="status" t-esc="count"/>
                     </div>
