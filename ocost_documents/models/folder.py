@@ -25,7 +25,7 @@ class OcostFolder(models.Model):
                     "type": "folder",
                     "folder_id": parent.id if parent else False,
                     "company_id": self.company_id.id,
-                    "owner_id": False,
+                    "owner_id": self.env.ref("base.user_root").id,
                 }
             )
             if not parent or self.kind in CLOSED:

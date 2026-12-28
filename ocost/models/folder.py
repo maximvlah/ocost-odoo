@@ -54,9 +54,13 @@ class OcostFolder(models.Model):
         "res.users", string="People who see it", domain=[("share", "=", False)]
     )
 
-    _ocost_uniq = models.Constraint(
-        "unique (connection_id, ocost_id)", "Each folder is there once."
-    )
+    _sql_constraints = [
+        (
+            "ocost_uniq",
+            "unique (connection_id, ocost_id)",
+            "Each folder is there once.",
+        )
+    ]
 
     @api.depends("name", "parent_id.complete_name")
     def _compute_complete_name(self):

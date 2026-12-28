@@ -1,23 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-inherit="account_accountant.BankRecStatementLine" t-inherit-mode="extension">
-        <xpath expr="//div[hasclass('o_grid_container')]" position="inside">
-            <OcostBankDocument t-if="!recordData.is_reconciled and !linesToReconcile.length" record="record"/>
+    <t t-inherit="account.BankRecoKanbanController" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_bank_rec_right_div')]/t" position="before">
+            <t t-if="state.bankRecStLineId" t-component="OcostBankDocument" id="state.bankRecStLineId"
+               records="model.root.records" mount="(id) => this.openRecord({ resId: id })"/>
         </xpath>
     </t>
 
     <t t-name="ocost_bank.Document">
-        <div t-if="told" class="o_ocost_bank small" t-on-click.stop="">
+        <div t-if="told and record and !record.data.is_reconciled" class="o_ocost_bank small border-bottom p-3">
             <div class="d-flex align-items-center gap-2 text-muted">
                 <t t-call="ocost.Mark"/>
-                <span class="o_ocost_said" t-esc="told.said"/>
-                <button t-if="!offered.length" type="button" class="o_ocost_choose btn btn-link btn-sm p-0"
-                        t-on-click="compare">
-                    <t t-if="told.documents.length">Choose</t>
-                    <t t-else="">Search</t>
-                </button>
+                <span t-if="state.matched === props.id" class="o_ocost_said">The bill is on the payment below. Check it, then validate.</span>
+                <t t-else="">
+                    <span class="o_ocost_said" t-esc="told.said"/>
+                    <button t-if="!offered.length" type="button" class="o_ocost_choose btn btn-link btn-sm p-0"
+                            t-on-click="compare">
+                        <t t-if="told.documents.length">Choose</t>
+                        <t t-else="">Search</t>
+                    </button>
+                </t>
             </div>
-            <div t-if="offered.length" class="o_ocost_document d-flex flex-wrap align-items-center gap-2 mt-1">
+            <div t-if="offered.length and state.matched !== props.id" class="o_ocost_document d-flex flex-wrap align-items-center gap-2 mt-1">
                 <div class="flex-grow-1 min-w-0">
                     <t t-foreach="offered" t-as="document" t-key="document.id">
                         <div class="text-truncate">
@@ -26,15 +30,17 @@
                         </div>
                         <div class="text-truncate text-muted" t-att-title="document.line" t-esc="document.line"/>
                     </t>
+                    <div t-if="bill === 'draft'" class="o_ocost_draft">Its bill is a draft: check and post it, then match it here.</div>
                 </div>
                 <button type="button" class="o_ocost_compare btn btn-secondary btn-sm"
                         t-on-click="compare">Compare</button>
                 <button type="button" class="o_ocost_book btn btn-sm"
                         t-att-class="told.sure ? 'btn-primary' : 'btn-secondary'"
                         t-att-disabled="state.busy" t-on-click="book">
-                    <t t-if="offered.length > 1">Match all of them</t>
-                    <t t-elif="offered[0].bill">Match its bill</t>
-                    <t t-else="">Create draft bill</t>
+                    <t t-if="!bill">Create draft bill</t>
+                    <t t-elif="bill === 'draft'">Open draft bill</t>
+                    <t t-elif="offered.length > 1">Match all of them</t>
+                    <t t-else="">Match its bill</t>
                 </button>
             </div>
         </div>

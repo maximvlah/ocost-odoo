@@ -4,7 +4,7 @@ from odoo.tools import float_repr
 from odoo.addons.ocost.client import Json
 
 # What Ocost shows of an expense, or what changes with it.
-TOLD = {"name", "date", "state", "approval_state", "payment_mode", "account_move_id"}
+TOLD = {"name", "date", "state", "sheet_id", "payment_mode"}
 TOLD |= {"total_amount_currency", "currency_id", "split_expense_origin_id"}
 ENTRY = "account.move of an expense"  # How the outbox is told of one.
 
@@ -19,7 +19,7 @@ class OcostOutbox(models.Model):
         expenses = self.env["hr.expense"].browse(noted.pop("hr.expense", ()))
         entries = list(noted.pop(ENTRY, ()))
         if entries:
-            expenses |= expenses.search([("account_move_id", "in", entries)])
+            expenses |= expenses.search([("sheet_id.account_move_ids", "in", entries)])
         rows = expenses.exists()._ocost_lines().file_id
         if rows:
             noted.setdefault(None, set()).update(
@@ -30,6 +30,16 @@ class OcostOutbox(models.Model):
 
 class HrExpense(models.Model):
     _inherit = "hr.expense"
+
+    # Odoo 19 has it itself.
+    split_expense_origin_id = fields.Many2one(
+        "hr.expense",
+        string="Origin Split Expense",
+        index="btree_not_null",
+        copy=False,
+        readonly=True,
+        help="The expense this one was split off.",
+    )
 
     def _write_multi(self, vals_list):
         res = super()._write_multi(vals_list)
@@ -81,10 +91,15 @@ class HrExpense(models.Model):
             record["facts"] = {**facts, "document_id": line.document_id}
         return record
 
+    def _ocost_entry(self):
+        """Its entry in the books, which is its whole report's."""
+        entries = self.sheet_id.account_move_ids
+        return entries.filtered(lambda m: m.state != "cancel")[:1] or entries[:1]
+
     def _ocost_expense_facts(self) -> Json:
         """What became of it. Paid back is only what its own entry says: the
         expense's state says so of a cancelled one and of the company's card."""
-        move, day = self.account_move_id, fields.Date.to_string
+        move, day = self._ocost_entry(), fields.Date.to_string
         state = {"posted": "posted", "cancel": "cancelled"}.get(move.state, "draft")
         facts = {
             "state": "refused" if self.state == "refused" else state,
@@ -102,6 +117,19 @@ class HrExpense(models.Model):
             days = move._get_reconciled_amls().mapped("date")
             facts["paid_on"] = day(max(days)) if days else None
         return facts
+
+
+class HrExpenseSplitWizard(models.TransientModel):  # pylint: disable=no-wizard-in-models
+    _inherit = "hr.expense.split.wizard"
+
+    def action_split_expense(self):
+        """Odoo 18 doesn't keep what was split off which."""
+        res = super().action_split_expense()
+        [[_field, _in, ids]] = res["domain"]
+        parts = self.env["hr.expense"].browse(ids) - self.expense_id
+        origin = self.expense_id.split_expense_origin_id or self.expense_id
+        parts.split_expense_origin_id = origin
+        return res
 
 
 class AccountMove(models.Model):

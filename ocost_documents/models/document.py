@@ -1,6 +1,7 @@
 from collections import defaultdict
 
 from odoo import models
+from odoo.osv.expression import AND
 
 from odoo.addons.ocost.models.folder import CLOSED
 
@@ -34,7 +35,7 @@ class DocumentsDocument(models.Model):
         """Sharing a folder shares all below it. Not so the folders with
         confidential files: each is shared on its own, never by the way."""
         apart = self.browse()
-        if not kwargs.get("no_propagation"):
+        if not self.env.context.get("ocost_alone"):
             # sudo: they are to stay as they are, seen or not.
             apart = self.sudo()._ocost_closed_below()
         before = {document: document._ocost_access() for document in apart}
@@ -92,12 +93,18 @@ class DocumentsDocument(models.Model):
             change |= {p: v for p, v in people.items() if now[2].get(p) != v}
             alike[internal, link, frozenset(change.items())] |= document
         for (internal, link, change), documents in alike.items():
-            documents.action_update_access_rights(
+            documents.with_context(ocost_alone=True).action_update_access_rights(
                 access_internal=internal,
                 access_via_link=link,
                 partners=dict(change) or None,
-                no_propagation=True,
             )
+
+    def _get_access_update_domain(self):
+        """Odoo 18 always goes on to all below: not with `ocost_alone`."""
+        domain = super()._get_access_update_domain()
+        if self.env.context.get("ocost_alone"):
+            domain = AND([domain, [("id", "in", self.ids)]])
+        return domain
 
     # What goes to Ocost
 

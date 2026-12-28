@@ -69,7 +69,10 @@ class Base(models.AbstractModel):
         if "hr.expense" not in self.env:
             return False
         entry = self.sudo()  # only whether there is one
-        if entry.expense_ids:
+        if entry.expense_sheet_id:
+            return True
+        # Cancelled or reversed, its lines still say which expenses they are of.
+        if self._name == "account.move" and entry.line_ids.expense_id:
             return True
         if self._name == "account.move" and entry.move_type not in (
             "entry",

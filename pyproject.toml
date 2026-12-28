@@ -2,7 +2,7 @@
 name = "ocost-odoo"
 version = "0"
 description = "The tools this repository is checked with; Odoo loads the modules itself"
-requires-python = ">=3.10"  # What Odoo 19 needs (odoo/release.py, MIN_PY_VERSION).
+requires-python = ">=3.10"  # What Odoo 18 needs (odoo/release.py, MIN_PY_VERSION).
 
 [tool.uv]
 package = false
@@ -42,7 +42,7 @@ ignore = [
     "TRY003",  # An error for a person is a sentence, said where it happens.
     "TRY300",  # `return` in `try` reads as it runs.
     "TRY301",  # A refusal raised and caught here is how the job says "wait".
-    "UP017",  # `timezone.utc`: one text for Odoo 19 (Python 3.10) and 20.
+    "UP017",  # `timezone.utc`: one text for Odoo 18 (Python 3.10) to 20.
     "RUF001", "RUF002", "RUF003",  # Arrows, quotes and dashes are meant.
     "RUF012",  # Odoo reads a model's class attributes; nobody changes them.
     "ARG002",  # What Odoo or a module above calls has its arguments.

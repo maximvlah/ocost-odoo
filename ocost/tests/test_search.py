@@ -82,7 +82,7 @@ class TestSearch(OcostCase):
         )
         self.run_job()
         self.assertNotIn("Few.pdf", self.names("lift"))
-        self.clerk.group_ids += group
+        self.clerk.groups_id += group
         self.assertIn("Few.pdf", self.names("lift"))
 
     def test_public_files_follow_their_record_too(self):

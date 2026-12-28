@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0+e-20261215\n"
+"Project-Id-Version: Odoo Server 18.0+e-20261223\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -51,11 +51,7 @@ msgid "Created on"
 msgstr ""
 
 #. module: ocost_expense
-#: model:ir.model.fields,field_description:ocost_expense.field_account_move__display_name
-#: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__display_name
 #: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__display_name
-#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__display_name
-#: model:ir.model.fields,field_description:ocost_expense.field_ocost_outbox__display_name
 msgid "Display Name"
 msgstr ""
 
@@ -77,13 +73,22 @@ msgstr ""
 #. module: ocost_expense
 #: model:ir.model,name:ocost_expense.model_hr_expense
 #: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__expense_id
-#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__expense_ids
 msgid "Expense"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model,name:ocost_expense.model_hr_expense_split_wizard
+msgid "Expense Split Wizard"
 msgstr ""
 
 #. module: ocost_expense
 #: model:ir.model,name:ocost_expense.model_ocost_expense
 msgid "Expense from Ocost"
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__expense_ids
+msgid "Expenses"
 msgstr ""
 
 #. module: ocost_expense
@@ -108,11 +113,7 @@ msgid "Here it is the expense of %s."
 msgstr ""
 
 #. module: ocost_expense
-#: model:ir.model.fields,field_description:ocost_expense.field_account_move__id
-#: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__id
 #: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__id
-#: model:ir.model.fields,field_description:ocost_expense.field_ocost_file__id
-#: model:ir.model.fields,field_description:ocost_expense.field_ocost_outbox__id
 msgid "ID"
 msgstr ""
 
@@ -181,6 +182,11 @@ msgid "Odoo has it as another employee's."
 msgstr ""
 
 #. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__split_expense_origin_id
+msgid "Origin Split Expense"
+msgstr ""
+
+#. module: ocost_expense
 #: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__other
 msgid "Other"
 msgstr ""
@@ -209,6 +215,11 @@ msgstr ""
 #. module: ocost_expense
 #: model:ir.model.fields,help:ocost_expense.field_ocost_expense__document_id
 msgid "The document's id in Ocost."
+msgstr ""
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_hr_expense__split_expense_origin_id
+msgid "The expense this one was split off."
 msgstr ""
 
 #. module: ocost_expense

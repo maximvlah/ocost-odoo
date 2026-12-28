@@ -33,7 +33,7 @@ class WithPayments:
     def start_ocost(cls):
         res = super().start_ocost()
         cls.company = cls.company_data["company"]
-        cls.env.user.group_ids += cls.env.ref("documents.group_documents_system")
+        cls.env.user.groups_id += cls.env.ref("documents.group_documents_system")
         cls.connection.company_id = cls.company
         cls.connection.instance = cls.connection._this_instance()
         cls.env.registry.clear_cache()
@@ -73,6 +73,23 @@ class WithPayments:
             }
         )
 
+    def settle(self, line, *rows):
+        """What a person does then: posts the drafts, and validates what Ocost
+        put into Odoo's own form of the payment."""
+        ids = line.ocost_book([r.attachment for r in rows], checked=True)["ids"]
+        moves = self.env["account.move"].browse(ids)
+        for move in moves.filtered(lambda m: m.state == "draft"):
+            move.partner_id = move.partner_id or self.partner_a
+            move.action_post()
+        # Beside its bill the file is another attachment.
+        ids = [r.attachment for r in rows]
+        lines = line.ocost_book(ids, checked=True)["lines"]
+        form = self.env["bank.rec.widget"].with_context(default_st_line_id=line.id)
+        form = form.new({})
+        form._action_add_new_amls(self.env["account.move.line"].browse(lines))
+        form._action_validate()
+        return moves
+
 
 @tagged("post_install", "-at_install")
 class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
@@ -101,16 +118,18 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         self.assertEqual((move.move_type, move.state), ("in_invoice", "draft"))
         self.assertEqual((move.ref, move.amount_total), ("R-20884", 119))
         self.assertEqual(move.invoice_line_ids.tax_ids, self.vat)
-        self.assertEqual((move.partner_id, line.partner_id), (keller, keller))
-        self.assertTrue(line.is_reconciled)
-        self.assertIn(move, line.line_ids.reconciled_lines_ids.move_id)
+        self.assertEqual(move.partner_id, keller)
+        self.assertFalse(line.is_reconciled, "Odoo 18 matches no drafts")
+        self.assertEqual(self.told(line)["documents"][0]["bill"], "draft")
         self.assertEqual((row.res_model, row.res_id), (move._name, move.id))
         self.assertEqual(move.message_main_attachment_id.id, row.attachment)
         self.assertEqual(len(move.attachment_ids), 1)
         if "extract_state" in move:
             self.assertEqual(move.extract_state, "no_extract_requested")
-        move.action_post()
+        self.assertEqual(self.settle(line, row), move)
         self.assertTrue(line.is_reconciled)
+        self.assertEqual(line.partner_id, keller)
+        self.assertIn(move, line.line_ids._all_reconciled_lines().move_id)
         self.assertEqual(self.pay().ocost_documents().popitem()[1]["documents"], [])
 
     def test_the_draft_that_came_by_itself(self):
@@ -118,11 +137,15 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         row = self.arrive(old=False)
         self.assertEqual(row.res_model, "account.move")
         line = self.pay()
-        self.assertTrue(self.told(line)["documents"][0]["bill"])
-        self.assertTrue(line.ocost_compare(row.attachment)["bill"])
+        self.assertEqual(self.told(line)["documents"][0]["bill"], "draft")
+        self.assertEqual(line.ocost_compare(row.attachment)["bill"], "draft")
         move = self.book(line)
         self.assertEqual((move.id, move.amount_total), (row.res_id, 119))
         self.assertEqual(move.state, "draft")
+        move.partner_id = self.partner_a
+        move.action_post()
+        self.assertEqual(self.told(line)["documents"][0]["bill"], "posted")
+        self.settle(line, row)
         self.assertTrue(line.is_reconciled)
 
     def test_the_same_amount_every_month(self):
@@ -192,9 +215,8 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         self.assertEqual(self.checks(line, row)["Account"], "off")
         told = line.ocost_book(row.attachment)
         self.assertIn("off", [c["fits"] for c in told["checks"]])
-        self.assertFalse(line.is_reconciled)
+        self.assertNotIn("ids", told)
         self.assertTrue(line.ocost_book(row.attachment, checked=True)["ids"])
-        self.assertTrue(line.is_reconciled)
 
     def test_less_the_discount(self):
         discount = {"percent": 2, "days": 10, "due_date": "2026-11-22"}
@@ -209,15 +231,25 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         first = self.arrive()
         second = self.arrive("R-20885.pdf", number="R-20885")
         back = self.arrive("G-1.pdf", number="G-1000", kind="credit_note")
-        line, ids = self.pay(), [r.attachment for r in (first, second, back)]
+        line, rows = self.pay(), (first, second, back)
+        ids = [r.attachment for r in rows]
         told = line.ocost_compare(ids)
         self.assertEqual(told["checks"][0]["fits"], "exact", told["checks"])
         self.assertFalse(told["bill"])
-        moves = self.env["account.move"].browse(line.ocost_book(ids)["ids"])
+        booked = line.ocost_book(ids)
+        moves = self.env["account.move"].browse(booked["ids"])
+        self.assertEqual(set(moves.mapped("state")), {"draft"})
+        self.assertFalse(booked["lines"])
+        moves[0].partner_id = self.partner_a
+        moves[0].action_post()
+        ids = [r.attachment for r in rows]
+        self.assertFalse(line.ocost_book(ids)["lines"], "all of them or none")
+        self.assertEqual(self.settle(line, *rows), moves)
         self.assertEqual(len(moves), 3)
         self.assertTrue(line.is_reconciled)
-        self.assertEqual(line.line_ids.reconciled_lines_ids.move_id, moves)
-        self.assertEqual(set(moves.mapped("state")), {"draft"})
+        self.assertEqual(
+            line.line_ids._all_reconciled_lines().move_id - line.move_id, moves
+        )
         with self.assertRaises(UserError):
             self.pay().ocost_compare([back.attachment])
 
@@ -230,7 +262,7 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         self.assertIn(rent.id, [x["id"] for x in found])
         self.assertEqual([x["id"] for x in line.ocost_payments("rent")], [rent.id])
         self.assertEqual([x["id"] for x in line.ocost_payments("900,00")], [rent.id])
-        self.book(keller)
+        self.settle(keller, row)
         self.assertNotIn(keller.id, [x["id"] for x in line.ocost_payments()])
 
     def test_a_document_looked_for(self):
@@ -266,7 +298,7 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
             with self.assertRaises(UserError):
                 line.ocost_book(row.attachment, checked=True)
         row = self.arrive()
-        self.book(line)
+        self.settle(line, row)
         with self.assertRaises(UserError):
             self.pay().ocost_book(row.attachment, checked=True)
 
@@ -294,10 +326,9 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         self.assertFalse(line.ocost_documents()[line.id]["documents"])
         with self.assertRaises(UserError):
             line.ocost_book(document)
-        user.group_ids += self.env.ref("documents.group_documents_system")
+        user.groups_id += self.env.ref("documents.group_documents_system")
         move = self.env["account.move"].browse(line.ocost_book(document)["ids"])
         self.assertEqual(move.create_uid, user)
-        self.assertTrue(line.is_reconciled)
 
     def test_a_tax_nobody_can_say(self):
         """Then the sum is right, and the bill says what is missing."""
@@ -315,12 +346,11 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         move = self.book(line)
         self.assertEqual((move.amount_untaxed, move.amount_total), (100.01, 119.02))
         self.assertEqual(move.invoice_line_ids.tax_ids, self.vat)
-        self.assertTrue(line.is_reconciled)
 
     def test_a_credit_note(self):
-        self.arrive(kind="credit_note")
+        row = self.arrive(kind="credit_note")
         line = self.pay(119.0)
-        move = self.book(line)
+        move = self.settle(line, row)
         self.assertEqual((move.move_type, move.amount_total), ("in_refund", 119))
         self.assertTrue(line.is_reconciled)
 
@@ -329,9 +359,8 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         self.env["res.partner"].create(
             {"name": "Keller", "vat": "DE111111117", "is_company": True}
         )
-        self.arrive()
-        first = self.pay()
-        self.book(first)
+        row = self.arrive()
+        self.settle(self.pay(), row)
         self.arrive("Copy.pdf")
         self.assertFalse(self.told(self.pay())["documents"])
 

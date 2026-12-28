@@ -13,7 +13,7 @@
     <record id="action_settings" model="ir.actions.server">
         <field name="name">Ocost settings</field>
         <field name="model_id" ref="model_ocost_connection"/>
-        <field name="group_ids" eval="[Command.link(ref('base.group_system'))]"/>
+        <field name="groups_id" eval="[Command.link(ref('base.group_system'))]"/>
         <field name="state">code</field>
         <field name="code">action = model.action_settings()</field>
     </record>

@@ -136,8 +136,9 @@ export class OcostBankDialog extends Component {
         this.state.busy = true;
         try {
             const { id } = this.state.payment;
-            await this.props.book(id, this.ids);
-            const next = goOn && this.props.next(id);
+            const matched = await this.props.book(id, this.ids, this.state.told.bill === "draft");
+            // On the payment, it waits in Odoo's own form for a person to validate.
+            const next = goOn && !matched && this.props.next(id);
             if (!next) {
                 this.props.close();
                 return;

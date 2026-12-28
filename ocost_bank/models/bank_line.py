@@ -4,10 +4,11 @@ import time
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import timedelta
+from typing import Literal
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from odoo.fields import Domain
+from odoo.osv.expression import OR
 from odoo.tools import format_amount, format_date
 
 from odoo.addons.base.models.res_bank import sanitize_account_number
@@ -83,7 +84,8 @@ class AccountBankStatementLine(models.Model):
             for hit, places, move in found:
                 result = Connection._result(hit, places)
                 # What was found by its sum has no words to mark in it.
-                documents.append({**result, "passages": [], "bill": bool(move)})
+                bill = self._ocost_bill([move])
+                documents.append({**result, "passages": [], "bill": bill})
             told[line.id] = {"said": said, "sure": sure, "documents": documents}
         return told
 
@@ -110,20 +112,22 @@ class AccountBankStatementLine(models.Model):
         self.ensure_one()
         self.check_access("read")
         words = (query or "").strip()
-        domain = Domain("journal_id", "=", self.journal_id.id)
-        domain &= Domain("is_reconciled", "=", False) & Domain("id", "!=", self.id)
+        domain = [
+            ("journal_id", "=", self.journal_id.id),
+            ("is_reconciled", "=", False),
+            ("id", "!=", self.id),
+        ]
         if words:
-            named = Domain("payment_ref", "ilike", words)
-            named |= Domain("partner_name", "ilike", words)
-            named |= Domain("partner_id", "ilike", words)
+            names = ("payment_ref", "partner_name", "partner_id")
+            named: list[list] = [[(name, "ilike", words)] for name in names]
             if re.fullmatch(r"-?[\d.,' ]+", words):
-                named |= Domain("amount", "in", self._ocost_read(words))
-            domain &= named
+                named.append([("amount", "in", self._ocost_read(words))])
+            domain += OR(named)
         same = self.browse()
         if attachment_ids:
             chosen = self._ocost_chosen(attachment_ids)
             owed = self._ocost_owed([document for _row, document in chosen])
-            asked = domain & Domain("amount", "=", owed if self.amount > 0 else -owed)
+            asked = [*domain, ("amount", "=", owed if self.amount > 0 else -owed)]
             same = self.search(asked, limit=SHOWN, order="internal_index desc")
         lines = self.search(domain, limit=SHOWN, order="internal_index desc")
         lines = same | lines
@@ -154,13 +158,15 @@ class AccountBankStatementLine(models.Model):
         return {
             "payment": self._ocost_payment(),
             "checks": self._ocost_checks([document for _row, document in chosen]),
-            "bill": all(row._its_bill() for row, _document in chosen),
+            "bill": self._ocost_bill([row._its_bill() for row, _document in chosen]),
         }
 
     def ocost_book(self, attachment_ids: Ids, checked: bool = False) -> Json:
-        """The documents a person chose for this payment: their draft bills,
-        made now where there is none, go on the payment. None is ever posted.
-        Where something doesn't fit, they see it first (`checked`)."""
+        """The documents a person chose for this payment: `lines` of their
+        bills, for Odoo's own form of the payment, where they validate. Odoo 18
+        matches posted bills only and none is ever posted here: a draft, made now
+        where there is none, waits for a person. Where something doesn't fit,
+        they see it first (`checked`)."""
         self.check_access("write")
         self.env["account.move"].check_access("create")
         chosen = self._ocost_chosen(attachment_ids)
@@ -179,11 +185,21 @@ class AccountBankStatementLine(models.Model):
                 )
             moves |= move
             lines |= unpaid
-        self.set_line_bank_statement_line(lines.ids)
+        posted = all(move.state == "posted" for move in moves)
         return {
             "ids": moves.ids,
             "name": ", ".join(m.display_name or "" for m in moves),
+            "lines": lines.ids if posted else [],
         }
+
+    @api.model
+    def _ocost_bill(self, moves: list) -> str | Literal[False]:
+        """How far the documents' bills are: all `posted`, a `draft` among them,
+        or one that isn't there yet."""
+        states = [move.sudo().state if move else False for move in moves]
+        if not all(states):
+            return False
+        return "posted" if set(states) == {"posted"} else "draft"
 
     def _ocost_chosen(self, attachment_ids: Ids) -> list[tuple]:
         """The files, where this person may open them and they can still be
@@ -345,7 +361,9 @@ class AccountBankStatementLine(models.Model):
     def _ocost_told(self) -> Json:
         """This payment as Ocost keeps it."""
         currency = self.currency_id
-        bills = self.sudo().line_ids.reconciled_lines_ids.move_id
+        lines = self.sudo().line_ids
+        bills = lines.matched_debit_ids.debit_move_id.move_id
+        bills |= lines.matched_credit_ids.credit_move_id.move_id
         # sudo: which files Ocost has of its bills.
         files = (
             self.env["ocost.file"]
@@ -368,7 +386,7 @@ class AccountBankStatementLine(models.Model):
             "purpose": (self.payment_ref or "")[:2000] or None,
             "booking_text": (self.transaction_type or "")[:200] or None,
             "name": name[:300] or None,
-            "iban": (self.sanitized_account_number or "")[:50] or None,
+            "iban": (sanitize_account_number(self.account_number) or "")[:50] or None,
             "matched": self.is_reconciled,
             "files": sorted(set(files.mapped("ocost_id")))
             if self.is_reconciled
@@ -626,7 +644,7 @@ class AccountBankStatementLine(models.Model):
     def _ocost_check_account(self, document: Json) -> list[Json]:
         """Paid into the account the document names, else into another: its
         bank details may have been changed on the way."""
-        paid = (self.sanitized_account_number or "").upper()
+        paid = sanitize_account_number(self.account_number) or ""
         payment = document.get("payment") or {}
         asked = sanitize_account_number(payment.get("iban") or "")
         debit = DEBIT.search(f"{self.transaction_type or ''} {self.payment_ref or ''}")

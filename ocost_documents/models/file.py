@@ -21,7 +21,7 @@ class OcostFile(models.Model):
                 "raw": content,
                 "folder_id": self.folder_id._document().id,
                 "company_id": self.company_id.id,
-                "owner_id": False,
+                "owner_id": self.env.ref("base.user_root").id,
             }
         )
         return document.attachment_id
@@ -41,7 +41,7 @@ class OcostFile(models.Model):
                     "attachment_id": attachment.id,
                     "folder_id": folder.id,
                     "company_id": self.company_id.id,
-                    "owner_id": False,
+                    "owner_id": self.env.ref("base.user_root").id,
                 }
             )
         return res

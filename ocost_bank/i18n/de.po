@@ -216,12 +216,6 @@ msgid "Ocost: send bank payments"
 msgstr "Ocost: Bankzahlungen senden"
 
 #. module: ocost_bank
-#. odoo-javascript
-#: code:addons/ocost_bank/static/src/bank_document.js:0
-msgid "On the payment, not posted yet: %s"
-msgstr "Der Zahlung zugeordnet, noch nicht gebucht: %s"
-
-#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "One of these %s documents, says Ocost."
@@ -471,3 +465,32 @@ msgstr "derselbe Tag"
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 msgid "… and next"
 msgstr "… und weiter"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Its bill is a draft: check and post it, then match it here."
+msgstr ""
+"Die Rechnung ist ein Entwurf: prüfen und buchen Sie sie, dann ordnen Sie sie"
+" hier zu."
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "Open draft bill"
+msgstr "Rechnungsentwurf öffnen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.xml:0
+msgid "The bill is on the payment below. Check it, then validate."
+msgstr ""
+"Die Rechnung steht unten bei der Zahlung. Prüfen Sie sie und bestätigen Sie "
+"dann."
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_document.js:0
+msgid "A draft bill, to be checked and posted: %s"
+msgstr "Ein Rechnungsentwurf, bitte prüfen und buchen: %s"

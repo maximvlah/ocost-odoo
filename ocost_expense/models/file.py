@@ -4,11 +4,13 @@ from odoo import api, fields, models
 
 from odoo.addons.ocost.client import Json, OcostError
 
+from .expense import EDITABLE
+
 
 class OcostFile(models.Model):
     _inherit = "ocost.file"
 
-    expense_ids = fields.One2many("ocost.expense", "file_id")
+    expense_ids = fields.One2many("ocost.expense", "file_id", string="Expenses")
 
     @api.model
     def _bring_all(self):
@@ -18,7 +20,7 @@ class OcostFile(models.Model):
     def _expense_open(self) -> bool:
         lines = self.expense_ids
         if lines.expense_id:
-            return any(e.state == "draft" for e in lines.expense_id)
+            return any(e.state in EDITABLE for e in lines.expense_id)
         if self.expense != "yes" or any(lines.mapped("made")):
             return False
         # Waits, or beside a bill that is no booking yet or no more.
@@ -31,7 +33,7 @@ class OcostFile(models.Model):
         """Each becomes a draft expense of whose it is; one that only belongs
         to another lies with that one."""
         mine, Line = self | self._alike(), self.env["ocost.expense"]
-        if self._entry().expense_ids:
+        if self._entry().expense_sheet_id:
             return False  # The expense's own entry in the books, with its copy.
         for one in found:
             if one.get("part_of"):
@@ -84,7 +86,7 @@ class OcostFile(models.Model):
         return self.filtered(
             lambda r: (
                 r._entry()
-                and not r._entry().expense_ids
+                and not r._entry().expense_sheet_id
                 and r._entry().state != "cancel"
             )
         )

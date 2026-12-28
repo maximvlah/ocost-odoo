@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0+e-20261223\n"
+"Project-Id-Version: Odoo Server 18.0+e-20261223\n"
 "Report-Msgid-Bugs-To: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -550,13 +550,11 @@ msgid "Discount to take"
 msgstr ""
 
 #. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ir_attachment__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_outbox__display_name
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__display_name
-#: model:ir.model.fields,field_description:ocost.field_res_partner__display_name
 msgid "Display Name"
 msgstr ""
 
@@ -834,13 +832,11 @@ msgid "Holds “%s”"
 msgstr ""
 
 #. module: ocost
-#: model:ir.model.fields,field_description:ocost.field_ir_attachment__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_folder__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_outbox__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_scope__id
-#: model:ir.model.fields,field_description:ocost.field_res_partner__id
 msgid "ID"
 msgstr ""
 
@@ -1667,6 +1663,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
 msgid "Says it in another form"
+msgstr ""
+
+#. module: ocost
+#: model:ir.model,name:ocost.model_ir_cron
+msgid "Scheduled Actions"
 msgstr ""
 
 #. module: ocost

@@ -1,12 +1,5 @@
-// Inside Odoo's grid of a payment: under its text, up to its amount.
+// Above Odoo's own form of the chosen payment.
 .o_ocost_bank {
-    grid-column: 1 / -1;
-    min-width: 0;
-
-    @include media-breakpoint-up(md) {
-        grid-column: 2 / 5;
-    }
-
     .o_ocost_document {
         padding: map-get($spacers, 2);
         border: $border-width solid $border-color;

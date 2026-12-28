@@ -76,7 +76,7 @@ class TestFolders(WithOcost, HttpCase):
         ways = {"search": file.id in [r["id"] for r in ask("lift")["results"]]}
         with self.ocost_down():
             ways["name"] = file.id in [r["id"] for r in ask(word)["results"]]
-        ways["id"] = file.has_access("read")
+        ways["id"] = bool(file._filter_attachment_access(file.ids))
         ways["list"] = bool(env["ir.attachment"].search([("id", "=", file.id)]))
         pages = {"download": f"/web/content/{file.id}?download=1"}
         pages["preview"] = f"/web/content/{file.id}"

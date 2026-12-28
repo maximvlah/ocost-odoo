@@ -16,8 +16,7 @@ class TestTold(WithPayments, OcostCase, AccountTestInvoicingCommon):
         self.journal.ocost_bank = True
 
     def tell(self):
-        self.env.ref("ocost_bank.cron_tell").method_direct_trigger()
-        self.env.invalidate_all()
+        self.trigger(self.env.ref("ocost_bank.cron_tell"))
         return self.ocost.bank.get(f"account.journal,{self.journal.id}", {}).get(
             "lines", {}
         )
@@ -49,7 +48,7 @@ class TestTold(WithPayments, OcostCase, AccountTestInvoicingCommon):
         before = self.calls()
         self.tell()
         self.assertEqual(self.calls(), before, "nothing changed")
-        line.ocost_book(row.attachment, checked=True)
+        self.settle(line, row)
         said = self.tell()[self.told_as(line)]
         self.assertEqual((said["matched"], said["files"]), (True, [row.ocost_id]))
         line.action_undo_reconciliation()

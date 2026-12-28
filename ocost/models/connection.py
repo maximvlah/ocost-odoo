@@ -127,9 +127,13 @@ class OcostConnection(models.Model):
         "ocost.scope", compute="_compute_scope", inverse="_inverse_scope"
     )
 
-    _company_uniq = models.Constraint(
-        "unique (company_id)", "A company has one connection to Ocost."
-    )
+    _sql_constraints = [
+        (
+            "company_uniq",
+            "unique (company_id)",
+            "A company has one connection to Ocost.",
+        )
+    ]
 
     # What the rest of Odoo asks, at every upload: kept in memory.
 

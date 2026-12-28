@@ -225,3 +225,13 @@ msgstr "In Odoo gehört sie einem anderen Mitarbeiter."
 #: model:ir.model.fields,field_description:ocost_expense.field_ocost_expense__other
 msgid "Other"
 msgstr "Andere Person"
+
+#. module: ocost_expense
+#: model:ir.model.fields,help:ocost_expense.field_hr_expense__split_expense_origin_id
+msgid "The expense this one was split off."
+msgstr "Die Ausgabe, von der diese abgeteilt wurde."
+
+#. module: ocost_expense
+#: model:ir.model.fields,field_description:ocost_expense.field_hr_expense__split_expense_origin_id
+msgid "Origin Split Expense"
+msgstr "Ursprüngliche Ausgabe"

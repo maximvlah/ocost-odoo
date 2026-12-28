@@ -10,7 +10,7 @@ Find every document in Odoo by its words and its meaning, scans too. Files go be
 > [!NOTE]
 > The addon is ready to look at. Connecting it to Ocost opens soon.
 
-**Needs:** Odoo 19 (branch `19.0`) or Odoo 20 (branch `20.0`), Community or Enterprise, on your own server or Odoo.sh, and an Ocost account.
+**Needs:** Odoo 18, 19 or 20 (branches `18.0`, `19.0` and `20.0`), Community or Enterprise, on your own server or Odoo.sh, and an Ocost account.
 
 **Documentation:** [installing, connecting and using it](https://ocost.io/docs/en/odoo) ([auf Deutsch](https://ocost.io/docs/de/odoo)) and [the API behind it](https://ocost.io/docs/en/odoo-api).
 
@@ -21,7 +21,7 @@ Find every document in Odoo by its words and its meaning, scans too. Files go be
 | `ocost_purchase` | A delivery note goes on its receipt, a confirmation on its order |
 | `ocost_expense` | What somebody paid with their own money becomes their draft expense with its receipt, never a bill |
 | `ocost_documents` | Enterprise's Documents app: its files too, and the folder "Ocost" in it |
-| `ocost_bank` | Enterprise's bank matching: beside a payment nothing is booked for, what it was for: one bill, several, or one less its discount. A dialog compares them and finds another document or payment. Draft bills in one click, never posted |
+| `ocost_bank` | Enterprise's bank matching: beside a payment nothing is booked for, what it was for: one bill, several, or one less its discount. A dialog compares them and finds another document or payment. Draft bills in one click, never posted. Odoo 18 matches posted bills only: post the draft, then match it |
 
 The last five install themselves where their app is. One that comes new with an update doesn't: where Expenses was there before, install "Receipts to Expenses" in Apps once, and where Accounting was, "Documents for Bank Payments".
 
@@ -63,12 +63,12 @@ Report a security problem to hello@ocost.io, never in an issue. We answer there.
 
 You need Docker, [just](https://just.systems) and [uv](https://docs.astral.sh/uv/), and for the browser tests a Chromium (Playwright's, or name its folder in `CHROME_DIR`).
 
-- `just test 19.0 community` runs the tests beside a small Ocost of their own (`ocost/tests/fake_ocost.py`). `just demo` starts Odoo with a made-up company, `just down` stops everything. Nothing here ever calls the real Ocost.
+- `just test 18.0 community` runs the tests beside a small Ocost of their own (`ocost/tests/fake_ocost.py`). `just demo` starts Odoo with a made-up company, `just down` stops everything. Nothing here ever calls the real Ocost.
 - `just check` runs what every pull request is checked with: ruff (format and lint), ty (types, against Odoo Community's own code) and OCA's rules. `just fix` puts right what the tools can. The tools come through uv, in the versions of `uv.lock`; the addon itself needs nothing Odoo doesn't bring.
-- `enterprise` in place of `community` needs your own licensed copy of Odoo Enterprise: name the folder above its `19.0` in `ODOO_ENTERPRISE`. It is read and never written. None of it may be copied in here.
+- `enterprise` in place of `community` needs your own licensed copy of Odoo Enterprise: name the folder above its `18.0` in `ODOO_ENTERPRISE`. It is read and never written. None of it may be copied in here.
 - `dev/install.sh <folder> <database>` puts the addon into an Odoo that runs with Docker Compose, after saving its database.
 
-A change goes to `19.0` first and from there to `20.0`, with a test that fails without it.
+A change goes to `19.0` first and from there to `18.0` and `20.0`, with a test that fails without it.
 
 ## How the sync works
 

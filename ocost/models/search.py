@@ -7,7 +7,7 @@ from typing import Any
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
-from odoo.fields import Domain
+from odoo.osv.expression import AND, FALSE_DOMAIN, OR
 from odoo.tools import format_amount, format_date
 
 from ..client import Json, OcostError
@@ -666,7 +666,8 @@ class OcostConnection(models.Model):
         enabled = self.env["ocost.scope"]._enabled()
         by_model, readable = {}, {}
         attachments = env["ir.attachment"].browse(attachment_ids).exists()
-        for attachment in attachments._filtered_access("read"):
+        # Not `_filtered_access`: Odoo 18 doesn't ask the file's record there.
+        for attachment in attachments._filter_attachment_access(attachments.ids):
             if attachment.res_model in enabled and not attachment.res_field:
                 by_model.setdefault(attachment.res_model, []).append(attachment)
         for model, files in by_model.items():
@@ -817,7 +818,7 @@ class OcostConnection(models.Model):
     ) -> list[Result]:
         Attachment = self.env["ir.attachment"]
         found = Attachment.search(
-            Domain(Attachment._ocost_domain()) & Domain("name", "ilike", query),
+            AND([Attachment._ocost_domain(), [("name", "ilike", query)]]),
             limit=shown * 5,
             order="id desc",
         )
@@ -832,7 +833,7 @@ class OcostConnection(models.Model):
             return []
         Attachment = self.env["ir.attachment"]
         partner = wanted["partner"].commercial_partner_id
-        places = Domain.FALSE
+        places = [FALSE_DOMAIN]
         for model in self.env["ocost.scope"]._enabled():
             Model = self.env[model]
             field = "id" if model == "res.partner" else "partner_id"
@@ -846,9 +847,9 @@ class OcostConnection(models.Model):
             ids = Model.with_context(active_test=False).search(
                 [(field, "child_of", partner.id)], limit=1000, order="id desc"
             )
-            places |= Domain("res_model", "=", model) & Domain("res_id", "in", ids.ids)
+            places.append([("res_model", "=", model), ("res_id", "in", ids.ids)])
         found = Attachment.search(
-            Domain(Attachment._ocost_domain()) & places,
+            AND([Attachment._ocost_domain(), OR(places)]),
             limit=shown * 5,
             order="id desc",
         )

@@ -630,32 +630,37 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         expense = self.by_clerk(expense)
         expense.product_id = self.tools()
         expense.total_amount_currency = expense.total_amount_currency or 119
-        expense.action_submit()
+        expense.sheet_id = self.env["hr.expense.sheet"].create(
+            {
+                "name": "November",
+                "employee_id": expense.employee_id.id,
+                "company_id": self.company.id,
+                "expense_line_ids": [Command.link(expense.id)],
+            }
+        )
+        expense.sheet_id.action_submit_sheet()
         return expense
 
     def test_refused(self):
         file_id = self.hand_in(ONE)
         expense = self.submitted(self.expenses())
-        expense._do_refuse("Private")
+        expense.sheet_id._do_refuse("Private")
         self.run_job()
         [record] = self.told(file_id)
         self.assertEqual(record["facts"]["state"], "refused")
 
     def posted(self, expense):
         self.submitted(expense)
-        expense.sudo()._do_approve(check=False)
-        action = expense.sudo().action_post()
-        if action:
-            wizard = self.env["hr.expense.post.wizard"].with_company(self.company)
-            wizard = wizard.with_context(**action["context"])
-            wizard.browse(action["res_id"]).action_post_entry()
-        move = expense.account_move_id
+        sheet = expense.sheet_id.sudo().with_company(self.company)
+        sheet._do_approve()
+        sheet.action_sheet_move_post()
+        move = expense._ocost_entry()
         if move.state == "draft":
             move.action_post()
 
     def pay(self, expense):
         register = self.env["account.payment.register"].with_context(
-            active_model="account.move", active_ids=expense.account_move_id.ids
+            active_model="account.move", active_ids=expense._ocost_entry().ids
         )
         register.create({"payment_date": "2026-12-23"})._create_payments()
 
@@ -674,20 +679,21 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         self.assertEqual(record["facts"]["paid"], "yes")
         self.assertEqual(record["facts"]["paid_on"], "2026-12-23")
         messages = self.words(expense)
-        self.assertNotIn("not a bill to pay", self.words(expense.account_move_id))
+        self.assertNotIn("not a bill to pay", self.words(expense._ocost_entry()))
         self.ocost.spend(file_id, {**ONE, **APPROVED})
         self.turn()
         self.assertIn("Jana Fischer", self.words(expense))
         self.assertNotIn("Jana Fischer", messages)
-        self.assertNotIn("Jana", self.words(expense.account_move_id))
+        self.assertNotIn("Jana", self.words(expense._ocost_entry()))
 
     def test_a_cancelled_entry_is_no_paying_back(self):
         """Odoo takes the entry off the expense, which is to be posted again."""
         file_id = self.hand_in(ONE)
         expense = self.expenses()
         self.posted(expense)
-        expense.account_move_id.button_draft()
-        expense.account_move_id.button_cancel()
+        entry = expense._ocost_entry()
+        entry.button_draft()
+        entry.button_cancel()
         self.run_job()
         [record] = self.told(file_id)
         facts = record["facts"]
@@ -762,7 +768,7 @@ class TestExpense(OcostCase, AccountTestInvoicingCommon):
         """Odoo copies its receipt onto the entry: no invoice of a supplier's."""
         expense = self.handed_in_here(self.mira)
         self.posted(expense)
-        entry = expense.account_move_id
+        entry = expense._ocost_entry()
         self.assertTrue(
             self.env["ir.attachment"].search(
                 [("res_model", "=", "account.move"), ("res_id", "=", entry.id)]

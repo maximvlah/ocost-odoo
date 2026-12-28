@@ -115,12 +115,14 @@ class OcostFile(models.Model):
                 ("amount_type", "=", "percent"),
                 ("amount", "=", group["rate"]),
             ]
-        ).filtered(
-            lambda t: (
-                position in t.fiscal_position_ids
-                if position and not position.is_domestic
-                else t.is_domestic
-            )
         )
+        # Those a position puts in place of another are of that position alone.
+        Lines = self.env["account.fiscal.position.tax"]
+        elsewhere = Lines.search([("tax_dest_id", "in", found.ids)]).tax_dest_id
         own = found & self.company_id.account_purchase_tax_id
-        return own or (found if len(found) == 1 else Tax)
+        domestic = own or found - elsewhere
+        if position:
+            found &= position.map_tax(domestic)
+        else:
+            found = domestic
+        return found if len(found) == 1 else Tax

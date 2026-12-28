@@ -62,7 +62,7 @@ class OcostScope(models.Model):
     enabled = fields.Boolean(string="Goes to Ocost")
     files = fields.Integer(readonly=True)
 
-    _model_uniq = models.Constraint("unique (model)", "Each model is listed once.")
+    _sql_constraints = [("model_uniq", "unique (model)", "Each model is listed once.")]
 
     @api.depends("model")
     @api.depends_context("lang")

@@ -32,10 +32,13 @@ class WithOcost:
 
     @classmethod
     def start_ocost(cls):
-        cls.ocost, server = fake_ocost.serve()
-        cls.addClassCleanup(server.server_close)
-        cls.addClassCleanup(server.shutdown)
-        cls.startClassPatcher(patch.dict(os.environ, {"OCOST_SERVER": cls.ocost.base}))
+        cls.ocost, httpd = fake_ocost.serve()
+        cls.addClassCleanup(httpd.server_close)
+        cls.addClassCleanup(httpd.shutdown)
+        # Odoo's own `startClassPatcher` knows no `patch.dict`.
+        server = patch.dict(os.environ, {"OCOST_SERVER": cls.ocost.base})
+        server.__enter__()
+        cls.addClassCleanup(server.__exit__, None, None, None)
         cls.company = cls.env.company
         cls.connection = cls.connect(cls.company, TOKEN)
 
@@ -69,7 +72,13 @@ class WithOcost:
         """Runs a scheduled job as Odoo does, after the commit it waits for."""
         self.env.flush_all()
         self.env.cr.precommit.run()
-        self.cron(name).method_direct_trigger()
+        self.trigger(self.cron(name))
+
+    def trigger(self, cron):
+        """It commits, which only a cursor of its own may do in a test."""
+        self.env.flush_all()
+        with self.env.registry.cursor() as cr:
+            cron.with_env(cron.env(cr=cr)).method_direct_trigger()
         self.env.invalidate_all()
 
     def cron(self, name):
@@ -138,6 +147,5 @@ class OcostCase(WithOcost, TransactionCase):
 
     def setUp(self):
         super().setUp()
-        manager = self.enter_registry_test_mode()
-        manager.__enter__()
-        self.addCleanup(manager.__exit__, None, None, None)
+        self.registry.enter_test_mode(self.env.cr)
+        self.addCleanup(self.registry.leave_test_mode)

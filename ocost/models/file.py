@@ -183,9 +183,17 @@ class OcostFile(models.Model):
     expense_said = fields.Char(help="A digest of what its record was last told of it.")
     made = fields.Char(help="The record made of this file, as it was left (`_stamp`).")
 
-    _attachment_uniq = models.UniqueIndex("(attachment)")
-    _in_uniq = models.UniqueIndex("(connection_id, ocost_id) WHERE direction = 'in'")
-    _todo_idx = models.Index("(priority, id) WHERE state = 'todo'")
+    def init(self):
+        self.env.cr.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS ocost_file__attachment_uniq
+                ON ocost_file (attachment);
+            CREATE UNIQUE INDEX IF NOT EXISTS ocost_file__in_uniq
+                ON ocost_file (connection_id, ocost_id) WHERE direction = 'in';
+            CREATE INDEX IF NOT EXISTS ocost_file__todo_idx
+                ON ocost_file (priority, id) WHERE state = 'todo';
+            """
+        )
 
     def write(self, vals):
         """An administrator renames a file or moves it to another folder. The

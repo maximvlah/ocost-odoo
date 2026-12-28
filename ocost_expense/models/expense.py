@@ -6,6 +6,8 @@ from odoo.tools import email_normalize
 
 from odoo.addons.ocost.client import Json
 
+EDITABLE = ("draft", "reported")  # Reported: on a report nobody has submitted.
+
 
 class OcostExpense(models.Model):
     """One document somebody paid with their own money, and the one expense
@@ -31,9 +33,13 @@ class OcostExpense(models.Model):
     said = fields.Char(help="A digest of what was last said on it.")
     other = fields.Boolean(help="Odoo has it as another employee's.")
 
-    _document_uniq = models.Constraint(
-        "unique (connection_id, document_id)", "Each document is one expense."
-    )
+    _sql_constraints = [
+        (
+            "document_uniq",
+            "unique (connection_id, document_id)",
+            "Each document is one expense.",
+        )
+    ]
 
     # What Ocost says of it
 
@@ -136,7 +142,7 @@ class OcostExpense(models.Model):
         if expense.total_amount != wrote.get("total_amount"):
             # A rate of a person's own stays, and so does the amount with it.
             mine = {k: v for k, v in mine.items() if k not in amounts}
-        if expense.state != "draft":
+        if expense.state not in EDITABLE:
             mine = {}
         if mine.keys() & {*amounts, "date"}:
             # Written along, it makes Odoo convert anew: else what is paid back

@@ -10,7 +10,7 @@ class TestFolder(OcostCase):
             {
                 "name": "Technik",
                 "type": "folder",
-                "owner_id": False,
+                "owner_id": self.env.ref("base.user_root").id,
                 "access_internal": "view",
             }
         )
@@ -19,7 +19,7 @@ class TestFolder(OcostCase):
                 "name": f"{text}.pdf",
                 "raw": pdf(text),
                 "folder_id": folder.id,
-                "owner_id": False,
+                "owner_id": self.env.ref("base.user_root").id,
                 **vals,
             }
         )
@@ -42,7 +42,9 @@ class TestFolder(OcostCase):
         document = self.document(folder_id=False, owner_id=user.id)
         self.run_job()
         self.assertFalse(self.ocost.files)
-        document.write({"owner_id": False, "access_internal": "view"})
+        document.write(
+            {"owner_id": self.env.ref("base.user_root").id, "access_internal": "view"}
+        )
         self.run_job()
         self.assertEqual(len(self.ocost.files), 1, "moved to the company's")
 

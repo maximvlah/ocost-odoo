@@ -14,6 +14,8 @@ class TestBankTour(WithPayments, WithOcost, AccountTestInvoicingCommon, HttpCase
         cls.start_ocost()
 
     def test_a_document_beside_a_payment(self):
+        partner = {"name": "Keller", "vat": "DE111111117", "is_company": True}
+        self.env["res.partner"].create(partner)
         self.arrive()
         for number, day in {"H-1001": "2026-10-20", "H-1002": "2026-10-28"}.items():
             seller = {"name": "Hosting West AG"}
@@ -25,7 +27,7 @@ class TestBankTour(WithPayments, WithOcost, AccountTestInvoicingCommon, HttpCase
                 totals={"gross": 20},
                 vat_breakdown=[],
             )
-        self.pay()
+        keller = self.pay()
         line = self.pay(-20.0, "HOSTING WEST", "2026-10-24")
         self.pay(-900.0, "Rent November")
         page = "account_accountant.action_bank_statement_line_transactions_kanban"
@@ -35,4 +37,7 @@ class TestBankTour(WithPayments, WithOcost, AccountTestInvoicingCommon, HttpCase
             [("ref", "in", ["R-20884", "H-1001", "H-1002"])]
         )
         self.assertEqual(sorted(bills.mapped("amount_total")), [20, 20, 119])
-        self.assertEqual(set(bills.mapped("state")), {"draft"})
+        state = {bill.ref: bill.state for bill in bills}
+        drafts = dict.fromkeys(("H-1001", "H-1002"), "draft")
+        self.assertEqual(state, {"R-20884": "posted", **drafts})
+        self.assertTrue(keller.is_reconciled)

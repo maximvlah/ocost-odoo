@@ -46,7 +46,7 @@ odoo=(odoo --addons-path "$paths" -d "$name" --dev=xml)
 case $what in
 up)
   docker rm -f "$name" >/dev/null 2>&1 || true
-  "${run[@]}" -v "$name:/var/lib/odoo" "$image" "${odoo[@]}" -i "$apps,$modules" -u ocost --stop-after-init --log-level=warn
+  "${run[@]}" -v "$name:/var/lib/odoo" "$image" "${odoo[@]}" -i "$apps,$modules" -u ocost --without-demo=all --stop-after-init --log-level=warn
   "${run[@]}" -d --name "$name" -v "$name:/var/lib/odoo" -p "127.0.0.1:$port:8069" \
     "$image" "${odoo[@]}" ${WORKERS:+--workers "$WORKERS"} --proxy-mode >/dev/null
   echo "http://localhost:$port (admin / admin)"
@@ -54,7 +54,7 @@ up)
 test)
   # A database made with the apps once, copied for every run.
   if ! docker exec ocost-odoo-db psql -U odoo -d postgres -Atc "select 1 from pg_database where datname='$name-apps'" | grep -q 1; then
-    "${run[@]}" "$image" odoo --addons-path "$paths" -d "$name-apps" -i "$apps" --with-demo --stop-after-init --log-level=warn
+    "${run[@]}" "$image" odoo --addons-path "$paths" -d "$name-apps" -i "$apps" --stop-after-init --log-level=warn
   fi
   docker exec ocost-odoo-db dropdb -U odoo --if-exists "$name-test"
   docker exec ocost-odoo-db createdb -U odoo -T "$name-apps" "$name-test"

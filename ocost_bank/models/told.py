@@ -72,9 +72,9 @@ class OcostBankLine(models.Model):
     )
     stamp = fields.Char(help="When it last changed, and whether it was matched")
 
-    _ref_uniq = models.Constraint(
-        "unique (connection_id, ref)", "A payment is told once."
-    )
+    _sql_constraints = [
+        ("ref_uniq", "unique (connection_id, ref)", "A payment is told once.")
+    ]
 
     @api.model
     def _cron_tell(self):

@@ -1,5 +1,5 @@
 # Odoo's own image with what its browser tests and its linter need.
-ARG VERSION=19.0
+ARG VERSION=18.0
 FROM odoo:${VERSION}
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \

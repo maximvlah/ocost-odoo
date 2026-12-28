@@ -82,11 +82,11 @@
                         t-att-class="state.told and !fits ? 'btn-secondary' : 'btn-primary'"
                         t-att-disabled="!state.told or state.busy">
                     <t t-if="state.told and !fits">Book it anyway</t>
-                    <t t-elif="state.chosen.length > 1">Match all of them</t>
+                    <t t-elif="state.told?.bill === 'draft'">Open draft bill</t>
                     <t t-elif="state.told?.bill">Match its bill</t>
                     <t t-else="">Create draft bill</t>
                 </button>
-                <button type="button" class="o_ocost_next btn btn-secondary" t-on-click="() => this.book(true)"
+                <button t-if="!state.told?.bill" type="button" class="o_ocost_next btn btn-secondary" t-on-click="() => this.book(true)"
                         t-att-disabled="!fits or state.busy">… and next</button>
                 <button type="button" class="btn btn-secondary" t-on-click="props.close">Close</button>
             </t>
