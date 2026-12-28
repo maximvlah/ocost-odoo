@@ -11,16 +11,82 @@ mark.o_ocost_hit {
     background: var(--ocost-hit, #e6f59c);
 }
 
+.o_ocost_amount {
+    font-variant-numeric: tabular-nums;
+}
+
+// Two lines of a page say enough; the page itself is beside it.
+.o_ocost_found {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    padding-top: 2px; // a badge is higher than its line, and would be cut
+
+    .badge {
+        padding-block: 0.15em;
+    }
+}
+
+// How good a match is: a hint, quieter than what was found.
+.o_ocost_meter {
+    width: 2.5rem;
+    height: 0.6rem;
+}
+
+.o_ocost_filters {
+    width: 720px;
+    max-width: 92vw;
+    display: grid;
+    gap: 0 1.5rem;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 .o_ocost_search {
+    // Where Odoo's own pages have their search.
+    @include media-breakpoint-up(lg) {
+        .o_control_panel_actions {
+            flex: 1 1 50%;
+        }
+    }
+
     .o_ocost_field {
-        flex-basis: 260px;
-        width: auto;
+        max-width: 760px;
         min-width: 0;
     }
 
     .o_ocost_partner {
         width: 180px;
-        align-self: center;
+
+        // A field around another: this one has the border and the room.
+        .o_input {
+            border: 0;
+            padding: 0;
+            line-height: inherit;
+        }
+
+        .o_record_selector {
+            flex-wrap: nowrap !important; // else an empty second line
+        }
+    }
+
+    .o_ocost_empty {
+        max-width: 560px;
+    }
+
+    .o_ocost_on {
+        background: rgba(var(--primary-rgb, 113, 75, 103), 0.08);
+        box-shadow: inset 3px 0 0 var(--primary, #714b67);
+    }
+
+    // The page has the room, not what was found on it.
+    .o_ocost_passages {
+        flex: none;
+        max-height: 25%;
+        overflow: auto;
     }
 
     // What the question says and no field shows.
@@ -80,7 +146,7 @@ mark.o_ocost_hit {
         }
 
         .o_ocost_field {
-            flex-basis: 100%;
+            max-width: none;
         }
 
         .o_ocost_kind,

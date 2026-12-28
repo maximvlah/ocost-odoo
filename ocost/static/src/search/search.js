@@ -6,6 +6,7 @@ import { user } from "@web/core/user";
 import { KeepLast } from "@web/core/utils/concurrency";
 import { useAutofocus, useService } from "@web/core/utils/hooks";
 import { useDebounced } from "@web/core/utils/timing";
+import { useLayoutEffect } from "@web/owl2/utils";
 import { useSetupAction } from "@web/search/action_hook";
 import { Layout } from "@web/search/layout";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
@@ -14,7 +15,42 @@ import { searchSamples } from "./samples";
 
 import { Component, onWillStart, proxy, signal, useProps } from "@odoo/owl";
 
-const EXAMPLES = [_t("lift maintenance"), _t("cement"), _t("notice period")];
+const SAMPLES = [_t("lift maintenance"), _t("cement"), _t("notice period")];
+const SENTENCES = [
+    _t("Invoices over 500 euros"),
+    _t("Unpaid invoices from last month"),
+    _t("Contracts from this year"),
+];
+// The filters beside kind, partner and date, grouped as Ocost's Files has them.
+const FILTERS = [
+    {
+        name: _t("Money"),
+        fields: [
+            { name: _t("Amount"), from: "gross_min", to: "gross_max", type: "number" },
+            { name: _t("Currency"), choose: "currency" },
+            { name: _t("Due"), from: "due_since", to: "due_until", type: "date" },
+            { name: _t("Paid"), choose: "status" },
+            { name: _t("Discount to take"), check: "discount" },
+        ],
+    },
+    {
+        name: _t("Buying"),
+        fields: [
+            { name: _t("Direction"), choose: "direction" },
+            { name: _t("Category"), choose: "category" },
+            { name: _t("Sender's country"), choose: "country" },
+            { name: _t("Contract ends"), from: "ends_since", to: "ends_until", type: "date" },
+        ],
+    },
+    {
+        name: _t("Accounting"),
+        fields: [
+            { name: _t("VAT"), choose: "vat" },
+            { name: _t("Missing"), choose: "missing" },
+        ],
+    },
+];
+const MOST = 40; // what one search brings, as the server has it
 
 /** The file as its page shows it: a PDF opens at the page, its words marked. */
 export function previewUrl(result, page) {
@@ -40,15 +76,23 @@ export class OcostSearch extends Component {
     static components = { Dropdown, Layout, RecordSelector };
     props = useProps(standardActionServiceProps);
     queryRef = signal.ref();
+    listRef = signal.ref();
 
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
         this.ui = useService("ui");
         this.keepLast = new KeepLast();
-        this.examples = EXAMPLES;
-        this.display = { controlPanel: {} };
+        this.display = { controlPanel: { actions: true } };
         useAutofocus({ ref: this.queryRef });
+        // The document the arrow keys chose stays in sight.
+        useLayoutEffect(
+            () => {
+                const chosen = this.listRef()?.querySelector("[aria-current=true]");
+                chosen?.scrollIntoView({ block: "nearest" });
+            },
+            () => [this.state.selected]
+        );
         const context = this.props.action.context || {};
         const [partnerId, partnerName] = context.ocost_partner || [];
         this.state = proxy({
@@ -58,6 +102,7 @@ export class OcostSearch extends Component {
             partnerName: partnerName || "",
             since: "",
             until: "",
+            more: {}, // the further filters: {gross_min: "500"}
             results: [],
             selected: null,
             page: null, // the page pressed, else the best one
@@ -75,20 +120,19 @@ export class OcostSearch extends Component {
         this.searchSoon = useDebounced(() => this.search(), 400);
         onWillStart(async () => {
             this.info = await this.orm.call("ocost.connection", "search_info", []);
+            this.examples = this.info.connected ? SENTENCES : SAMPLES;
             if (!this.state.asked && (this.state.query || this.state.partnerId)) {
                 this.search();
             }
         });
     }
 
-    get groups() {
-        const words = this.state.results.filter((r) => r.words);
-        const meaning = this.state.results.filter((r) => !r.words);
-        const latest = !this.state.query.trim() || this.state.offline;
-        return [
-            { name: latest ? _t("Documents") : _t("Holds the words"), results: words },
-            { name: _t("Means the same"), results: meaning },
-        ].filter((group) => group.results.length);
+    get count() {
+        const found = this.state.results.length;
+        if (found >= MOST) {
+            return _t("The first %s documents", found);
+        }
+        return found === 1 ? _t("1 document") : _t("%s documents", found);
     }
 
     get selected() {
@@ -118,8 +162,9 @@ export class OcostSearch extends Component {
     }
 
     async search() {
-        const { query, kind, partnerId, since, until, off } = this.state;
-        if (query.trim().length < 2 && !partnerId) {
+        const { query, kind, partnerId, since, until, off, more } = this.state;
+        const filtered = kind || partnerId || since || until || this.filters;
+        if (query.trim().length < 2 && !(filtered && this.info.connected)) {
             this.keepLast.add(Promise.resolve());
             Object.assign(this.state, { results: [], selected: null, asked: false, filled: {}, chips: [] });
             return;
@@ -136,6 +181,7 @@ export class OcostSearch extends Component {
                           until: until || false,
                           read: true,
                           off: [...off],
+                          more: { ...more },
                           context: user.context,
                       })
                     : Promise.resolve(searchSamples(query, kind))
@@ -164,7 +210,7 @@ export class OcostSearch extends Component {
         const step = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
         if (step) {
             ev.preventDefault();
-            const order = this.groups.flatMap((g) => g.results.map((r) => r.id));
+            const order = this.state.results.map((r) => r.id);
             const at = order.indexOf(this.state.selected) + step;
             this.state.selected = order[Math.min(Math.max(at, 0), order.length - 1)] ?? null;
             this.state.page = null;
@@ -188,13 +234,45 @@ export class OcostSearch extends Component {
         this.search();
     }
 
+    /** How many of the further filters are set. */
+    get filters() {
+        return FILTERS.flatMap((group) => group.fields).filter((field) =>
+            [field.from, field.to, field.choose, field.check].some((key) => this.state.more[key])
+        ).length;
+    }
+
+    /** Between fields Tab and the arrows do what they always do, where a menu
+     * would take them for its own. */
+    get keys() {
+        const taken = ["tab", "shift+tab", "arrowdown", "arrowup", "home", "end"];
+        return { hotkeys: Object.fromEntries(taken.map((key) => [key, false])) };
+    }
+
+    get groups() {
+        return FILTERS;
+    }
+
+    narrow(key, value) {
+        this.state.more[key] = value;
+        this.search();
+    }
+
+    clear() {
+        this.state.more = {};
+        this.search();
+    }
+
     leavesOut(chip) {
         return _t("Leave out %s", chip.text);
     }
 
-    /** What the question said is no filter any more. */
-    leaveOut(field) {
-        this.state.off.push(field);
+    /** What the question said, or a filter set here, is none any more. */
+    leaveOut({ field, keys }) {
+        if (keys) {
+            keys.forEach((key) => delete this.state.more[key]);
+        } else {
+            this.state.off.push(field);
+        }
         this.search();
     }
 
@@ -216,6 +294,12 @@ export class OcostSearch extends Component {
                 views: [[false, "form"]],
             });
         }
+    }
+
+    /** "Open BILL/2026/11/0042"; a record named as its file says no more. */
+    opens(result) {
+        const { name } = result.records[0];
+        return name === result.name ? _t("Open") : _t("Open %s", name);
     }
 
     connect() {

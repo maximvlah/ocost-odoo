@@ -917,6 +917,21 @@ class OcostFile(models.Model):
         if self.folder_id.kind == "root":
             self.folder_id = False
 
+    def _to_move(self) -> bool:
+        """Whether it lies where Ocost put it, in a folder and on no record."""
+        return (
+            self.direction == "in"
+            and not self._on_record()
+            and self._lies_in(self.put_in_id)
+        )
+
+    def _now_with(self, attachment) -> None:
+        former = self.env["ir.attachment"].browse(self.attachment)
+        self.aside = False
+        self._hangs(attachment)
+        self._drop(former)
+        self._also_in_folder(attachment)
+
     def _named(self, document: Json, models_: tuple[str, ...] = ()):
         """The one record of this company the document names (`belongs_to`),
         among these models first; none when it names several."""
