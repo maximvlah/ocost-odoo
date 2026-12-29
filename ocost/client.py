@@ -224,6 +224,9 @@ class Client:
     def search(self, params: dict[str, Any]) -> Json:
         return self.call("GET", f"{API}/search", params=params, timeout=SEARCH_TIMEOUT)
 
+    def search_choices(self) -> Json:
+        return self.call("GET", f"{API}/search/choices", timeout=SEARCH_TIMEOUT)
+
     # The bank: Odoo's payments, and what Ocost thinks they were for
 
     def set_bank_lines(self, account: Json, lines: list[Json], gone: list[str]) -> None:

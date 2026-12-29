@@ -71,7 +71,7 @@
                                             <label t-if="field.choose" class="d-block mb-2"><t t-esc="field.name"/>
                                                 <select class="form-select" t-att-name="field.choose" t-on-change="(ev) => this.narrow(field.choose, ev.target.value)">
                                                     <option value="" t-att-selected="!state.more[field.choose]"/>
-                                                    <option t-foreach="info.choices[field.choose]" t-as="choice" t-key="choice[0]" t-att-value="choice[0]" t-att-selected="state.more[field.choose] === choice[0]" t-esc="choice[1]"/>
+                                                    <option t-foreach="this.choices(field.choose)" t-as="choice" t-key="choice[0]" t-att-value="choice[0]" t-att-selected="state.more[field.choose] === choice[0]" t-esc="choice[1]"/>
                                                 </select>
                                             </label>
                                             <label t-elif="field.digits" class="d-block mb-2"><t t-esc="field.name"/>
@@ -93,7 +93,7 @@
                             </t>
                         </Dropdown>
                         <span t-foreach="this.state.chips" t-as="chip" t-key="chip.field + (chip.keys ? '!' : '')" class="o_ocost_chip badge rounded-pill border fw-normal text-reset d-inline-flex align-items-center gap-1 px-3">
-                            <t t-esc="chip.text"/>
+                            <t t-esc="this.says(chip)"/>
                             <button type="button" class="btn-close" t-att-aria-label="this.leavesOut(chip)" t-on-click="() => this.leaveOut(chip)"/>
                         </span>
                         <span t-if="state.results.length" class="o_ocost_count ms-auto text-muted" role="status" t-esc="count"/>

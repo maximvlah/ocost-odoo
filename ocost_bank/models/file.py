@@ -1,5 +1,4 @@
 from odoo import api, models
-from odoo.fields import Command
 
 from odoo.addons.ocost.client import Json
 from odoo.addons.ocost_account.models.file import BILLS
@@ -61,71 +60,6 @@ class OcostFile(models.Model):
         return super()._supplier(document) or self.env["res.partner"].browse(
             payer or ()
         )
-
-    def _fill(self, move, document: Json) -> None:
-        """A draft's lines, one for each rate of VAT, that come to what was
-        paid. A tax that isn't certain is left out, and it says so."""
-        gross = document["totals"]["gross"]
-        name = ", ".join(
-            x
-            for x in (
-                (document.get("seller") or {}).get("name"),
-                document.get("number"),
-            )
-            if x
-        )
-        lines, untaxed = [], False
-        for group in document.get("vat_breakdown") or []:
-            tax = self._tax(move, group)
-            untaxed |= not tax
-            lines.append(
-                Command.create(
-                    {
-                        "name": name,
-                        "price_unit": group["taxable_amount"],
-                        "tax_ids": [Command.set(tax.ids)],
-                    }
-                )
-            )
-        move.invoice_line_ids = lines
-        off = gross - move.amount_total
-        taxes = move.line_ids.filtered("tax_line_id")
-        # Ocost has the document's own VAT, which rounds as the supplier does.
-        if taxes and abs(off) < 0.05 and not move.currency_id.is_zero(off):
-            taxes[0].amount_currency += off * move.direction_sign
-        if move.currency_id.compare_amounts(move.amount_total, gross):
-            untaxed = True
-            line = {"name": name, "price_unit": gross, "tax_ids": [Command.clear()]}
-            move.invoice_line_ids = [Command.clear(), Command.create(line)]
-        if untaxed:
-            move.message_post(
-                body=self.env._("Please check the tax: Ocost left it out here.")
-            )
-
-    def _tax(self, move, group: Json):
-        """The one tax of this rate a bill of this supplier can have."""
-        Tax = self.env["account.tax"]
-        if not group.get("rate"):
-            return Tax
-        position = move.fiscal_position_id
-        found = Tax.search(
-            [
-                *Tax._check_company_domain(self.company_id),
-                ("type_tax_use", "=", "purchase"),
-                ("amount_type", "=", "percent"),
-                ("amount", "=", group["rate"]),
-            ]
-        )
-        # Those a position puts in place of another are of that position alone.
-        Lines = self.env["account.fiscal.position.tax"]
-        elsewhere = Lines.search([("tax_dest_id", "in", found.ids)]).tax_dest_id
-        own = found & self.company_id.account_purchase_tax_id
-        domestic = own or found - elsewhere
-        if position:
-            found &= position.map_tax(domestic)
-        else:
-            found = domestic
-        return found if len(found) == 1 else Tax
 
 
 class OcostConnection(models.Model):

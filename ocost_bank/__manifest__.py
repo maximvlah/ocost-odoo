@@ -1,7 +1,7 @@
 {
     "name": "Documents for Bank Payments",
     "summary": "Beside a payment nothing is booked for, its document from Ocost",
-    "version": "18.0.1.2.0",
+    "version": "18.0.1.2.1",
     "category": "Accounting/Accounting",
     "author": "Ocost",
     "website": "https://ocost.io",

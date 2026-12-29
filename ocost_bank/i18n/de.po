@@ -325,12 +325,6 @@ msgid "Payment in Ocost"
 msgstr "Zahlung in Ocost"
 
 #. module: ocost_bank
-#. odoo-python
-#: code:addons/ocost_bank/models/file.py:0
-msgid "Please check the tax: Ocost left it out here."
-msgstr "Bitte prüfen Sie die Steuer: Ocost hat sie hier offen gelassen."
-
-#. module: ocost_bank
 #. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_document.xml:0
 msgid "Search"
