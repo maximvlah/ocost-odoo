@@ -14,7 +14,7 @@ export class OcostBankDialog extends Component {
     static template = "ocost_bank.Dialog";
     static components = { Dialog };
     static props = {
-        payment: Object,
+        payment: { type: [Object, { value: null }] }, // null: still to be found
         documents: Array, // what was found for it
         chosen: Array, // those of them it was for
         book: Function,
@@ -94,6 +94,9 @@ export class OcostBankDialog extends Component {
 
     async compare() {
         Object.assign(this.state, { told: null, problem: "" });
+        if (!this.state.payment) {
+            return this.findPayment();
+        }
         if (!this.ids.length) {
             this.asked.told.add(Promise.resolve());
             return;
@@ -116,11 +119,27 @@ export class OcostBankDialog extends Component {
         );
     }
 
+    /** The payment of just what the documents come to; one of several, or of
+     * another amount, a person chooses. */
+    async findPayment() {
+        try {
+            await this.lookForPayments();
+            const same = this.state.payments.filter((payment) => payment.same);
+            if (same.length === 1 && !this.state.wanted) {
+                this.takePayment(same[0]);
+            }
+        } catch (error) {
+            this.state.payments = [];
+            this.state.problem = error.data?.message || error.message;
+        }
+    }
+
     async lookForPayments() {
-        const ids = this.state.told ? this.ids : [];
+        const { payment, told } = this.state;
+        const ids = told || !payment ? this.ids : [];
         this.state.payments = await this.asked.payments.add(
             this.orm.silent.call(MODEL, "ocost_payments", [
-                this.state.payment.id,
+                payment ? payment.id : [],
                 this.state.wanted,
                 ids,
             ])

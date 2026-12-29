@@ -1,4 +1,4 @@
-from odoo import models
+from odoo import api, models
 from odoo.fields import Command
 
 from odoo.addons.ocost.client import Json
@@ -124,3 +124,16 @@ class OcostFile(models.Model):
         )
         own = found & self.company_id.account_purchase_tax_id
         return own or (found if len(found) == 1 else Tax)
+
+
+class OcostConnection(models.Model):
+    _inherit = "ocost.connection"
+
+    @api.model
+    @api.readonly
+    def search_info(self) -> Json:
+        """And which kinds go on a payment, for who may put them there."""
+        lines = self.env["account.bank.statement.line"]
+        moves = self.env["account.move"]
+        may = lines.has_access("write") and moves.has_access("create")
+        return {**super().search_info(), "pays": [*BILLS] if may else []}

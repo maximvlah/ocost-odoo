@@ -100,6 +100,7 @@ class Ocost:
         ] = {}  # sha256: [text per page], as OCR would read a scan
         self.documents: dict[str, Json] = {}  # sha256: what the document says
         # question: what it asks for
+        self.fairs: list[Json] = []  # those every search is of
         self.sentences: dict[str, list[Json]] = {
             "over 0": [{"field": "gross", "gross_min": 0, "above": True}]
         }
@@ -498,6 +499,8 @@ class Ocost:
         if part["field"] == "gross":
             gross = document.get("totals", {}).get("gross", 0)
             return gross > part["gross_min"]
+        if part["field"] == "account":
+            return (document.get("account") or "").endswith(part["values"][0])
         if part["field"] == "issued":
             return part["since"] <= document.get("issue_date", "") <= part["until"]
         return True
@@ -524,6 +527,10 @@ class Ocost:
             if parts and not fits:
                 continue
             seller = document.get("seller") or {}
+            if "account" in query and not self.says(
+                {"field": "account", "values": query["account"]}, document
+            ):
+                continue
             if "vat_id" in query and seller.get("vat_id") != query["vat_id"][0]:
                 continue
             if "party" in query and seller.get("name") != query["party"][0]:
@@ -592,6 +599,7 @@ class Ocost:
                     "issue_date": document.get("issue_date"),
                     "gross": (document.get("totals") or {}).get("gross"),
                     "currency": document.get("currency"),
+                    "account": document.get("account"),
                     "pages": [1],
                     "passages": passages[:5],
                     "facts": [],
@@ -614,6 +622,10 @@ class Ocost:
             "truncated": False,
             "meaning": "available",
             "understood": parts,
+            "without": []
+            if found
+            else [{"field": part["field"], "total": 99} for part in parts or []],
+            "events": [] if offset else self.fairs,
         }
 
     # Connecting

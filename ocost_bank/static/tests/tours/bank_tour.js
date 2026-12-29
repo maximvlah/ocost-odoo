@@ -52,3 +52,20 @@ tours.add("ocost_bank", {
         see(`${line("Rent")}:not(:has(.o_ocost_bank)):contains(H-1002)`),
     ],
 });
+
+const row = (text) => `.o_ocost_row_of:contains(${text})`;
+tours.add("ocost_search_pays", {
+    steps: () => [
+        { trigger: ".o_ocost_field input", run: "edit scaffolding" },
+        press(`${row("H-1001")} .o_ocost_pick`),
+        press(`${row("H-1002")} .o_ocost_pick`),
+        see(".o_ocost_picked:contains(2 documents chosen)"),
+        press(".o_ocost_pay"),
+        // The payment of just their sum is found by itself.
+        see(`${DIALOG} .o_ocost_payment:contains(HOSTING)`),
+        press(`${DIALOG} .o_ocost_book:enabled:contains(Match all of them)`),
+        see(`body:not(:has(${DIALOG}))`),
+        see(".o_notification:contains(not posted yet)"),
+        see("body:not(:has(.o_ocost_picked))"),
+    ],
+});

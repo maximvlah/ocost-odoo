@@ -274,6 +274,12 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
+msgid "Card or IBAN ending in"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
 msgid "Category"
 msgstr ""
 
@@ -387,6 +393,12 @@ msgstr ""
 #. module: ocost
 #: model:ir.model,name:ocost.model_res_partner
 msgid "Contact"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Contains “%s”"
 msgstr ""
 
 #. module: ocost
@@ -661,6 +673,12 @@ msgid "Fails"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Fair in %s"
+msgstr ""
+
+#. module: ocost
 #: model:ir.model,name:ocost.model_ocost_file
 msgid "File in Ocost"
 msgstr ""
@@ -728,6 +746,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Filters"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Fits"
 msgstr ""
 
 #. module: ocost
@@ -868,6 +892,12 @@ msgstr ""
 #. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_file__old
 msgid "In Ocost before the two were connected, or made there."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "In a longer word"
 msgstr ""
 
 #. module: ocost
@@ -1022,13 +1052,15 @@ msgstr ""
 
 #. module: ocost
 #. odoo-javascript
-#: code:addons/ocost/static/src/search/search.xml:0
-msgid "Match, from 0 to 1:"
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Match, from 0 to 1: %s"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/samples.js:0
 msgid "Means the same"
 msgstr ""
 
@@ -1123,6 +1155,12 @@ msgstr ""
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "Not taken or not read"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Nothing fits all of it. Take a part off to see more:"
 msgstr ""
 
 #. module: ocost
@@ -1658,8 +1696,10 @@ msgid "Sample documents. Connect Ocost and this finds your own."
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/samples.js:0
 msgid "Says it as typed"
 msgstr ""
 
@@ -1772,6 +1812,12 @@ msgstr ""
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
+msgid "Show more"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
 msgid "Similar in meaning"
 msgstr ""
 
@@ -2040,6 +2086,12 @@ msgid "What is there already, newest first"
 msgstr ""
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "What it bills is of this kind"
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "What it does, and how"
 msgstr ""
@@ -2088,6 +2140,12 @@ msgid "Withdrawn"
 msgstr ""
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Without “%(part)s”: %(count)s"
+msgstr ""
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid ""
 "Your files go to Ocost, a service in the EU that needs an account and a plan"
@@ -2112,6 +2170,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Your plan is used up. Read from %s."
+msgstr ""
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "added %s"
 msgstr ""
 
 #. module: ocost
@@ -2140,6 +2204,12 @@ msgstr ""
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "in the project %s"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid "last looked %s minutes ago"
 msgstr ""
@@ -2154,6 +2224,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "lift maintenance"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "nothing says exactly this"
 msgstr ""
 
 #. module: ocost
@@ -2175,8 +2251,20 @@ msgstr ""
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "other words, same subject"
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "p."
+msgstr ""
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "probably belongs to it:"
 msgstr ""
 
 #. module: ocost

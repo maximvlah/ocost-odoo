@@ -13,7 +13,8 @@ tours.add("ocost_search", {
         ask("lift maintenance"),
         see(".o_ocost_count:contains(2 documents)"),
         see(`${HIT}.o_ocost_on:contains(Wartungsvertrag.pdf) mark.o_ocost_hit:contains(lift)`),
-        see(`${HIT}:contains(Technikmappe.pdf) .o_ocost_alike`),
+        see(".o_ocost_group[data-group=holds]:contains(Contains “lift maintenance”)"),
+        see(`.o_ocost_group[data-group=similar] ${HIT}:contains(Technikmappe.pdf)`),
         press(".o_ocost_to_page:contains(p. 1)"),
         see("iframe.o_ocost_page[src*='page=1']"),
         press(`${HIT}:contains(Technikmappe.pdf)`),
@@ -29,7 +30,7 @@ tours.add("ocost_search", {
         see(".o_ocost_chip:contains(500)"),
         see(".o_ocost_empty:contains(Nothing found)"),
         press(".o_ocost_chip .btn-close"),
-        see(`${HIT}:contains(Wartungsvertrag.pdf) .o_ocost_score:contains(0.90)`),
+        see(`${HIT}:contains(Wartungsvertrag.pdf) .o_ocost_why:contains(Says it as typed)`),
         ask("nothing like this"),
         see(".o_ocost_empty:contains(Nothing found)"),
     ],
@@ -102,7 +103,7 @@ tours.add("ocost_samples", {
         see(".alert:contains(Sample documents)"),
         press(".o_ocost_example:contains(lift)"),
         see(`${HIT}:contains(Wartungsvertrag_AW-118.pdf) mark`),
-        see(`${HIT} .o_ocost_alike`),
+        see(".o_ocost_group[data-group=similar] .o_ocost_why:contains(Means the same)"),
     ],
 });
 

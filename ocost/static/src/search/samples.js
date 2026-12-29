@@ -8,7 +8,8 @@ const DOCUMENTS = [
         kind: "contract",
         kind_name: _t("Contract"),
         title: "Aufzug West KG",
-        said: "AW-118 · 2024-03-03 · P00322 · Wartungsvertrag_AW-118.pdf",
+        number: "AW-118",
+        on: "2024-03-03",
         record: "P00322",
         page: 2,
         text: "The yearly lift maintenance covers both lifts in building B.",
@@ -19,7 +20,8 @@ const DOCUMENTS = [
         kind: "delivery_note",
         kind_name: _t("Delivery note"),
         title: "Seiltechnik West",
-        said: "· 2025-12-20 · WH/IN/00871 · Technikmappe_Haus_B.pdf",
+        number: "",
+        on: "2025-12-20",
         record: "WH/IN/00871",
         page: 4,
         text: "Fahrstuhl: Ersatzteile geliefert und eingebaut.",
@@ -31,7 +33,8 @@ const DOCUMENTS = [
         kind_name: _t("Invoice"),
         title: "Aufzug West KG",
         amount: "1,284.00 €",
-        said: "2025-0113 · 2025-09-30 · BILL/2025/09/0113 · RE-0113.pdf",
+        number: "2025-0113",
+        on: "2025-09-30",
         record: "BILL/2025/09/0113",
         page: 1,
         text: "Wartung Personenaufzug, III. Quartal",
@@ -42,7 +45,8 @@ const DOCUMENTS = [
         kind: "delivery_note",
         kind_name: _t("Delivery note"),
         title: "Baustoff Keller GmbH",
-        said: "L-5520 · 2025-11-12 · WH/IN/01204 · Scan_Lieferschein_L-5520.jpg",
+        number: "L-5520",
+        on: "2025-11-12",
         record: "WH/IN/01204",
         page: 1,
         text: "Cement 25 kg: 96 bags, 4 torn, taken back.",
@@ -53,7 +57,8 @@ const DOCUMENTS = [
         kind: "contract",
         kind_name: _t("Contract"),
         title: "Nordlager GmbH",
-        said: "· 2023-07-01 · Mietvertrag_Lager_Nord.pdf",
+        number: "",
+        on: "2023-07-01",
         record: "Nordlager GmbH",
         page: 7,
         text: "Der Vertrag kann mit einer Frist von sechs Monaten zum Quartalsende gekündigt werden.",
@@ -80,11 +85,15 @@ export function searchSamples(query, kind) {
             ...sample,
             id: -1 - index,
             sample: true,
-            words: Boolean(holds.length),
-            line: `${sample.kind_name} ${sample.said}`,
+            group: holds.length ? "holds" : "similar",
+            why: holds.length ? _t("Says it as typed") : _t("Means the same"),
+            about: [`${sample.kind_name} ${sample.number}`.trim(), sample.record, sample.name]
+                .filter((said, at, all) => said !== sample.title && all.indexOf(said) === at)
+                .join(" · "),
             passages: [{ page: sample.page, parts }],
             records: [{ name: sample.record }],
         });
     });
-    return { results, offline: false };
+    results.sort((a, b) => a.group.localeCompare(b.group));
+    return { results, words: query.trim(), offline: false };
 }

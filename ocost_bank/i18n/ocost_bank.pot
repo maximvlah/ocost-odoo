@@ -14,6 +14,12 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/search.js:0
+msgid "%s documents chosen"
+msgstr ""
+
+#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "%s documents with this amount: you choose."
@@ -29,6 +35,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "%s too much"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/search.js:0
+msgid "1 document chosen"
 msgstr ""
 
 #. module: ocost_bank
@@ -74,6 +86,18 @@ msgstr ""
 
 #. module: ocost_bank
 #. odoo-javascript
+#: code:addons/ocost_bank/static/src/search.xml:0
+msgid "Choose none"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Choose the payment, and it is compared here."
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 msgid "Close"
 msgstr ""
@@ -93,6 +117,11 @@ msgstr ""
 #. module: ocost_bank
 #: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__connection_id
 msgid "Connection"
+msgstr ""
+
+#. module: ocost_bank
+#: model:ir.model,name:ocost_bank.model_ocost_connection
+msgid "Connection to Ocost"
 msgstr ""
 
 #. module: ocost_bank
@@ -123,6 +152,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:ocost_bank.field_account_journal__display_name
 #: model:ir.model.fields,field_description:ocost_bank.field_account_move__display_name
 #: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__display_name
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_connection__display_name
 #: model:ir.model.fields,field_description:ocost_bank.field_ocost_file__display_name
 msgid "Display Name"
 msgstr ""
@@ -160,6 +190,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:ocost_bank.field_account_journal__id
 #: model:ir.model.fields,field_description:ocost_bank.field_account_move__id
 #: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__id
+#: model:ir.model.fields,field_description:ocost_bank.field_ocost_connection__id
 #: model:ir.model.fields,field_description:ocost_bank.field_ocost_file__id
 msgid "ID"
 msgstr ""
@@ -227,6 +258,12 @@ msgstr ""
 #: code:addons/ocost_bank/static/src/bank_dialog.xml:0
 #: code:addons/ocost_bank/static/src/bank_document.xml:0
 msgid "Match its bill"
+msgstr ""
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/search.xml:0
+msgid "Match to a payment"
 msgstr ""
 
 #. module: ocost_bank

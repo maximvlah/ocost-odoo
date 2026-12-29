@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="ocost.Search" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_ocost_row_of')]/button" position="before">
+            <input t-if="info.pays?.length" type="checkbox" class="o_ocost_pick form-check-input flex-shrink-0 ms-3 mt-0" t-att-class="{ invisible: !this.canPick(result) }" t-att-checked="this.isPicked(result)" t-att-aria-label="result.title + ' ' + result.about" t-on-change="() => this.pick(result)"/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_ocost_bar')]" position="after">
+            <div t-if="state.picked.length and (!state.open or !ui.isSmall)" class="o_ocost_picked d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
+                <b role="status" t-esc="pickedSaid"/>
+                <button type="button" class="o_ocost_pay btn btn-primary" t-on-click="pay">Match to a payment</button>
+                <button type="button" class="btn btn-link" t-on-click="() => this.state.picked = []">Choose none</button>
+            </div>
+        </xpath>
+    </t>
+</templates>
