@@ -162,7 +162,7 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         self.assertEqual([f["name"] for f in said["folders"]], ["Tower B"])
 
     def test_the_books_facts_go_to_ocost(self):
-        line, move = self.arrive()
+        line, move = self.arrive(totals={})
         [record] = self.ocost.files[line.ocost_id]["said"]["records"]
         self.assertNotIn("gross", record["facts"], "no lines, no amounts")
         move.invoice_line_ids = [
@@ -235,6 +235,31 @@ class TestBill(OcostCase, AccountTestInvoicingCommon):
         for job in ("fetch", "send", "fetch", "send"):
             self.run_job(job)
         self.assertEqual(line.res_model, "account.move", "nobody's: a bill after all")
+
+    def test_a_draft_with_amounts_goes_unless_a_line_was_changed(self):
+        self.without_expenses_app()
+        currency = self.company.currency_id.name
+        line, move = self.arrive(currency=currency)
+        self.assertEqual(move.amount_total, 1515)
+        self.ocost.spend(line.ocost_id, self.spent())
+        self.run_job("fetch")
+        self.run_job()
+        self.assertFalse(move.exists())
+        line, move = self.arrive("Two.pdf", number="R-2", currency=currency)
+        changed = move.invoice_line_ids
+        changed.name = "Cement"
+        self.env.flush_all()
+        # One test is one transaction, whose times are all the same.
+        self.env.cr.execute(
+            "UPDATE account_move_line SET write_date = write_date + interval '1s'"
+            " WHERE id = %s",
+            [changed.id],
+        )
+        self.env.invalidate_all()
+        self.ocost.spend(line.ocost_id, self.spent())
+        self.run_job("fetch")
+        self.run_job()
+        self.assertTrue(move.exists(), "somebody works on it")
 
     def test_a_bill_in_the_books_stays_and_says_who_paid(self):
         self.without_expenses_app()

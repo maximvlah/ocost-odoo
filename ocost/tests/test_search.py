@@ -315,6 +315,57 @@ class TestSearch(OcostCase):
         )
         self.assertFalse(self.asks("", more={"direction": "sideways"})["results"])
 
+    def test_the_filters_of_a_file_and_its_project(self):
+        tower, offer = (f"00000000-0000-4000-8000-00000000000{n}" for n in (1, 2))
+        self.reads(self.contract, project=tower, format="pdf", origin="email")
+        self.reads(self.scan, project=offer, format="word", origin="api")
+        for more in ({"project": tower}, {"format": "pdf"}, {"origin": "email"}):
+            for query in ("", "lift"):
+                self.assertEqual(self.names(query, more=more), ["Contract.pdf"], more)
+        found = self.asks("lift", more={"project": tower, "format": "pdf"})
+        self.assertEqual(
+            [(c["text"], c["keys"]) for c in found["chips"]],
+            [(tower, ["project"]), ("PDF", ["format"])],
+        )
+        self.assertEqual(len(self.names("lift", more={"project": "Tower B"})), 2)
+
+    def test_the_format_of_what_ocost_only_made_searchable(self):
+        for line in self.line(self.contract) + self.line(self.scan):
+            self.ocost.files[line.ocost_id]["status"] = "searchable"
+        names = self.names("lift", more={"format": "pdf", "origin": "api"})
+        self.assertCountEqual(names, ["Contract.pdf", "Scan.pdf"])
+        self.assertFalse(self.names("lift", more={"format": "excel"}))
+        self.assertFalse(self.names("lift", more={"origin": "email"}))
+
+    def test_a_projects_name_only_for_who_may_open_its_files(self):
+        manager = new_test_user(
+            self.env, "manager", groups="base.group_user,base.group_partner_manager"
+        )
+        self.ocost.choices = {
+            "projects": [
+                {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Tower B",
+                    "files": [self.line(self.contract).ocost_id],
+                },
+                {
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Takeover of West",
+                    "files": ["00000000-0000-4000-8000-000000000009"],
+                },
+            ]
+        }
+        offers = self.env["ocost.connection"].with_user(manager)
+        self.assertEqual(
+            [name for _id, name in offers.search_choices()["project"]], ["Tower B"]
+        )
+        self.partner.sudo().company_id = self.env["res.company"].create({"name": "B"})
+        self.assertFalse(offers.search_choices()["project"])
+        self.ocost.choices = {}
+        self.assertEqual(offers.search_choices()["site"], [])
+        with self.assertRaises(AccessError):
+            offers.with_user(self.portal).search_choices()
+
     def test_a_filter_goes_before_the_sentence(self):
         self.reads(self.contract, currency="USD")
         self.reads(self.scan, currency="EUR")
