@@ -3,6 +3,8 @@ import { defaultCommandItemProps } from "@web/core/commands/command_palette";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
+import { fit } from "./search";
+
 import { Component, t, useProps } from "@odoo/owl";
 
 const NAMESPACE = ">";
@@ -11,6 +13,10 @@ const NAMESPACE = ">";
 export class OcostCommand extends Component {
     static template = "ocost.Command";
     props = useProps({ ...defaultCommandItemProps, result: t.object() });
+
+    fit(result) {
+        return fit(result);
+    }
 }
 
 registry.category("command_setup").add(NAMESPACE, {
