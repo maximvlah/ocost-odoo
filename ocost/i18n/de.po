@@ -160,6 +160,12 @@ msgstr "Betrag"
 
 #. module: ocost
 #. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Another format"
+msgstr "Anderes Format"
+
+#. module: ocost
+#. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Approved in Ocost by %(who)s, %(day)s."
 msgstr "In Ocost genehmigt von %(who)s am %(day)s."
@@ -169,6 +175,12 @@ msgstr "In Ocost genehmigt von %(who)s am %(day)s."
 #: code:addons/ocost/models/file.py:0
 msgid "Approved in Ocost, %s."
 msgstr "In Ocost genehmigt am %s."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Archive"
+msgstr "Archiv"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__expense__asked
@@ -185,6 +197,12 @@ msgstr "Nur nachts"
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Back to the results"
 msgstr "Zurück zu den Treffern"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Bank booking"
+msgstr "Bankbuchung"
 
 #. module: ocost
 #. odoo-python
@@ -213,6 +231,12 @@ msgstr "Unternehmen in Ocost:"
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Buying"
 msgstr "Einkauf"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "By email"
+msgstr "Per E-Mail"
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
@@ -347,6 +371,12 @@ msgstr "Verträge aus diesem Jahr"
 #: code:addons/ocost/models/search.py:0
 msgid "Corrected invoice"
 msgstr "Korrigierte Rechnung"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Cost center"
+msgstr "Kostenstelle"
 
 #. module: ocost
 #. odoo-python
@@ -516,6 +546,12 @@ msgid "Every kind"
 msgstr "Alle Arten"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Excel"
+msgstr "Excel"
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__expense
 msgid "Expense"
 msgstr "Auslage"
@@ -540,6 +576,12 @@ msgstr "Zur Auslage gesagt"
 #: code:addons/ocost/models/search.py:0
 msgid "Fair in %s"
 msgstr "Messe in %s"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "File"
+msgstr "Datei"
 
 #. module: ocost
 #: model:ir.model,name:ocost.model_ocost_file
@@ -625,6 +667,12 @@ msgstr "Ordner aus Ocost"
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+msgid "Folder on a computer"
+msgstr "Ordner auf einem Computer"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
 msgid "Food & household"
 msgstr "Lebensmittel & Haushalt"
 
@@ -632,6 +680,12 @@ msgstr "Lebensmittel & Haushalt"
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__search
 msgid "For the search"
 msgstr "Für die Suche"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Format"
+msgstr "Format"
 
 #. module: ocost
 #. odoo-javascript
@@ -657,6 +711,12 @@ msgstr "Aus Ocost"
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "From Odoo"
 msgstr "Aus Odoo"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "From Odoo or another system"
+msgstr "Aus Odoo oder einem anderen System"
 
 #. module: ocost
 #. odoo-python
@@ -698,6 +758,12 @@ msgid "Holds “%s”"
 msgstr "Enthält „%s“"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "How it came"
+msgstr "Quelle"
+
+#. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ir_attachment__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_connection__id
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__id
@@ -713,6 +779,12 @@ msgstr "ID"
 #: code:addons/ocost/models/search.py:0
 msgid "IT & media"
 msgstr "IT & Medien"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Image"
+msgstr "Bild"
 
 #. module: ocost
 #. odoo-python
@@ -1177,6 +1249,12 @@ msgstr "Nach Gutschriften zu erstatten: %s."
 #. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+msgid "PDF"
+msgstr "PDF"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
 msgid "Packaging"
 msgstr "Verpackung"
 
@@ -1189,10 +1267,22 @@ msgid "Paid"
 msgstr "Bezahlt"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Paid by"
+msgstr "Bezahlt über"
+
+#. module: ocost
 #. odoo-python
 #: code:addons/ocost/models/file.py:0
 msgid "Paid by %s with their own money, not a bill to pay."
 msgstr "Von %s mit eigenem Geld bezahlt, keine zu zahlende Rechnung."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Paid by a bank booking"
+msgstr "Mit Bankbuchung bezahlt"
 
 #. module: ocost
 #: model:ir.model.fields,help:ocost.field_ocost_file__expense
@@ -1252,6 +1342,12 @@ msgstr "Personen, die ihn sehen"
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_folder__kind__people
 msgid "People's papers"
 msgstr "Personalunterlagen"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Photo from the phone"
+msgstr "Foto vom Handy"
 
 #. module: ocost
 #. odoo-python
@@ -1468,6 +1564,12 @@ msgid "Similar in meaning"
 msgstr "Inhaltlich ähnlich"
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Site"
+msgstr "Standort"
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "So far"
 msgstr "Bisher"
@@ -1641,6 +1743,18 @@ msgid "Up to %s"
 msgstr "Bis %s"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Uploaded"
+msgstr "Hochgeladen"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Uploaded by"
+msgstr "Hinzugefügt von"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "VAT"
@@ -1741,10 +1855,28 @@ msgid "Why it is no expense here."
 msgstr "Warum es hier keine Auslage ist."
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Without a bank booking"
+msgstr "Ohne Bankbuchung"
+
+#. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "Without “%(part)s”: %(count)s"
 msgstr "Ohne „%(part)s“: %(count)s"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Word"
+msgstr "Word"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "XML / e-invoice"
+msgstr "XML / E-Rechnung"
 
 #. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form

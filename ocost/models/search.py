@@ -58,6 +58,25 @@ FAMILIES = {
     "haushalt": "16 29 48",
     "sonst": "43 49 90",
 }
+# What a file is, by its media type; anything else is another file.
+FORMATS = (
+    ("pdf", r"application/pdf"),
+    ("image", r"image/"),
+    ("word", r"application/(msword|.*wordprocessingml|.*opendocument\.text)"),
+    ("excel", r"text/csv|application/(.*ms-excel|.*spreadsheet)"),
+    ("xml", r"(application|text)/xml"),
+    ("archive", r"application/.*(zip|rar|7z|tar)"),
+)
+# The filters by an id of Ocost's, and what it calls their values.
+BY_ID = {
+    "project": "projects",
+    "site": "sites",
+    "cost_center": "cost_centers",
+    "uploader": "uploaders",
+}
+# The filters Odoo's own books decide: Ocost is never asked about the bank.
+BOOKS = ("bank", "paid_by")
+BILLED = ["invoice", "invoice_correction", "credit_note", "tax_invoice", "receipt"]
 Wanted = dict[str, Any]  # kind, partner, since and until, or none of them
 Result = dict[str, Any]  # one document as the page shows it
 # What a sentence can say that a person can also set themselves.
@@ -115,8 +134,42 @@ class OcostConnection(models.Model):
 
     @api.model
     def _choices(self) -> dict[str, dict[str, str]]:
-        """The filters with values to choose from, as Ocost's Files has them."""
+        """The filters with values to choose from, as Ocost's Files has them.
+        How a bill was paid is offered to who may see the journals."""
+        books: dict[str, dict[str, str]] = {}
+        journals = self.env.get("account.journal")
+        if journals is not None and journals.has_access("read"):
+            paid_by = journals.search(
+                [
+                    ("type", "in", ("bank", "cash", "credit")),
+                    ("company_id", "in", self.env.companies.ids),
+                ]
+            )
+            books = {
+                "bank": {
+                    "with": self.env._("Paid by a bank booking"),
+                    "without": self.env._("Without a bank booking"),
+                },
+                "paid_by": {str(j.id): j.display_name for j in paid_by},
+            }
         return {
+            **books,
+            "format": {
+                "pdf": self.env._("PDF"),
+                "image": self.env._("Image"),
+                "word": self.env._("Word"),
+                "excel": self.env._("Excel"),
+                "xml": self.env._("XML / e-invoice"),
+                "archive": self.env._("Archive"),
+                "other": self.env._("Another format"),
+            },
+            "origin": {
+                "email": self.env._("By email"),
+                "upload": self.env._("Uploaded"),
+                "folder": self.env._("Folder on a computer"),
+                "photo": self.env._("Photo from the phone"),
+                "api": self.env._("From Odoo or another system"),
+            },
             "direction": {
                 "incoming": self.env._("From suppliers"),
                 "outgoing": self.env._("To customers"),
@@ -181,6 +234,42 @@ class OcostConnection(models.Model):
                 "country": [(c.code, c.name) for c in countries.sorted("name")],
             },
         }
+
+    @api.model
+    @api.readonly
+    def search_choices(self) -> dict[str, list]:
+        """The projects, sites, cost centres and people of Ocost a search can be
+        narrowed to, each only for who may open one of its documents here."""
+        self._only_employees()
+        choices: dict[str, list] = {field: [] for field in BY_ID}
+        for connection in self._mine():
+            try:
+                offered = connection._client().search_choices()
+            except OcostError as e:
+                _logger.info("Ocost: no choices for the filters (%s)", e.kind)
+                continue
+            lists = {f: offered.get(name) or [] for f, name in BY_ID.items()}
+            ids = {i for of in lists.values() for x in of for i in x["files"]}
+            # sudo: which file is which attachment; whose they are is checked.
+            rows = (
+                self.env["ocost.file"]
+                .sudo()
+                .search(
+                    [
+                        ("connection_id", "=", connection.id),
+                        ("withdrawn", "=", False),
+                        ("attachment", "!=", False),
+                        ("ocost_id", "in", list(ids)),
+                    ]
+                )
+            )
+            readable = self._readable([row.attachment for row in rows])
+            opens = {row.ocost_id for row in rows if row.attachment in readable}
+            for field, of in lists.items():
+                choices[field] += [
+                    (x["id"], x["name"]) for x in of if opens & {*x["files"]}
+                ]
+        return choices
 
     @api.model
     def _mine(self):
@@ -316,6 +405,7 @@ class OcostConnection(models.Model):
             ("currency", r"[A-Z]{3}"),
             ("country", r"[A-Z]{2}"),
             ("account", r"[0-9]{4}"),
+            *((field, r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}") for field in BY_ID),
         ):
             if re.fullmatch(code, str(more.get(field) or "")):
                 params[field] = more[field]
@@ -325,7 +415,8 @@ class OcostConnection(models.Model):
         span("ends", "ends_since", "ends_until", self._day)
         for field, names in choices.items():
             if (value := more.get(field)) in names:
-                params[field] = value
+                if field not in BOOKS:
+                    params[field] = value
                 part(field, values=[value])
         if family := params.get("category"):
             params["category"] = [f"{x}000000" for x in FAMILIES[family].split()]
@@ -370,6 +461,8 @@ class OcostConnection(models.Model):
         it hides everything (`without`) and the fairs it asks for (`events`)."""
         client, until = connection._client(), time.monotonic() + BUDGET
         narrowed: Json = {**self._narrowed(wanted), **(more or {})}
+        if any(p["field"] in BOOKS for p in own):
+            narrowed.setdefault("kind", BILLED)
         # Of what Ocost read its answer is the one its own Files gives. Then the
         # older files it only made searchable, without a date or a party of their
         # own: the record in Odoo decides. So it does whose a document is, when
@@ -479,12 +572,18 @@ class OcostConnection(models.Model):
         parts: list[Part],
     ) -> bool:
         """Whether a hit is what was asked for. What Ocost filtered itself (no
-        `wanted`) falls away only where the books say that a bill is paid it
-        has as open, or the other way round: they decide."""
+        `wanted`) falls away only where the books say otherwise: that a bill is
+        paid it has as open, or the other way round, and how it was paid."""
         if wanted:
             return self._fits_wanted(result, places, wanted) and self._fits_parts(
                 result, places, parts
             )
+        asked = [p for p in parts if p.get("field") in BOOKS]
+        if asked and not any(
+            all(self._fits_part(p, result, record) for p in asked)
+            for _file, record in places
+        ):
+            return False
         asked = [p for p in parts if p.get("field") == "status"]
         # sudo: compared, never shown.
         bills = [
@@ -579,7 +678,38 @@ class OcostConnection(models.Model):
         elif field == "country":
             has = record._ocost_partner().commercial_partner_id.country_id.code
             fits = has in values
+        elif field in ("format", "origin", *BOOKS):
+            has = self._of_file(field, result, record)
+            fits = bool(has & {*values})
         return bool(has) and fits != bool(part.get("excluded"))
+
+    @api.model
+    def _of_file(self, field: str, result: Result, record) -> set[str]:
+        """What a file Ocost only made searchable is, and how its bill was paid."""
+        if field == "origin":
+            return {"api"}  # Ocost has it from here
+        if field == "format":
+            kinds = (f for f, types in FORMATS if re.match(types, result["mimetype"]))
+            return {next(kinds, "other")}
+        if record._name != "account.move":
+            return set()
+        journals, banks = self._paid_from(record)
+        if field == "bank":
+            return {"with" if banks else "without"}
+        return {str(i) for i in journals.ids}
+
+    @api.model
+    def _paid_from(self, bill) -> tuple[Any, bool]:
+        """The journals a bill was paid from, by a payment or a booking matched
+        with it, and whether a bank's booking is among them."""
+        entries = bill._get_reconciled_amls().move_id
+        payments = entries.origin_payment_id | bill.matched_payment_ids.filtered(
+            lambda p: p.state in ("in_process", "paid")
+        )
+        booked = entries.statement_line_id.journal_id
+        seen = booked | payments.filtered("is_matched").journal_id
+        banks = seen.filtered(lambda j: j.type in ("bank", "credit"))
+        return booked | payments.journal_id, bool(banks)
 
     @api.model
     def _gross(self, part: Part, facts: Json, record) -> float | None:
@@ -678,12 +808,12 @@ class OcostConnection(models.Model):
             return f"•••• {values[0]}"
         if field == "words":
             return self.env._("Holds “%s”", " ".join(values))
-        names = {
-            **self._kinds(),
-            **{k: v for of in self._choices().values() for k, v in of.items()},
-        }
-        if field not in ("kind", "party", "currency", *self._choices()):
+        if field in BY_ID:
+            return values[0]  # its name is among the page's choices
+        choices = {"kind": self._kinds(), **self._choices()}
+        if field not in ("party", "currency", *choices):
             return ""
+        names = choices.get(field, {})
         said = ", ".join(
             values if field == "party" else [names.get(v, v) for v in values]
         )

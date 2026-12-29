@@ -1,5 +1,5 @@
 from odoo.fields import Command
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.addons.ocost.tests.common import OcostCase
@@ -110,3 +110,48 @@ class TestSentence(OcostCase, AccountTestInvoicingCommon):
         self.assertFalse(self.names(q, paid))
         self.assertTrue(self.names(q, unpaid))
         self.assertTrue(month)
+
+    def test_how_a_bill_was_paid_is_the_books_to_say(self):
+        """By a bank's booking, by cash or not at all: Ocost is never asked."""
+        bank = self.company_data["default_journal_bank"]
+        cash = self.company_data["default_journal_cash"]
+        by_bank, by_cash, _open = (
+            self.bill(name, self.company.currency_id, 100)
+            for name in ("By bank", "By cash", "Open")
+        )
+        (by_bank + by_cash).action_post()
+        self.env["account.payment.register"].with_context(
+            active_model="account.move", active_ids=by_cash.ids
+        ).create({"journal_id": cash.id})._create_payments()
+        line = self.env["account.bank.statement.line"].create(
+            {
+                "journal_id": bank.id,
+                "amount": -100,
+                "payment_ref": "Hosting",
+                "partner_id": self.partner.id,
+                "date": "2026-11-14",
+            }
+        )
+        _liquidity, suspense, _other = line._seek_for_lines()
+        payable = by_bank.line_ids.filtered(
+            lambda x: x.account_id.account_type == "liability_payable"
+        )
+        suspense.account_id = payable.account_id
+        (suspense + payable).reconcile()
+        self.run_job()
+        for row in self.env["ocost.file"].search([]):
+            self.ocost.documents[row.sha256] = {"kind": "invoice"}
+            self.ocost.files[row.ocost_id]["status"] = "read"
+        search = self.env["ocost.connection"].search_documents
+        for more, names in (
+            ({"bank": "with"}, {"By bank.pdf"}),
+            ({"bank": "without"}, {"By cash.pdf", "Open.pdf"}),
+            ({"paid_by": str(bank.id)}, {"By bank.pdf"}),
+            ({"paid_by": str(cash.id)}, {"By cash.pdf"}),
+        ):
+            for query in ("", "invoice"):
+                found = search(query, more=more)
+                self.assertEqual({r["name"] for r in found["results"]}, names, more)
+        clerk = new_test_user(self.env, "clerk of none", groups="base.group_user")
+        offered = self.env["ocost.connection"].with_user(clerk).search_info()
+        self.assertNotIn("bank", offered["choices"])
