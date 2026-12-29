@@ -10,13 +10,13 @@ Find every document in Odoo by its words and its meaning, scans too. Files go be
 > [!NOTE]
 > The addon is ready to look at. Connecting it to Ocost opens soon.
 
-**Needs:** Odoo 19 (branch `19.0`) or Odoo 20 (branch `20.0`), Community or Enterprise, on your own server or Odoo.sh, and an Ocost account.
+**Needs:** Odoo 18, 19 or 20 (branches `18.0`, `19.0` and `20.0`), Community or Enterprise, on your own server or Odoo.sh, and an Ocost account.
 
 **Documentation:** [installing, connecting and using it](https://ocost.io/docs/en/odoo) ([auf Deutsch](https://ocost.io/docs/de/odoo)) and [the API behind it](https://ocost.io/docs/en/odoo-api).
 
 | Module | Does |
 | --- | --- |
-| `ocost` | Connecting with a code, the sync, the search page, which reads a sentence ("invoices in dollars"), Ctrl K, a search on each partner, "In sync" |
+| `ocost` | Connecting with a code, the sync, the search page, which reads a sentence ("invoices in dollars"), has the filters of Ocost's own files and says from 0 to 1 how good each match is, Ctrl K, a search on each partner, "In sync" |
 | `ocost_account` | An invoice from Ocost becomes a draft vendor bill with its file, never posted |
 | `ocost_purchase` | A delivery note goes on its receipt, a confirmation on its order |
 | `ocost_expense` | What somebody paid with their own money becomes their draft expense with its receipt, never a bill |
@@ -56,7 +56,7 @@ You need Docker, [just](https://just.systems) and [uv](https://docs.astral.sh/uv
 - `enterprise` in place of `community` needs your own licensed copy of Odoo Enterprise: name the folder above its `20.0` in `ODOO_ENTERPRISE`. It is read and never written. None of it may be copied in here.
 - `dev/install.sh <folder> <database>` puts the addon into an Odoo that runs with Docker Compose, after saving its database.
 
-A change goes to `19.0` first and from there to `20.0`, with a test that fails without it.
+A change goes to `19.0` first and from there to `18.0` and `20.0`, with a test that fails without it.
 
 ## How the sync works
 

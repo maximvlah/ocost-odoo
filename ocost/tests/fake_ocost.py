@@ -16,7 +16,7 @@ from email.parser import BytesParser
 from email.policy import HTTP
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
-from urllib.parse import parse_qs, quote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 ALIKE = [
     {"lift", "lifts", "elevator", "aufzug", "fahrstuhl", "personenaufzug"},
@@ -99,12 +99,17 @@ class Ocost:
             str, list[str]
         ] = {}  # sha256: [text per page], as OCR would read a scan
         self.documents: dict[str, Json] = {}  # sha256: what the document says
-        self.sentences: dict[str, list[Json]] = {}  # question: what it asks for
-        self.reads = True  # An older Ocost knows no `read`.
+        # question: what it asks for
+        self.sentences: dict[str, list[Json]] = {
+            "over 0": [{"field": "gross", "gross_min": 0, "above": True}]
+        }
         self.expenses: dict[str, list[Json]] = {}  # file id: whose they are
         self.asked: set[str] = set()  # files Ocost asks about
         self.tells_expenses = True  # An older Ocost says nothing of them.
         self.books_here = False
+        self.bank: dict[str, Json] = {}  # an account's ref: it, and its lines
+        self.bank_no: str | None = None  # why it takes no payments
+        self.matches: dict[str, Json] = {}  # a line's ref: what it was for
         self.plan: Json | None = (
             None  # {included, left, renews_on}; none: an older Ocost
         )
@@ -427,12 +432,54 @@ class Ocost:
             raise Refusal(403, "urn:ocost:books:here")
         return 200, {"expenses": self.expenses.get(file_id, [])}
 
+    def set_bank_lines(self, body: Json) -> Answer:
+        if self.bank_no:
+            raise Refusal(409, self.bank_no)
+        if len(body["lines"]) > 100 or len(body["gone"]) > 100:
+            raise Refusal(422)
+        held = self.bank.setdefault(body["account"]["ref"], {"lines": {}})
+        held["account"] = body["account"]
+        held["lines"] |= {line["ref"]: line for line in body["lines"]}
+        for ref in body["gone"]:
+            held["lines"].pop(ref, None)
+        return 204, b""
+
+    def bank_matches(self, refs: list[str]) -> Answer:
+        """What was told of lines it has that aren't matched."""
+        if len(refs) > 50:
+            raise Refusal(422)
+        lines = {
+            ref: x for one in self.bank.values() for ref, x in one["lines"].items()
+        }
+        said = []
+        for ref in refs:
+            if ref in lines and not lines[ref]["matched"]:
+                none: Json = {"sure": False, "learned": False, "documents": []}
+                said.append({"line": ref, **none, **self.matches.get(ref, {})})
+        return 200, {"matches": said}
+
+    def paper(self, file_id: str, **fits: Any) -> Json:
+        """A document as `bank_matches` answers it."""
+        document = self.documents[self.files[file_id]["sha256"]]
+        return {
+            "file_id": file_id,
+            "document_id": file_id,
+            "kind": document["kind"],
+            "number": document["number"],
+            "seller": document["seller"]["name"],
+            "issue_date": document["issue_date"],
+            "currency": document["currency"],
+            "gross": document["totals"]["gross"],
+            "amount": None,
+            "named": False,
+            "payee": False,
+            **fits,
+        }
+
     def understood(self, query: Query) -> list[Json] | None:
         """What it reads in a sentence it was told of, what is `off` aside."""
         if "read" not in query:
             return None
-        if not self.reads:
-            raise Refusal(422, "about:blank")
         asked = query["q"][0]
         parts = self.sentences.get(asked) or [
             SAYS[w] for w in re.findall(r"\w+", asked.lower()) if w in SAYS
@@ -457,7 +504,10 @@ class Ocost:
 
     def search(self, connection: Json, query: Query) -> Answer:
         parts = self.understood(query)
-        words = re.findall(r"\w+", query["q"][0].lower())
+        words = re.findall(r"\w+", query.get("q", [""])[0].lower())
+        filters = set(query) - {"q", "read", "off", "limit", "offset"}
+        if not words and not filters:
+            raise Refusal(422)
         exact, meant = [], []
         for file in self.files.values():
             if file["business"] != connection["business"]["id"]:
@@ -465,6 +515,8 @@ class Ocost:
             document = self.documents.get(file["sha256"], {})
             if file["status"] != "read":
                 document = {}
+            if filters and not document:
+                continue
             if "kind" in query and document.get("kind") not in query["kind"]:
                 continue
             # Of a file it only made searchable it knows nothing to fit.
@@ -480,6 +532,24 @@ class Ocost:
             if "since" in query and day < query["since"][0]:
                 continue
             if "until" in query and (not day or day > query["until"][0]):
+                continue
+            if any(
+                key in query and document.get(key) != query[key][0]
+                for key in ("currency", "direction")
+            ):
+                continue
+            if "country" in query and seller.get("country") not in query["country"]:
+                continue
+            due = document.get("due_date") or ""
+            if "due_since" in query and due < query["due_since"][0]:
+                continue
+            gross = (document.get("totals") or {}).get("gross")
+            low, high = (query.get(f"gross_{end}", [None])[0] for end in ("min", "max"))
+            if (low or high) and (
+                gross is None
+                or gross < float(low or gross)
+                or gross > float(high or gross)
+            ):
                 continue
             passages: list[Json] = []
             for page, text in enumerate(self.text(file), 1):
@@ -507,7 +577,7 @@ class Ocost:
                             "found_by": "words" if marks else "meaning",
                         }
                     )
-            if passages or parts:
+            if passages or parts or not words:
                 passages.sort(key=lambda p: -len(p["highlights"]))
                 hit = {
                     "file_id": file["id"],
@@ -518,6 +588,7 @@ class Ocost:
                     "kind": document.get("kind"),
                     "number": document.get("number"),
                     "seller": seller.get("name"),
+                    "buyer": (document.get("buyer") or {}).get("name"),
                     "issue_date": document.get("issue_date"),
                     "gross": (document.get("totals") or {}).get("gross"),
                     "currency": document.get("currency"),
@@ -525,7 +596,13 @@ class Ocost:
                     "passages": passages[:5],
                     "facts": [],
                 }
-                by_words = parts or passages[0]["found_by"] == "words"
+                by_words = not passages or passages[0]["found_by"] == "words"
+                if words:
+                    hit |= {
+                        "score": 0.9 if by_words else 0.45,
+                        "why": "text" if by_words else "meaning",
+                    }
+                by_words = parts or by_words
                 (exact if by_words else meant).append(hit)
         found = exact + meant
         limit, offset = int(query["limit"][0]), int(query.get("offset", ["0"])[0])
@@ -620,6 +697,13 @@ class Ocost:
                     return self.spent(connection, file_id)
                 case ("PUT", "files", file_id, "records"):
                     return self.set_records(connection, file_id, json.loads(body))
+                case ("PUT", "bank", "lines"):
+                    return self.set_bank_lines(json.loads(body))
+                case ("DELETE", "bank", "accounts", ref):
+                    self.bank.pop(unquote(ref), None)
+                    return 204, b""
+                case ("GET", "bank", "matches"):
+                    return self.bank_matches(query["line"])
                 case ("GET", "allowance") if self.plan:
                     return 200, self.plan
                 case ("GET", "events"):

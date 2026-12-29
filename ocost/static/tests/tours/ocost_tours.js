@@ -11,9 +11,9 @@ const press = (trigger) => ({ trigger, run: "click" });
 tours.add("ocost_search", {
     steps: () => [
         ask("lift maintenance"),
-        see(".o_ocost_group:contains(Holds the words)"),
-        see(`${HIT}:contains(Wartungsvertrag.pdf) mark.o_ocost_hit:contains(lift)`),
-        see(".o_ocost_group:contains(Means the same)"),
+        see(".o_ocost_count:contains(2 documents)"),
+        see(`${HIT}.o_ocost_on:contains(Wartungsvertrag.pdf) mark.o_ocost_hit:contains(lift)`),
+        see(`${HIT}:contains(Technikmappe.pdf) .o_ocost_alike`),
         press(".o_ocost_to_page:contains(p. 1)"),
         see("iframe.o_ocost_page[src*='page=1']"),
         press(`${HIT}:contains(Technikmappe.pdf)`),
@@ -22,6 +22,14 @@ tours.add("ocost_search", {
         see(".o_form_view .o_breadcrumb:contains(Aufzug West KG)"),
         press(".o_back_button, .breadcrumb-item a:contains(Search)"),
         see(`${HIT}.o_ocost_on:contains(Technikmappe.pdf)`),
+        ask("lift"),
+        // A filter that fits nothing, taken off at its own word.
+        press(".o_ocost_filter"),
+        { trigger: ".o_ocost_filters input[name=gross_min]", run: "edit 500 && press Tab" },
+        see(".o_ocost_chip:contains(500)"),
+        see(".o_ocost_empty:contains(Nothing found)"),
+        press(".o_ocost_chip .btn-close"),
+        see(`${HIT}:contains(Wartungsvertrag.pdf) .o_ocost_score:contains(0.90)`),
         ask("nothing like this"),
         see(".o_ocost_empty:contains(Nothing found)"),
     ],
@@ -94,7 +102,7 @@ tours.add("ocost_samples", {
         see(".alert:contains(Sample documents)"),
         press(".o_ocost_example:contains(lift)"),
         see(`${HIT}:contains(Wartungsvertrag_AW-118.pdf) mark`),
-        see(".o_ocost_group:contains(Means the same)"),
+        see(`${HIT} .o_ocost_alike`),
     ],
 });
 
