@@ -45,7 +45,7 @@ People's expenses are the one place with names. Of what somebody paid with their
 
 Report a bug as an issue: the version of Odoo, what you did, what happened, and the lines of Odoo's log that hold `Ocost:`. Leave out files, names and keys.
 
-Report a security problem to hello@ocost.io, never in an issue. We answer there.
+Report a security problem to business@ocost.de, never in an issue. We answer there.
 
 ## Working here
 
