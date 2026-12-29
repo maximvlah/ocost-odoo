@@ -195,6 +195,14 @@ class OcostFile(models.Model):
         move.message_post(
             body=self.env._("From Ocost: %s", ", ".join(str(x) for x in said if x))
         )
+        if currency and self._no_rate(currency):
+            move.message_post(
+                body=self.env._(
+                    "Odoo has no exchange rate for %s, so it counts one for one. "
+                    "Add the rate before you confirm.",
+                    currency.name,
+                )
+            )
         if other and not currency:
             move.message_post(
                 body=self.env._(
@@ -204,6 +212,19 @@ class OcostFile(models.Model):
                 )
             )
         return move, True
+
+    def _no_rate(self, currency) -> bool:
+        """Whether Odoo would take one of this currency for one of its own."""
+        company = self.company_id
+        return currency != company.currency_id and not self.env[
+            "res.currency.rate"
+        ].search_count(
+            [
+                ("currency_id", "=", currency.id),
+                ("company_id", "in", (False, company.root_id.id)),
+            ],
+            limit=1,
+        )
 
     def _invoice_there(self, move_type: str, ref: str):
         """The customer invoice of this number, however it came into Odoo."""
