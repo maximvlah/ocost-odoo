@@ -14,6 +14,43 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: ocost_account
+#: model_terms:ir.ui.view,arch_db:ocost_account.connection_form
+msgid ""
+"A new supplier's invoice becomes a draft bill by itself. Drafts are never "
+"confirmed for you, and none is made twice."
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__make_partners
+msgid "Add missing suppliers and customers"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_file__billed
+msgid "Became a draft from a folder once, and never twice."
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_file__bill_due
+msgid "Bill Due"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_file__billed
+msgid "Billed"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model,name:ocost_account.model_ocost_connection
+msgid "Connection to Ocost"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__customer_invoices
+msgid "Customer Invoices"
+msgstr ""
+
+#. module: ocost_account
 #: model:ir.model,name:ocost_account.model_ocost_file
 msgid "File in Ocost"
 msgstr ""
@@ -25,9 +62,51 @@ msgid "From Ocost: %s"
 msgstr ""
 
 #. module: ocost_account
+#: model_terms:ir.ui.view,arch_db:ocost_account.connection_form
+msgid "Invoices"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__bills_since
+msgid ""
+"Invoices that were in Ocost before you connected become drafts too, from "
+"this invoice date on. Empty: they stay in the folder."
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__bills_since
+msgid "Older invoices from"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__make_partners
+msgid ""
+"One that Odoo doesn't know is added when an invoice becomes a draft, found "
+"again by its VAT ID. Without a VAT ID the draft has none."
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_file__bill_due
+msgid "Perhaps a draft after all: asked at the next look."
+msgstr ""
+
+#. module: ocost_account
+#. odoo-python
+#: code:addons/ocost_account/models/file.py:0
+msgid "Please check the tax: Ocost left it out here."
+msgstr ""
+
+#. module: ocost_account
 #. odoo-python
 #: code:addons/ocost_account/models/file.py:0
 msgid ""
 "This document is in %s, which isn't switched on in Odoo. The draft has your "
 "company's currency."
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__customer_invoices
+msgid ""
+"Your invoices to customers become drafts too, with their own numbers. "
+"Otherwise they stay in the folder."
 msgstr ""

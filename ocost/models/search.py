@@ -135,10 +135,12 @@ class OcostConnection(models.Model):
     @api.model
     def _choices(self) -> dict[str, dict[str, str]]:
         """The filters with values to choose from, as Ocost's Files has them.
-        How a bill was paid is offered to who may see the journals."""
+        How a bill was paid is offered to who may see bills and journals."""
         books: dict[str, dict[str, str]] = {}
         journals = self.env.get("account.journal")
-        if journals is not None and journals.has_access("read"):
+        if journals is not None and all(
+            m.has_access("read") for m in (journals, self.env["account.move"])
+        ):
             paid_by = journals.search(
                 [
                     ("type", "in", ("bank", "cash", "credit")),

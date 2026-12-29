@@ -394,10 +394,11 @@ class OcostFile(models.Model):
         wanted = attachment._ocost_connection() if attachment else None
         if not wanted:
             if self._bill_went():
-                # The bill of what somebody paid themselves: rightly deleted,
-                # and now there is room for the expense. Documents may have put
-                # the file into its trash.
-                self.expense_due = True
+                # The bill of what somebody paid themselves, or of an invoice
+                # that lay in a folder before: rightly deleted, and now there
+                # is room for the expense, or it lies there again. Documents
+                # may have put the file into its trash.
+                self.expense_due = bool(self.expense)
                 self._fetch_again(self.folder_id or self.put_in_id)
                 return
             record = attachment and attachment._ocost_parent()
@@ -984,8 +985,9 @@ class OcostFile(models.Model):
         return False
 
     def _bill_went(self) -> bool:
-        """Whether it hung on a bill that was deleted, and is an expense."""
-        if not self.expense or self.direction != "in":
+        """Whether it hung on a bill that was deleted, and is an expense, or
+        was here before there was a bill."""
+        if not (self.expense or self.old) or self.direction != "in":
             return False
         if self.res_model != "account.move" or self.res_model not in self.env:
             return False

@@ -401,12 +401,6 @@ msgid "Payment in Ocost"
 msgstr ""
 
 #. module: ocost_bank
-#. odoo-python
-#: code:addons/ocost_bank/models/file.py:0
-msgid "Please check the tax: Ocost left it out here."
-msgstr ""
-
-#. module: ocost_bank
 #: model:ir.model.fields,field_description:ocost_bank.field_ocost_bank_line__ref
 msgid "Ref"
 msgstr ""

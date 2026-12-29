@@ -6,6 +6,26 @@ msgstr ""
 "Language: de\n"
 
 #. module: ocost_account
+#: model_terms:ir.ui.view,arch_db:ocost_account.connection_form
+msgid "A new supplier's invoice becomes a draft bill by itself. Drafts are never confirmed for you, and none is made twice."
+msgstr "Eine neue Lieferantenrechnung wird von selbst ein Entwurf. Entwürfe werden nie für Sie bestätigt, und keiner entsteht doppelt."
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__make_partners
+msgid "Add missing suppliers and customers"
+msgstr "Fehlende Lieferanten und Kunden anlegen"
+
+#. module: ocost_account
+#: model:ir.model,name:ocost_account.model_ocost_connection
+msgid "Connection to Ocost"
+msgstr "Verbindung zu Ocost"
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__customer_invoices
+msgid "Customer Invoices"
+msgstr "Ausgangsrechnungen"
+
+#. module: ocost_account
 #: model:ir.model,name:ocost_account.model_ocost_file
 msgid "File in Ocost"
 msgstr "Datei in Ocost"
@@ -17,7 +37,38 @@ msgid "From Ocost: %s"
 msgstr "Aus Ocost: %s"
 
 #. module: ocost_account
+#: model_terms:ir.ui.view,arch_db:ocost_account.connection_form
+msgid "Invoices"
+msgstr "Rechnungen"
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__bills_since
+msgid "Invoices that were in Ocost before you connected become drafts too, from this invoice date on. Empty: they stay in the folder."
+msgstr "Auch Rechnungen, die vor dem Verbinden in Ocost waren, werden Entwürfe, ab diesem Rechnungsdatum. Leer: Sie bleiben im Ordner."
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__bills_since
+msgid "Older invoices from"
+msgstr "Ältere Rechnungen ab"
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__make_partners
+msgid "One that Odoo doesn't know is added when an invoice becomes a draft, found again by its VAT ID. Without a VAT ID the draft has none."
+msgstr "Wen Odoo nicht kennt, legt es an, wenn eine Rechnung ein Entwurf wird, und findet ihn über die USt-IdNr. wieder. Ohne USt-IdNr. bleibt das Feld im Entwurf leer."
+
+#. module: ocost_account
+#. odoo-python
+#: code:addons/ocost_account/models/file.py:0
+msgid "Please check the tax: Ocost left it out here."
+msgstr "Bitte prüfen Sie die Steuer: Ocost hat sie hier offen gelassen."
+
+#. module: ocost_account
 #. odoo-python
 #: code:addons/ocost_account/models/file.py:0
 msgid "This document is in %s, which isn't switched on in Odoo. The draft has your company's currency."
 msgstr "Dieses Dokument ist in %s, das in Odoo nicht aktiviert ist. Der Entwurf hat die Währung Ihres Unternehmens."
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__customer_invoices
+msgid "Your invoices to customers become drafts too, with their own numbers. Otherwise they stay in the folder."
+msgstr "Auch Ihre Rechnungen an Kunden werden Entwürfe, mit ihrer eigenen Nummer. Sonst bleiben sie im Ordner."
