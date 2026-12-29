@@ -61,7 +61,11 @@ FAMILIES = {
 Wanted = dict[str, Any]  # kind, partner, since and until, or none of them
 Result = dict[str, Any]  # one document as the page shows it
 # What a sentence can say that a person can also set themselves.
-SAID = ("gross", "currency", "due", "direction", "status")
+SAID = ("gross", "currency", "due", "direction", "status", "account")
+# Where the page lists a result, by why it is one: it is what was asked for, it
+# has the words, or it says something like them.
+GROUPS = ("fits", "holds", "similar")
+HOLDS = ("name", "text", "fact", "part", "form")
 # What Ocost understood of a sentence, one thing each: its field and values.
 Part = dict[str, Any]
 BY_NAME = ("account.move", "purchase.order", "sale.order", "stock.picking")
@@ -204,10 +208,12 @@ class OcostConnection(models.Model):
         """Documents by what they say, only those this person may open in
         Odoo. How many fell away is never said. With `read` the question is
         read as a sentence, what it asks for told back (`_told`); `off`:
-        what of that was taken off. `more`: further filters (`_set`)."""
+        what of that was taken off. `more`: further filters (`_set`). Where
+        nothing fits, `without`: how many this person has without each part of
+        the sentence. `events`: the fairs asked for."""
         self._only_employees()
         query = (query or "").strip()[:200]
-        shown = min(max(int(shown), 1), SHOWN)
+        shown = min(max(int(shown), 1), DEEPEST)
         wanted = {
             "kind": kind or None,
             "partner": self.env["res.partner"]
@@ -225,19 +231,24 @@ class OcostConnection(models.Model):
             return {"results": [], "offline": False}
         # What a person set themselves goes before what their sentence says.
         off = {*off, *(p["field"] for p in own if p["field"] in SAID)}
-        results: list[list[Result]] = []
-        asked: list[Part] = []
-        reached = False
-        for connection in self._mine():
-            try:
-                hits, parts = self._ask(
-                    connection, query, wanted, shown, read, off, params, own
-                )
-                results.append(hits)
-                asked, reached = asked or parts, True
-            except OcostError as e:
-                _logger.info("Ocost: a search wasn't answered (%s)", e.kind)
-        if not reached:
+
+        def ask(off: Collection[str]) -> list[Json]:
+            answers = []
+            for connection in self._mine():
+                try:
+                    answers.append(
+                        self._ask(
+                            connection, query, wanted, shown, read, off, params, own
+                        )
+                    )
+                except OcostError as e:
+                    _logger.info("Ocost: a search wasn't answered (%s)", e.kind)
+            return answers
+
+        answers = ask(off)
+        results: list[list[Result]] = [a["results"] for a in answers]
+        asked: list[Part] = next((a["parts"] for a in answers if a["parts"]), [])
+        if not answers:
             hits = (
                 self._by_name(query, wanted, shown, own)
                 if query
@@ -259,13 +270,31 @@ class OcostConnection(models.Model):
         if asked or own:
             told = self._told([*asked, *own])
         best = sorted(merged, key=self._behind)[:shown]
-        return {"results": best, "offline": False, **told}
+        without = []
+        if not best:
+            hidden = [field for a in answers for field in a["without"]]
+            for field in list(dict.fromkeys(hidden))[:3]:
+                part = next((p for p in asked if p["field"] == field), None)
+                # Counted here: Ocost's own number would tell of files this
+                # person may not open.
+                count = sum(len(a["results"]) for a in ask({*off, field}))
+                if part and count and (text := self._word(part, None)):
+                    without.append({"field": field, "text": text, "count": count})
+        return {
+            "results": best,
+            "offline": False,
+            "words": self._left_to_find(query, asked),
+            "without": without,
+            "events": [event for a in answers for event in a["events"]],
+            **told,
+        }
 
     @api.model
-    def _behind(self, result: Result) -> float:
-        """How far from the best match; one found by its filters alone, or by
-        an Ocost that doesn't say, stays where it was listed."""
-        return 1 - (1 if result["score"] is None else result["score"])
+    def _behind(self, result: Result) -> tuple[int, float]:
+        """How far from the best match, group by group; one found by its filters
+        alone, or by an Ocost that doesn't say, stays where it was listed."""
+        score = 1 if result["score"] is None else result["score"]
+        return GROUPS.index(result["group"]), 1 - score
 
     @api.model
     def _set(self, more: Json) -> tuple[Json, list[Part]]:
@@ -283,7 +312,11 @@ class OcostConnection(models.Model):
                 params.update(has)
                 part(field, **has)
 
-        for field, code in (("currency", r"[A-Z]{3}"), ("country", r"[A-Z]{2}")):
+        for field, code in (
+            ("currency", r"[A-Z]{3}"),
+            ("country", r"[A-Z]{2}"),
+            ("account", r"[0-9]{4}"),
+        ):
             if re.fullmatch(code, str(more.get(field) or "")):
                 params[field] = more[field]
                 part(field, values=[more[field]])
@@ -331,16 +364,21 @@ class OcostConnection(models.Model):
         off: Collection[str] = (),
         more: Json | None = None,
         own: Sequence[Part] = (),
-    ) -> tuple[list[Result], list[Part]]:
-        """Pages through what one business has until enough may be shown, and
-        what Ocost understood of the question."""
+    ) -> Json:
+        """Pages through what one business has until enough may be shown:
+        `results`, and of the question what Ocost understood (`parts`), which of
+        it hides everything (`without`) and the fairs it asks for (`events`)."""
         client, until = connection._client(), time.monotonic() + BUDGET
         narrowed: Json = {**self._narrowed(wanted), **(more or {})}
-        # What Ocost read decides first; then everything it finds, decided by
-        # the record in Odoo: older files are only searchable, without a date
-        # or a party of their own.
+        # Of what Ocost read its answer is the one its own Files gives. Then the
+        # older files it only made searchable, without a date or a party of their
+        # own: the record in Odoo decides. So it does whose a document is, when
+        # the person chose a partner.
         found: dict[str, Result] = {}
         parts: list[Part] = []
+        without: list[str] = []
+        events: list[Json] = []
+        files: dict[str, str] = {}  # of the documents
         asks: list[Part] = [*own]
         sentence = {"read": "true", "off": sorted(off)} if read and query else {}
         for first in (True, False):
@@ -354,12 +392,21 @@ class OcostConnection(models.Model):
                     parts = page.get("understood") or []
                     said = {*off, *(p.get("field") for p in parts)}
                     asks = [*parts, *own]
+                    named = {p.get("field") for p in parts}
+                    without = [w["field"] for w in page.get("without") or []]
+                    without = [field for field in without if field in named]
+                    events = page.get("events") or []
                     found |= self._of_sum(connection, client, query, params, said)
                 hits = page.get("results", [])
+                files |= {
+                    h["document_id"]: h["file_id"] for h in hits if h.get("document_id")
+                }
                 allowed = self._allowed(connection, hits)
                 for hit in hits:
                     places = allowed.get(hit.get("file_id"), [])
                     if hit.get("file_id") in found or not places:
+                        continue
+                    if not first and hit.get("document_id") and not wanted["partner"]:
                         continue
                     result = self._result(hit, places)
                     if self._fits(result, places, None if first else wanted, asks):
@@ -368,7 +415,44 @@ class OcostConnection(models.Model):
                     break
             if len(found) >= shown or time.monotonic() > until:
                 break
-        return list(found.values())[:shown], parts
+        return {
+            "results": list(found.values())[:shown],
+            "parts": parts,
+            "without": without,
+            "events": self._events(connection, events, files, found),
+        }
+
+    @api.model
+    def _events(
+        self, connection, events: list[Json], files: dict[str, str], found: Collection
+    ) -> list[Json]:
+        """The fairs asked for, each with what probably belongs to it. Its name
+        is read from its own documents: who may open none isn't told of it."""
+        told = []
+        allowed = self._allowed(connection, [h for e in events for h in e["belongs"]])
+        for event in events:
+            if not any(files.get(d) in found for d in event["documents"]):
+                continue
+            days = [format_date(self.env, event[end]) for end in ("since", "until")]
+            place = event.get("place")
+            belongs = {
+                hit["file_id"]: self._result(hit, allowed[hit["file_id"]])
+                for hit in event["belongs"]
+                if hit["file_id"] in allowed and hit["file_id"] not in found
+            }
+            about = [
+                place if event.get("name") else "",
+                " – ".join(dict.fromkeys(days)),
+            ]
+            told.append(
+                {
+                    "name": event.get("name") or self.env._("Fair in %s", place or "…"),
+                    "about": " · ".join(x for x in about if x),
+                    "project": event.get("project"),
+                    "belongs": list(belongs.values()),
+                }
+            )
+        return told
 
     @api.model
     def _pages(self, client, params: Json, until: float) -> Iterator[Json]:
@@ -590,6 +674,8 @@ class OcostConnection(models.Model):
         if field == "country":
             found = self.env["res.country"].search([("code", "in", values)])
             return ", ".join(c.name or "" for c in found) or ", ".join(values)
+        if field == "account":
+            return f"•••• {values[0]}"
         if field == "words":
             return self.env._("Holds “%s”", " ".join(values))
         names = {
@@ -689,7 +775,11 @@ class OcostConnection(models.Model):
         on_record = record.sudo()._ocost_record()
         kind = hit.get("kind") or KIND_OF_RECORD.get(on_record["kind"], "other")
         partner = record.sudo()._ocost_partner().sudo(False)
-        day = fields.Date.to_date(hit.get("issue_date"))
+        # The day Ocost read, else the bill's in Odoo. The day the file was added
+        # is said as that, and never decides whether it is of a period.
+        its_own = (on_record.get("facts") or {}).get("date")
+        day = fields.Date.to_date(hit.get("issue_date") or its_own)
+        added = format_date(self.env, attachment.create_date.date())
         amount = None
         if hit.get("gross") is not None and hit.get("currency"):
             currency = (
@@ -718,12 +808,11 @@ class OcostConnection(models.Model):
         place = "" if first["name"] in (title, attachment.name) else first["name"]
         if place and first["archived"]:
             place = self.env._("%s (archived)", place)
-        said = [
-            " ".join(x for x in (kind_name, hit.get("number")) if x),
-            format_date(self.env, day or attachment.create_date.date()),
-            place,
-            attachment.name if attachment.name != title else "",
-        ]
+        what = " ".join(x for x in (kind_name, hit.get("number")) if x)
+        on = format_date(self.env, day) if day else self.env._("added %s", added)
+        where = [place, attachment.name if attachment.name != title else ""]
+        why = hit.get("why")
+        found = "holds" if why in HOLDS else "fits"
         return {
             "id": attachment.id,
             "name": attachment.name,
@@ -731,16 +820,17 @@ class OcostConnection(models.Model):
             "kind": kind,
             "title": title,
             "amount": amount,
-            "line": " · ".join(x for x in said if x),
-            "date": (day or attachment.create_date.date()).isoformat(),
+            # In one line, and beside a column that has the day.
+            "line": " · ".join(x for x in (what, on, *where) if x),
+            "about": " · ".join(x for x in (what, hit.get("account"), *where) if x),
+            "on": on,
+            "date": day.isoformat() if day else None,
             "passages": passages,
-            # Ocost also calls a passage found by its meaning that has them.
-            "words": not passages
-            or any(on for p in passages for _bit, on in p["parts"]),
             "records": records,
             # How good a match it is, from 0 to 1, and what makes it one.
             "score": hit.get("score"),
-            "why": self._whys().get(hit.get("why"), ""),
+            "why": self._whys().get(why, ""),
+            "group": "similar" if why == "meaning" else found,
         }
 
     @api.model
@@ -752,7 +842,9 @@ class OcostConnection(models.Model):
             "name": self.env._("Its name"),
             "text": self.env._("Says it as typed"),
             "fact": self.env._("Read from it"),
+            "part": self.env._("In a longer word"),
             "form": self.env._("Says it in another form"),
+            "category": self.env._("What it bills is of this kind"),
             "meaning": self.env._("Means the same"),
         }
 
@@ -782,11 +874,12 @@ class OcostConnection(models.Model):
     def _fits_wanted(self, result: Result, places: list[tuple], wanted: Wanted) -> bool:
         if wanted["kind"] and result["kind"] != wanted["kind"]:
             return False
-        day = date.fromisoformat(result["date"])
-        if wanted["since"] and day < wanted["since"]:
-            return False
-        if wanted["until"] and day > wanted["until"]:
-            return False
+        if wanted["since"] or wanted["until"]:
+            day = fields.Date.to_date(result["date"])
+            if not day or not (wanted["since"] or day) <= day:
+                return False
+            if day > (wanted["until"] or day):
+                return False
         partner = wanted["partner"].commercial_partner_id
         return not partner or any(
             # sudo: compared, never shown.

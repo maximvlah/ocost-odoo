@@ -13,6 +13,29 @@ class TestBankTour(WithPayments, WithOcost, AccountTestInvoicingCommon, HttpCase
         super().setUpClass()
         cls.start_ocost()
 
+    def test_bills_from_the_search_on_a_payment(self):
+        for number in ("H-1001", "H-1002"):
+            row = self.arrive(
+                f"{number}.pdf",
+                number=number,
+                seller={"name": "Hosting West AG"},
+                totals={"gross": 20},
+                vat_breakdown=[],
+            )
+            self.ocost.pages[row.sha256] = ["scaffolding"]
+        self.pay(-900.0, "Rent November")
+        line = self.pay(-40.0, "HOSTING WEST")
+        self.start_tour("/odoo/ocost", "ocost_search_pays", login=self.env.user.login)
+        bills = self.env["account.move"].search([("ref", "in", ["H-1001", "H-1002"])])
+        self.assertEqual(bills.mapped("state"), ["draft", "draft"])
+        self.assertFalse(line.is_reconciled)
+        bills.partner_id = self.partner_a
+        bills.action_post()
+        tour = "ocost_search_pays_posted"
+        self.start_tour("/odoo/ocost", tour, login=self.env.user.login)
+        self.assertTrue(line.is_reconciled)
+        self.assertEqual(bills.mapped("amount_residual"), [0, 0])
+
     def test_a_document_beside_a_payment(self):
         partner = {"name": "Keller", "vat": "DE111111117", "is_company": True}
         self.env["res.partner"].create(partner)

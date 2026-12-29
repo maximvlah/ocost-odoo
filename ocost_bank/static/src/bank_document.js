@@ -8,7 +8,7 @@ import { formatMonetary } from "@web/views/fields/formatters";
 
 import { OcostBankDialog } from "./bank_dialog";
 
-import { Component, onWillStart, onWillUpdateProps, reactive, useState } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUpdateProps, reactive, useState } from "@odoo/owl";
 
 const MODEL = "account.bank.statement.line";
 
@@ -29,6 +29,7 @@ const bankDocuments = {
     dependencies: ["orm", "action", "notification"],
     start(env, { orm, action, notification }) {
         const found = reactive({});
+        const chosen = { id: null, lines: [] }; // for the page once it is open
         let waiting = new Set();
         async function answer() {
             const ids = [...waiting];
@@ -75,7 +76,12 @@ const bankDocuments = {
             taken(documents);
             return bills;
         }
-        return { found, ask, taken, book, open };
+        /** Bills chosen elsewhere, put into Odoo's form of their payment. */
+        async function show(id, lines) {
+            Object.assign(chosen, { id, lines });
+            await action.doAction(await orm.call(MODEL, "action_open_recon_st_line", [id]));
+        }
+        return { found, chosen, ask, taken, book, open, show };
     },
 };
 registry.category("services").add("ocost_bank", bankDocuments);
@@ -107,6 +113,13 @@ export class OcostBankDocument extends Component {
             }
             if (id !== this.props.id) {
                 this.state.matched = null;
+            }
+        });
+        onMounted(() => {
+            const { id, lines } = this.bank.chosen;
+            this.bank.chosen.id = null;
+            if (id === this.props.id) {
+                this.match(id, lines);
             }
         });
     }
@@ -178,14 +191,18 @@ export class OcostBankDocument extends Component {
             }
             return false;
         }
+        await this.match(id, bills.lines);
+        return true;
+    }
+
+    async match(id, lines) {
         if (id !== this.props.id) {
             await this.props.mount(id);
         }
-        for (const line of bills.lines) {
+        for (const line of lines) {
             await this.env.methods.actionAddNewAml(line);
         }
         this.state.matched = id;
-        return true;
     }
 
     async book() {

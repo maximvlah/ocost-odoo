@@ -265,6 +265,30 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         self.settle(keller, row)
         self.assertNotIn(keller.id, [x["id"] for x in line.ocost_payments()])
 
+    def test_the_payment_of_chosen_documents(self):
+        """From the search page: no payment yet, but the documents."""
+        rows = self.arrive() + self.arrive(
+            "B.pdf", number="B", totals={"gross": 30.1}, vat_breakdown=[]
+        )
+        self.pay(-20.0, "Coffee")
+        both, back = self.pay(-149.1), self.pay(119.0, "Back")
+        nobody = self.env["account.bank.statement.line"]
+        found = nobody.ocost_payments(attachment_ids=rows.mapped("attachment"))
+        self.assertEqual([x["id"] for x in found if x["same"]], [both.id])
+        self.assertEqual(found[0]["id"], both.id)
+        self.assertNotIn(back.id, [x["id"] for x in found], "money that came in")
+        credit = self.arrive("C.pdf", kind="credit_note", number="C")
+        found = nobody.ocost_payments(attachment_ids=[credit.attachment])
+        self.assertEqual([x["id"] for x in found if x["same"]], [back.id])
+        contract = self.arrive("D.pdf", kind="contract")
+        with self.assertRaises(UserError):
+            nobody.ocost_payments(attachment_ids=[contract.attachment])
+        pays = self.env["ocost.connection"].search_info()["pays"]
+        self.assertIn("invoice", pays)
+        clerk = new_test_user(self.env, "clerk", groups="base.group_user")
+        search = self.env["ocost.connection"].with_user(clerk)
+        self.assertFalse(search.search_info()["pays"])
+
     def test_a_document_looked_for(self):
         """Those of the payment's amount come first, contracts not at all."""
         for name, gross, said in (

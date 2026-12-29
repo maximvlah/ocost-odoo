@@ -7,15 +7,19 @@
         </span>
     </t>
 
-    <!-- One document found, on the page and in Ctrl K. -->
+    <!-- One document found, on the page and in Ctrl K: whom it is from, its day
+         and its amount in columns, then what it is and why it is listed. -->
     <t t-name="ocost.Result">
-        <span class="d-flex justify-content-between gap-3"><b class="text-truncate" t-esc="result.title"/><b t-if="result.amount" class="o_ocost_amount text-nowrap" t-esc="result.amount"/></span>
+        <span class="o_ocost_columns">
+            <b class="text-truncate" t-esc="result.title"/>
+            <span class="o_ocost_on_day text-muted text-end" t-esc="result.on"/>
+            <b class="o_ocost_amount text-end" t-esc="result.amount or ''"/>
+        </span>
         <span class="d-flex justify-content-between gap-3 text-muted small">
-            <span class="text-truncate" t-att-title="result.line" t-esc="result.line"/>
-            <span t-if="result.score" class="o_ocost_score d-inline-flex align-items-center gap-1 flex-none" t-att-title="result.why"><meter class="o_ocost_meter" min="0" max="1" t-att-value="result.score" aria-hidden="true"/><span class="visually-hidden">Match, from 0 to 1:</span><t t-esc="result.score.toFixed(2)"/></span>
+            <span class="text-truncate" t-att-title="result.about" t-esc="result.about"/>
+            <span t-if="result.why" class="o_ocost_why text-nowrap" t-att-title="this.fit(result)" t-esc="result.why"/>
         </span>
         <span t-if="result.passages.length" class="o_ocost_found small">
-            <span t-if="!result.words" class="o_ocost_alike badge rounded border fw-normal text-reset me-1">Similar in meaning</span>
             <t t-call="ocost.Passage"><t t-set="passage" t-value="result.passages[0]"/></t>
         </span>
     </t>
@@ -70,6 +74,9 @@
                                                     <option t-foreach="info.choices[field.choose]" t-as="choice" t-key="choice[0]" t-att-value="choice[0]" t-att-selected="state.more[field.choose] === choice[0]" t-esc="choice[1]"/>
                                                 </select>
                                             </label>
+                                            <label t-elif="field.digits" class="d-block mb-2"><t t-esc="field.name"/>
+                                                <input type="text" class="form-control" inputmode="numeric" maxlength="4" placeholder="1234" t-att-name="field.digits" t-att-value="state.more[field.digits]" t-on-change="(ev) => this.narrow(field.digits, ev.target.value)"/>
+                                            </label>
                                             <label t-elif="field.check" class="d-flex gap-2 align-items-center mb-2"><input type="checkbox" class="form-check-input mt-0" t-att-name="field.check" t-att-checked="state.more[field.check]" t-on-change="(ev) => this.narrow(field.check, ev.target.checked)"/> <t t-esc="field.name"/></label>
                                             <div t-else="" class="mb-2"><t t-esc="field.name"/>
                                                 <div class="input-group" t-att-class="{ 'mb-1': field.type === 'date' }">
@@ -94,10 +101,22 @@
                     <div t-if="state.offline" class="o_ocost_offline px-3 py-2 border-bottom text-muted" role="status">Ocost can't be reached just now. These are files by their name.</div>
                     <div class="flex-grow-1" t-att-class="{ 'o_ocost_two': selected }">
                         <div t-if="!state.open or !ui.isSmall" class="o_ocost_results" t-ref="list" t-att-aria-busy="state.loading ? 'true' : 'false'" t-att-class="{ 'o_ocost_loading': state.loading, 'border-end': selected }">
-                            <button t-foreach="state.results" t-as="result" t-key="result.id" type="button" class="o_ocost_result btn d-block w-100 text-start fw-normal rounded-0 border-bottom px-3 py-2" t-att-class="{ 'o_ocost_on': result.id === state.selected and !ui.isSmall }" t-att-aria-current="result.id === state.selected ? 'true' : 'false'" t-on-click="() => this.select(result)" t-on-dblclick="() => this.openRecord(result.records[0])"><t t-call="ocost.Result"/></button>
+                            <section t-foreach="sections" t-as="section" t-key="section.key" class="o_ocost_group" t-att-data-group="section.group">
+                                <h3 t-if="section.name" class="o_ocost_heading d-flex flex-wrap align-items-baseline gap-2 fs-6 mb-0 px-3 py-2 bg-200 border-bottom"><t t-esc="section.name"/><small t-if="section.note" class="fw-normal text-muted" t-esc="section.note"/></h3>
+                                <div t-foreach="section.results" t-as="result" t-key="result.id" class="o_ocost_row_of d-flex align-items-center border-bottom">
+                                    <button type="button" class="o_ocost_result btn d-block flex-grow-1 min-w-0 text-start fw-normal rounded-0 px-3 py-2" t-att-class="{ 'o_ocost_on': result.id === state.selected and !ui.isSmall }" t-att-aria-current="result.id === state.selected ? 'true' : 'false'" t-on-click="() => this.select(result)" t-on-dblclick="() => this.openRecord(result.records[0])"><t t-call="ocost.Result"/></button>
+                                </div>
+                            </section>
+                            <button t-if="hasMore" type="button" class="o_ocost_more btn btn-link w-100 py-2" t-on-click="showMore">Show more</button>
                             <div t-if="!state.results.length" class="o_ocost_empty mx-auto px-3 py-5 text-center text-muted" role="status">
                                 <t t-if="state.loading">Searching…</t>
                                 <t t-elif="state.failed">That didn't work. Please try again.</t>
+                                <t t-elif="state.without.length">
+                                    <p>Nothing fits all of it. Take a part off to see more:</p>
+                                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                                        <button t-foreach="state.without" t-as="part" t-key="part.field" type="button" class="o_ocost_without btn btn-secondary" t-on-click="() => this.leaveOut(part)" t-esc="this.saysWithout(part)"/>
+                                    </div>
+                                </t>
                                 <t t-elif="state.asked">Nothing found. Try other words, or what it is about.</t>
                                 <t t-else="">
                                     <p>Type a word, a number or what it is about. A whole sentence works too.</p>

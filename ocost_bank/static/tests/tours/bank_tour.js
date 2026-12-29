@@ -71,3 +71,33 @@ tours.add("ocost_bank", {
         see(".o_notification:contains(H-1002)"),
     ],
 });
+
+const row = (text) => `.o_ocost_row_of:contains(${text})`;
+const both = [
+    { trigger: ".o_ocost_field input", run: "edit scaffolding" },
+    press(`${row("H-1001")} .o_ocost_pick`),
+    press(`${row("H-1002")} .o_ocost_pick`),
+    see(".o_ocost_picked:contains(2 documents chosen)"),
+    press(".o_ocost_pay"),
+    // The payment of just their sum is found by itself.
+    see(`${DIALOG} .o_ocost_payment:contains(HOSTING)`),
+];
+tours.add("ocost_search_pays", {
+    steps: () => [
+        ...both,
+        press(`${DIALOG} .o_ocost_book:enabled:contains(Create draft bill)`),
+        see(`body:not(:has(${DIALOG}))`),
+        see(".o_notification:contains(to be checked and posted)"),
+        see("body:not(:has(.o_ocost_picked))"),
+    ],
+});
+// Posted, they go into Odoo's own form of the payment.
+tours.add("ocost_search_pays_posted", {
+    steps: () => [
+        ...both,
+        press(`${DIALOG} .o_ocost_book:enabled:contains(Match its bill)`),
+        see(`${PANEL} .o_ocost_said:contains(then validate)`),
+        press(".o_bank_rec_stats_buttons_aside_left button.btn-primary:contains(Validate)"),
+        see(`${line("HOSTING")} .fa-check, body:not(:has(${line("HOSTING")}))`),
+    ],
+});
