@@ -17,7 +17,7 @@ Find every document in Odoo by its words and its meaning, scans too. Files go be
 | Module | Does |
 | --- | --- |
 | `ocost` | Connecting with a code, the sync, the search page, which reads a sentence ("invoices in dollars"), has the filters and groups of Ocost's own files and says why each match is one, Ctrl K, a search on each partner, "In sync" |
-| `ocost_account` | An invoice from Ocost becomes a draft vendor bill with its file, never posted |
+| `ocost_account` | An invoice from Ocost becomes a draft vendor bill with its file, never posted. If the settings say so: older ones too, customer invoices, and suppliers and customers Odoo doesn't have |
 | `ocost_purchase` | A delivery note goes on its receipt, a confirmation on its order |
 | `ocost_expense` | What somebody paid with their own money becomes their draft expense with its receipt, never a bill |
 | `ocost_documents` | Enterprise's Documents app: its files too, and the folder "Ocost" in it |
@@ -28,6 +28,8 @@ The last five install themselves where their app is. One that comes new with an 
 ## What goes over
 
 Ocost and Odoo exchange the documents, where they lie and what the books say of them. Files of Odoo's people and payroll apps never go to Ocost, and nobody can switch that on.
+
+Older invoices stay in the folder until an administrator sets a day under "Older invoices from", in Ocost's settings. Each becomes one draft, however often it runs or the day is changed. A draft somebody deletes isn't made again, and its file goes back to the folder. Customer invoices keep their own number. A supplier or customer is added only with a VAT ID Ocost is certain of, and found again by it.
 
 Payments go over only from bank accounts where an administrator switches on "Find bills with Ocost", in the account's journal. It is off everywhere at first.
 

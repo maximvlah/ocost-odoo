@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="connection_form" model="ir.ui.view">
+        <field name="model">ocost.connection</field>
+        <field name="inherit_id" ref="ocost.connection_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='scope_ids']/.." position="before">
+                <group name="invoices" string="Invoices" invisible="state not in ('choosing', 'on')">
+                    <div colspan="2" class="text-muted">
+                        A new supplier's invoice becomes a draft bill by itself. Drafts are never confirmed for you, and none is made twice.
+                    </div>
+                    <field name="bills_since"/>
+                    <field name="customer_invoices"/>
+                    <field name="make_partners"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

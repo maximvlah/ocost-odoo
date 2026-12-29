@@ -29,6 +29,8 @@ const FILTERS = [
             { name: _t("Currency"), choose: "currency" },
             { name: _t("Due"), from: "due_since", to: "due_until", type: "date" },
             { name: _t("Paid"), choose: "status" },
+            { name: _t("Bank booking"), choose: "bank" },
+            { name: _t("Paid by"), choose: "paid_by" },
             { name: _t("Discount to take"), check: "discount" },
         ],
     },
@@ -37,6 +39,8 @@ const FILTERS = [
         fields: [
             { name: _t("Direction"), choose: "direction" },
             { name: _t("Category"), choose: "category" },
+            { name: _t("Project"), choose: "project" },
+            { name: _t("Site"), choose: "site" },
             { name: _t("Sender's country"), choose: "country" },
             { name: _t("Contract ends"), from: "ends_since", to: "ends_until", type: "date" },
         ],
@@ -46,7 +50,16 @@ const FILTERS = [
         fields: [
             { name: _t("Card or IBAN ending in"), digits: "account" },
             { name: _t("VAT"), choose: "vat" },
+            { name: _t("Cost center"), choose: "cost_center" },
             { name: _t("Missing"), choose: "missing" },
+        ],
+    },
+    {
+        name: _t("File"),
+        fields: [
+            { name: _t("Format"), choose: "format" },
+            { name: _t("How it came"), choose: "origin" },
+            { name: _t("Uploaded by"), choose: "uploader" },
         ],
     },
 ];
@@ -108,6 +121,7 @@ export class OcostSearch extends Component {
             since: "",
             until: "",
             more: {}, // the further filters: {gross_min: "500"}
+            choices: {}, // Ocost's projects, sites, …, once they are here
             results: [],
             words: "", // of the question, what was looked for
             without: [], // nothing fits: what is found without a part of it
@@ -130,6 +144,13 @@ export class OcostSearch extends Component {
         onWillStart(async () => {
             this.info = await this.orm.call("ocost.connection", "search_info", []);
             this.examples = this.info.connected ? SENTENCES : SAMPLES;
+            if (this.info.connected) {
+                // Not waited for: a filter without values isn't there yet.
+                this.orm.silent.call("ocost.connection", "search_choices", []).then(
+                    (choices) => (this.state.choices = choices),
+                    () => {}
+                );
+            }
             if (!this.state.asked && (this.state.query || this.state.partnerId)) {
                 this.search();
             }
@@ -322,8 +343,22 @@ export class OcostSearch extends Component {
         return { hotkeys: Object.fromEntries(taken.map((key) => [key, false])) };
     }
 
+    /** The filters that have something to choose. */
     get groups() {
-        return FILTERS;
+        return FILTERS.map((group) => ({
+            ...group,
+            fields: group.fields.filter((field) => !field.choose || this.choices(field.choose).length),
+        }));
+    }
+
+    choices(name) {
+        return this.info.choices[name] || this.state.choices[name] || [];
+    }
+
+    /** A chip's words; of what only has a name in Ocost, that name. */
+    says(chip) {
+        const [, name] = this.choices(chip.field).find(([id]) => id === chip.text) || [];
+        return name || chip.text;
     }
 
     narrow(key, value) {
@@ -341,7 +376,7 @@ export class OcostSearch extends Component {
     }
 
     leavesOut(chip) {
-        return _t("Leave out %s", chip.text);
+        return _t("Leave out %s", this.says(chip));
     }
 
     /** What the question said, or a filter set here, is none any more. */

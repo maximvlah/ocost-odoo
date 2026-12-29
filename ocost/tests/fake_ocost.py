@@ -18,6 +18,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
+# What a file's document says of itself beside its card.
+ASKED = ("project", "site", "cost_center", "uploader", "origin", "format")
 ALIKE = [
     {"lift", "lifts", "elevator", "aufzug", "fahrstuhl", "personenaufzug"},
     {"maintenance", "wartung", "service", "instandhaltung"},
@@ -100,6 +102,7 @@ class Ocost:
         ] = {}  # sha256: [text per page], as OCR would read a scan
         self.documents: dict[str, Json] = {}  # sha256: what the document says
         # question: what it asks for
+        self.choices: Json = {}  # what the filters by an id offer
         self.fairs: list[Json] = []  # those every search is of
         self.sentences: dict[str, list[Json]] = {
             "over 0": [{"field": "gross", "gross_min": 0, "above": True}]
@@ -542,7 +545,7 @@ class Ocost:
                 continue
             if any(
                 key in query and document.get(key) != query[key][0]
-                for key in ("currency", "direction")
+                for key in ("currency", "direction", *ASKED)
             ):
                 continue
             if "country" in query and seller.get("country") not in query["country"]:
@@ -721,6 +724,8 @@ class Ocost:
                 case ("GET", "events"):
                     after = query.get("after", [""])[0]
                     return self.feed(connection, after, int(query["limit"][0]))
+                case ("GET", "search", "choices"):
+                    return 200, self.choices
                 case ("GET", "search"):
                     return self.search(connection, query)
         raise Refusal(404)
