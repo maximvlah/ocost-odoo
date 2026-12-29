@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_journal_form" model="ir.ui.view">
+        <field name="name">account.journal.form.ocost</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='bank_source']" position="after">
+                <group name="ocost" string="Ocost" invisible="type not in ('bank', 'credit')" groups="base.group_system">
+                    <field name="ocost_bank"/>
+                    <div colspan="2" class="text-muted">
+                        Ocost then gets this account's payments of the last 12 months, and every new one: day, amount, text, and the name and IBAN of the other side. Salaries are among them.
+                        It says beside each payment which bills it was for. Nothing is booked by itself, and Odoo's own matching stays as it is.
+                        Switched off, Ocost deletes what came from here.
+                    </div>
+                    <div colspan="2" class="alert alert-warning mb-0" role="status" invisible="not ocost_problem">
+                        <field name="ocost_problem" nolabel="1"/>
+                    </div>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -101,5 +101,12 @@ class TestSentence(OcostCase, AccountTestInvoicingCommon):
         self.assertFalse(self.names(q, unknown), "what isn't known here is no")
         paid = {"field": "status", "values": ["paid"]}
         self.assertFalse(self.names(q, paid))
-        self.assertTrue(self.names(q, {"field": "status", "values": ["open"]}))
+        unpaid = {"field": "status", "values": ["open"]}
+        self.assertTrue(self.names(q, unpaid))
+        # Of one Ocost read, its bill decides too.
+        for line in self.env["ocost.file"].search([]):
+            self.ocost.files[line.ocost_id]["status"] = "read"
+            self.ocost.documents[line.sha256] = {"kind": "invoice"}
+        self.assertFalse(self.names(q, paid))
+        self.assertTrue(self.names(q, unpaid))
         self.assertTrue(month)

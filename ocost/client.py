@@ -7,7 +7,7 @@ line of this file holds it, a question or a file's name.
 import json
 import os
 from typing import Any, Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import requests
 
@@ -223,3 +223,21 @@ class Client:
 
     def search(self, params: dict[str, Any]) -> Json:
         return self.call("GET", f"{API}/search", params=params, timeout=SEARCH_TIMEOUT)
+
+    # The bank: Odoo's payments, and what Ocost thinks they were for
+
+    def set_bank_lines(self, account: Json, lines: list[Json], gone: list[str]) -> None:
+        body = {"account": account, "lines": lines, "gone": gone}
+        self.call("PUT", f"{API}/bank/lines", json=body)
+
+    def forget_bank_account(self, ref: str) -> None:
+        self.call("DELETE", f"{API}/bank/accounts/{quote(ref, safe='')}")
+
+    def bank_matches(self, refs: list[str]) -> list[Json]:
+        found = self.call(
+            "GET",
+            f"{API}/bank/matches",
+            params={"line": refs},
+            timeout=SEARCH_TIMEOUT,
+        )
+        return found.get("matches") or []

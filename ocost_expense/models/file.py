@@ -126,14 +126,6 @@ class OcostFile(models.Model):
         if line.expense_id and line.file_id != self and self._to_move():
             self._hang_on(line.expense_id)
 
-    def _to_move(self) -> bool:
-        """Whether it lies where Ocost put it, in a folder and on no record."""
-        return (
-            self.direction == "in"
-            and not self._on_record()
-            and self._lies_in(self.put_in_id)
-        )
-
     def _hang_on(self, expense):
         """The file on an expense: itself, or a copy where a person put it."""
         former = self.env["ir.attachment"].browse(self.attachment)
@@ -147,13 +139,6 @@ class OcostFile(models.Model):
         there = expense.attachment_ids.filtered(lambda a: a.checksum == self.sha1)[:1]
         if self._to_move() and there:
             self._now_with(there)
-
-    def _now_with(self, attachment) -> None:
-        former = self.env["ir.attachment"].browse(self.attachment)
-        self.aside = False
-        self._hangs(attachment)
-        self._drop(former)
-        self._also_in_folder(attachment)
 
     def _records(self, rows) -> list[Json]:
         records = {one["ref"]: one for one in super()._records(rows)}

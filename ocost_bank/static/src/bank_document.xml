@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="account_accountant.BankRecStatementLine" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_grid_container')]" position="inside">
+            <OcostBankDocument t-if="!recordData.is_reconciled and !linesToReconcile.length" record="record"/>
+        </xpath>
+    </t>
+
+    <t t-name="ocost_bank.Document">
+        <div t-if="told" class="o_ocost_bank small" t-on-click.stop="">
+            <div class="d-flex align-items-center gap-2 text-muted">
+                <t t-call="ocost.Mark"/>
+                <span class="o_ocost_said" t-esc="told.said"/>
+                <button t-if="!offered.length" type="button" class="o_ocost_choose btn btn-link btn-sm p-0"
+                        t-on-click="compare">
+                    <t t-if="told.documents.length">Choose</t>
+                    <t t-else="">Search</t>
+                </button>
+            </div>
+            <div t-if="offered.length" class="o_ocost_document d-flex flex-wrap align-items-center gap-2 mt-1">
+                <div class="flex-grow-1 min-w-0">
+                    <t t-foreach="offered" t-as="document" t-key="document.id">
+                        <div class="text-truncate">
+                            <b t-esc="document.title"/>
+                            <span class="o_ocost_amount ms-2" t-esc="document.amount"/>
+                        </div>
+                        <div class="text-truncate text-muted" t-att-title="document.line" t-esc="document.line"/>
+                    </t>
+                </div>
+                <button type="button" class="o_ocost_compare btn btn-secondary btn-sm"
+                        t-on-click="compare">Compare</button>
+                <button type="button" class="o_ocost_book btn btn-sm"
+                        t-att-class="told.sure ? 'btn-primary' : 'btn-secondary'"
+                        t-att-disabled="state.busy" t-on-click="book">
+                    <t t-if="offered.length > 1">Match all of them</t>
+                    <t t-elif="offered[0].bill">Match its bill</t>
+                    <t t-else="">Create draft bill</t>
+                </button>
+            </div>
+        </div>
+    </t>
+</templates>
