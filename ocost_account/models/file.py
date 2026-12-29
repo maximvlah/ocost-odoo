@@ -1,11 +1,18 @@
-from odoo import fields, models
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
+from odoo.fields import Command
 
-from odoo.addons.ocost.client import Json
+from odoo.addons.ocost.client import Json, OcostError
 
 BILLS = {
     "invoice": "in_invoice",
     "invoice_correction": "in_invoice",
     "credit_note": "in_refund",
+}
+INVOICES = {
+    "invoice": "out_invoice",
+    "invoice_correction": "out_invoice",
+    "credit_note": "out_refund",
 }
 SURE = ("checked", "read")
 
@@ -13,23 +20,102 @@ SURE = ("checked", "read")
 class OcostFile(models.Model):
     _inherit = "ocost.file"
 
-    def _place(self, document: Json, content: bytes):
-        """A supplier's invoice becomes a draft bill with its file; it is
-        never posted, and what isn't certain is left empty."""
-        move_type = BILLS.get(document.get("kind"))
-        if move_type and document.get("direction") == "incoming":
-            journal = self.env["account.journal"].search(
-                [("type", "=", "purchase"), ("company_id", "=", self.company_id.id)],
-                limit=1,
+    bill_due = fields.Boolean(help="Perhaps a draft after all: asked at the next look.")
+    billed = fields.Boolean(help="Became a draft from a folder once, and never twice.")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        rows = super().create(vals_list)
+        rows.filtered("old")._ask_for_drafts()
+        return rows
+
+    def _ask_for_drafts(self) -> None:
+        """What only lies in a folder so far may become a draft, as the
+        connection's settings are now."""
+        rows = self.filtered(
+            lambda r: (
+                r.direction == "in"
+                and (r.kind or "invoice") in BILLS  # not always said at first
+                and not r.billed
+                and (r.connection_id.bills_since or r.connection_id.customer_invoices)
             )
-            if journal:
-                move, new = self._bill(document, move_type)
-                attachment = self._attach(move, content)
-                if not move.message_main_attachment_id:
-                    move.message_main_attachment_id = attachment
-                self.made = new and self._stamp(move)
-                return attachment
-        return super()._place(document, content)
+        )
+        rows.write({"bill_due": True})
+        rows._again()
+
+    def _reconcile(self, spent=None):
+        if self.bill_due and self.attachment:
+            self._to_draft()
+        return super()._reconcile(spent)
+
+    def _to_draft(self) -> None:
+        """An invoice out of its folder onto a draft of its own, or onto the
+        one somebody made already. Once: a draft deleted later stays deleted."""
+        self.bill_due = False
+        if (
+            not self._to_move()
+            or self._lies_closed()
+            or (self.kind and self.kind not in BILLS)
+            or self.expense
+            or self.withdrawn
+            or self.forgotten
+            or self.deletion_waits
+        ):
+            return
+        try:
+            document = self.connection_id._client().document(self.ocost_id)
+        except OcostError as e:
+            if e.kind == "waits" or e.status not in (403, 404, 409):
+                raise
+            return
+        if not self._wanted(document):
+            return
+        place = self._as_odoo()
+        content = self.env["ir.attachment"].browse(self.attachment)._ocost_bytes()
+        place._now_with(place._place(document, content))
+        self.billed = True
+        move = place.env["account.move"].browse(self.res_id)
+        if self.made and not move.invoice_line_ids:
+            place._fill(move, document)
+
+    def _wanted(self, document: Json) -> bool:
+        """Whether the settings ask for a draft of this one from a folder."""
+        if not self._move_type(document) or document.get("possible_duplicate_of"):
+            return False
+        since = self.connection_id.bills_since
+        if not since:
+            return document.get("direction") == "outgoing" and not self.old
+        day = fields.Date.to_date(self._told(document, "issue_date"))
+        return bool(day and day >= since)
+
+    def _move_type(self, document: Json) -> str | None:
+        """What a document is in the books, if this company keeps such."""
+        kinds, journal = BILLS, "purchase"
+        if document.get("direction") == "outgoing":
+            if not self.connection_id.customer_invoices:
+                return None
+            kinds, journal = INVOICES, "sale"
+        elif document.get("direction") != "incoming":
+            return None
+        there = self.env["account.journal"].search_count(
+            [("type", "=", journal), ("company_id", "=", self.company_id.id)], limit=1
+        )
+        return kinds.get(document.get("kind")) if there else None
+
+    def _place(self, document: Json, content: bytes):
+        """An invoice becomes a draft with its file; it is never posted, and
+        what isn't certain is left empty."""
+        move_type = self._move_type(document)
+        if not move_type:
+            return super()._place(document, content)
+        move, new = self._bill(document, move_type)
+        attachment = self._attach(move, content)
+        if not move.message_main_attachment_id:
+            move.message_main_attachment_id = attachment
+        self.made = new and self._stamp(move)
+        if new and move.is_sale_document():
+            self._fill(move, document)
+        return attachment
 
     def _take_back(self) -> None:
         """A draft bill of what somebody has paid already goes, unless anybody
@@ -57,37 +143,53 @@ class OcostFile(models.Model):
         source = (document.get("sources") or {}).get(path) or {}
         return value if source.get("confidence") in SURE else None
 
+    def _told(self, document: Json, path: str):
+        """A value Ocost doesn't doubt aloud."""
+        value = document
+        for key in path.split("."):
+            value = (value or {}).get(key)
+        source = (document.get("sources") or {}).get(path) or {}
+        return None if source.get("confidence") == "doubt" else value
+
     def _bill(self, document: Json, move_type: str):
         """The bill, and whether it was made just now."""
-        partner = self._supplier(document)
+        ours = move_type in INVOICES.values()
+        other_side = "buyer" if ours else "seller"
+        if ours:
+            partner = self._by_vat(document, other_side)
+        else:
+            partner = self._supplier(document)
+        partner = partner or self._new_partner(document, other_side)
         ref = self._sure(document, "number")
         day = fields.Date.to_date(self._sure(document, "issue_date"))
-        there = self._bill_there(move_type, partner, ref, day)
+        if ours:
+            there = self._invoice_there(move_type, ref)
+        else:
+            there = self._bill_there(move_type, partner, ref, day)
         if there:
             return there, False
         vals = {"move_type": move_type, "company_id": self.company_id.id}
         if partner:
             vals["partner_id"] = partner.id
         if ref:
-            vals["ref"] = ref
+            # Our own number is the invoice's: Odoo then gives it no other.
+            vals["name" if ours else "ref"] = ref
         if day:
             vals["invoice_date"] = day
         due = self._sure(document, "due_date")
         if due:
             vals |= {"invoice_date_due": due, "invoice_payment_term_id": False}
         # Ocost doubts it aloud or not at all, and Odoo's own would be a guess.
-        said = (document.get("sources") or {}).get("currency") or {}
-        currency = said.get("confidence") != "doubt" and document.get("currency")
-        other = currency
+        other = currency = self._told(document, "currency")
         currency = currency and self.env["res.currency"].search(
             [("name", "=", currency)], limit=1
         )
         if currency:
             vals["currency_id"] = currency.id
         move = self.env["account.move"].create(vals)
-        seller = (document.get("seller") or {}).get("name")
+        name = (document.get(other_side) or {}).get("name")
         gross = (document.get("totals") or {}).get("gross")
-        said = [seller, document.get("number")]
+        said = [name, document.get("number")]
         if gross is not None:
             said.append(f"{gross} {document.get('currency') or ''}".strip())
         move.message_post(
@@ -102,6 +204,20 @@ class OcostFile(models.Model):
                 )
             )
         return move, True
+
+    def _invoice_there(self, move_type: str, ref: str):
+        """The customer invoice of this number, however it came into Odoo."""
+        if not ref:
+            return None
+        found = self.env["account.move"].search(
+            [
+                ("company_id", "=", self.company_id.id),
+                ("move_type", "=", move_type),
+                ("name", "=", ref),
+                ("state", "!=", "cancel"),
+            ]
+        )
+        return found if len(found) == 1 else None
 
     def _bill_there(self, move_type: str, partner, ref: str, day):
         """The bill somebody made already, by its supplier, number and year:
@@ -127,15 +243,11 @@ class OcostFile(models.Model):
         """The partner with the seller's VAT ID, else with the account it asks
         to be paid into; never by a name."""
         Partner = self.env["res.partner"]
-        mine = Partner._check_company_domain(self.company_id)
-        seller, payment = document.get("seller") or {}, document.get("payment") or {}
-        vat = "".join((seller.get("vat_id") or "").split()).upper()
-        if vat and self._sure(document, "seller.vat_id"):
-            found = Partner.search([("vat", "=ilike", vat), *mine])
-            if len(found.commercial_partner_id) == 1:
-                return found.commercial_partner_id
+        payment = document.get("payment") or {}
+        if self._sure(document, "seller.vat_id"):
+            found = self._with_vat(document, "seller")
             if found:
-                return Partner
+                return self._by_vat(document, "seller")
         iban = "".join((payment.get("iban") or "").split()).upper()
         # A factor's or a payee's account says nothing of the seller.
         others = payment.get("assigned_to") or document.get("payee")
@@ -143,7 +255,127 @@ class OcostFile(models.Model):
             banks = self.env["res.partner.bank"].search(
                 [("sanitized_acc_number", "=", iban)]
             )
+            mine = Partner._check_company_domain(self.company_id)
             found = Partner.search([("bank_ids", "in", banks.ids), *mine])
             if len(found.commercial_partner_id) == 1:
                 return found.commercial_partner_id
         return Partner
+
+    def _with_vat(self, document: Json, side: str):
+        """All of this company's partners with the VAT ID of the seller or the
+        buyer, once Ocost is certain of it."""
+        Partner = self.env["res.partner"]
+        vat = "".join((self._sure(document, f"{side}.vat_id") or "").split()).upper()
+        if not vat:
+            return Partner
+        mine = Partner._check_company_domain(self.company_id)
+        return Partner.search([("vat", "=ilike", vat), *mine])
+
+    def _by_vat(self, document: Json, side: str):
+        found = self._with_vat(document, side).commercial_partner_id
+        return found if len(found) == 1 else found.browse()
+
+    def _new_partner(self, document: Json, side: str):
+        """A supplier or customer Odoo doesn't have yet, if the settings say
+        so: only with a VAT ID, which finds it again the next time."""
+        Partner = self.env["res.partner"]
+        party = document.get(side) or {}
+        vat = "".join((self._sure(document, f"{side}.vat_id") or "").split()).upper()
+        name = self._told(document, f"{side}.name")
+        if not (self.connection_id.make_partners and vat and name):
+            return Partner
+        own = "".join((self.company_id.vat or "").split()).upper()
+        # One in the archive was put there by somebody.
+        if vat == own or self.with_context(active_test=False)._with_vat(document, side):
+            return Partner
+        address = party.get("address") or {}
+        country = self.env["res.country"].search(
+            [("code", "=", address.get("country") or vat[:2])], limit=1
+        )
+        try:
+            with self.env.cr.savepoint():
+                return Partner.create(
+                    {
+                        "name": name,
+                        "vat": vat,
+                        "is_company": True,
+                        "company_id": self.company_id.id,
+                        "street": address.get("street"),
+                        "zip": address.get("postal_code"),
+                        "city": address.get("city"),
+                        "country_id": country.id,
+                        # What Odoo's lists of suppliers and customers go by.
+                        f"{'supplier' if side == 'seller' else 'customer'}_rank": 1,
+                    }
+                )
+        except ValidationError:
+            return Partner  # Odoo checks a VAT ID too, and doesn't take this one.
+
+    def _fill(self, move, document: Json) -> None:
+        """A draft's lines, one for each rate of VAT, that come to the
+        document's sum. A tax that isn't certain is left out, and it says so."""
+        gross = (document.get("totals") or {}).get("gross")
+        if gross is None or move.currency_id.name != self._told(document, "currency"):
+            return
+        # A credit note may print its sums with a minus; Odoo's never have one.
+        sign = -1 if gross < 0 and move.move_type in ("in_refund", "out_refund") else 1
+        gross *= sign
+        name = ", ".join(
+            x
+            for x in (
+                (document.get("seller") or {}).get("name"),
+                document.get("number"),
+            )
+            if x
+        )
+        lines, untaxed = [], False
+        for group in document.get("vat_breakdown") or []:
+            tax = self._tax(move, group)
+            untaxed |= not tax
+            lines.append(
+                Command.create(
+                    {
+                        "name": name,
+                        "price_unit": sign * group["taxable_amount"],
+                        "tax_ids": [Command.set(tax.ids)],
+                    }
+                )
+            )
+        move.invoice_line_ids = lines
+        off = gross - move.amount_total
+        taxes = move.line_ids.filtered("tax_line_id")
+        # Ocost has the document's own VAT, which rounds as the supplier does.
+        if taxes and abs(off) < 0.05 and not move.currency_id.is_zero(off):
+            taxes[0].amount_currency += off * move.direction_sign
+        if move.currency_id.compare_amounts(move.amount_total, gross):
+            untaxed = True
+            line = {"name": name, "price_unit": gross, "tax_ids": [Command.clear()]}
+            move.invoice_line_ids = [Command.clear(), Command.create(line)]
+        if untaxed:
+            move.message_post(
+                body=self.env._("Please check the tax: Ocost left it out here.")
+            )
+
+    def _tax(self, move, group: Json):
+        """The one tax of this rate an invoice with this partner can have."""
+        Tax = self.env["account.tax"]
+        if not group.get("rate"):
+            return Tax
+        position, sale = move.fiscal_position_id, move.is_sale_document()
+        found = Tax.search(
+            [
+                *Tax._check_company_domain(self.company_id),
+                ("type_tax_use", "=", "sale" if sale else "purchase"),
+                ("amount_type", "=", "percent"),
+                ("amount", "=", group["rate"]),
+            ]
+        ).filtered(
+            lambda t: (
+                position in t.fiscal_position_ids
+                if position and not position.is_domestic
+                else t.is_domestic
+            )
+        )
+        company = self.company_id
+        usual = company.account_sale_tax_id if sale else company.account_purchase_tax_id
+        return found & usual or (found if len(found) == 1 else Tax)
