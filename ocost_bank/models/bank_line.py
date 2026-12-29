@@ -108,15 +108,21 @@ class AccountBankStatementLine(models.Model):
     @api.readonly
     def ocost_payments(self, query: str = "", attachment_ids: Ids = ()) -> list[Json]:
         """Other payments of this account nothing is booked for, those of these
-        documents' amount first."""
-        self.ensure_one()
+        documents' amount first (`same`). Of no payment: those of every account
+        of the documents' company."""
         self.check_access("read")
         words = (query or "").strip()
-        domain = [
-            ("journal_id", "=", self.journal_id.id),
-            ("is_reconciled", "=", False),
-            ("id", "!=", self.id),
-        ]
+        chosen = self._ocost_chosen(attachment_ids) if attachment_ids else []
+        domain = [("journal_id", "=", self.journal_id.id)]
+        if not self:
+            companies = self.env.companies
+            if chosen:
+                connection = chosen[0][0].connection_id
+                companies = companies.filtered(
+                    lambda c: connection._for_company(c) == connection
+                )
+            domain = [("company_id", "in", companies.ids)]
+        domain += [("is_reconciled", "=", False), ("id", "!=", self.id)]
         if words:
             names = ("payment_ref", "partner_name", "partner_id")
             named: list[list] = [[(name, "ilike", words)] for name in names]
@@ -124,14 +130,17 @@ class AccountBankStatementLine(models.Model):
                 named.append([("amount", "in", self._ocost_read(words))])
             domain += OR(named)
         same = self.browse()
-        if attachment_ids:
-            chosen = self._ocost_chosen(attachment_ids)
-            owed = self._ocost_owed([document for _row, document in chosen])
+        if chosen:
+            owed = round(self._ocost_owed([document for _row, document in chosen]), 2)
+            if not self:  # bills are paid by what goes out, a credit comes in
+                domain += [("amount", "<" if owed > 0 else ">", 0)]
             asked = [*domain, ("amount", "=", owed if self.amount > 0 else -owed)]
             same = self.search(asked, limit=SHOWN, order="internal_index desc")
         lines = self.search(domain, limit=SHOWN, order="internal_index desc")
         lines = same | lines
-        return [line._ocost_payment() for line in lines[:SHOWN]]
+        return [
+            {**line._ocost_payment(), "same": line in same} for line in lines[:SHOWN]
+        ]
 
     @api.model
     def _ocost_read(self, amount: str) -> list[float]:
@@ -203,10 +212,13 @@ class AccountBankStatementLine(models.Model):
 
     def _ocost_chosen(self, attachment_ids: Ids) -> list[tuple]:
         """The files, where this person may open them and they can still be
-        booked for this payment, and what Ocost read of each."""
-        self.ensure_one()
+        booked for this payment, or for one still to be found, and what Ocost
+        read of each."""
         ids = [attachment_ids] if isinstance(attachment_ids, int) else attachment_ids
         chosen = [self._ocost_one(i, len(ids) > 1) for i in ids]
+        if not self:
+            return chosen
+        self.ensure_one()
         wanted = self._ocost_wanted()
         if not any(BILLS[document["kind"]] == wanted for _row, document in chosen):
             raise UserError(self._ocost_no())
@@ -215,20 +227,24 @@ class AccountBankStatementLine(models.Model):
     def _ocost_one(self, attachment_id: int, several: bool) -> tuple:
         connections = self.env["ocost.connection"]
         connections._only_employees()
-        connection = connections._for_company(self.company_id)
         rows = self._ocost_rows([*connections._readable([attachment_id]).values()])
-        row = rows.filtered(lambda r: r.ocost_id and r.connection_id == connection)[:1]
+        # Of the payment's company; before there is one, of any the person is in.
+        own = connections.browse()
+        for company in self.company_id or self.env.companies:
+            own |= connections._for_company(company)
+        row = rows.filtered(lambda r: r.ocost_id and r.connection_id in own)[:1]
         document = {}
-        if row and self._ocost_open():
+        if row and (not self or self._ocost_open()):
             try:
-                document = connection._client().document(row.ocost_id)
+                client = own.filtered(lambda c: c == row.connection_id)._client()
+                document = client.document(row.ocost_id)
             except OcostError as e:
                 _logger.info("Ocost: a document wasn't told (%s)", e.kind)
         move_type = BILLS.get(document.get("kind"))
         # A credit note may be taken off the bills it is paid with.
         if (
             not move_type
-            or (move_type != self._ocost_wanted() and not several)
+            or (self and move_type != self._ocost_wanted() and not several)
             or not rows._may_be_booked(move_type)
             or document.get("direction") != "incoming"
             or (document.get("totals") or {}).get("gross") is None
@@ -398,7 +414,7 @@ class AccountBankStatementLine(models.Model):
         return not self.is_reconciled and not self._seek_for_lines()[2]
 
     def _ocost_wanted(self) -> str:
-        return "in_invoice" if self.amount < 0 else "in_refund"
+        return "in_refund" if self.amount > 0 else "in_invoice"
 
     def _ocost_sum(self):
         """What was paid, in the currency it was paid in."""

@@ -1,6 +1,8 @@
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 
+import { fit } from "./search";
+
 import { Component } from "@odoo/owl";
 
 const NAMESPACE = ">";
@@ -9,6 +11,10 @@ const NAMESPACE = ">";
 export class OcostCommand extends Component {
     static template = "ocost.Command";
     static props = ["result", "name?", "searchValue?", "hotkey?", "hotkeyOptions?", "executeCommand?", "slots?"];
+
+    fit(result) {
+        return fit(result);
+    }
 }
 
 registry.category("command_setup").add(NAMESPACE, {

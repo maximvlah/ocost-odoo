@@ -5,7 +5,7 @@
             <div class="row g-3">
                 <section class="o_ocost_paid col-lg-3">
                     <h3 class="h6 text-muted">Payment</h3>
-                    <div class="o_ocost_payment border rounded p-2 mb-2">
+                    <div t-if="state.payment" class="o_ocost_payment border rounded p-2 mb-2">
                         <b class="o_ocost_amount d-block fs-4" t-esc="state.payment.amount"/>
                         <b class="d-block text-break" t-esc="state.payment.name"/>
                         <div class="text-break" t-esc="state.payment.text"/>
@@ -47,14 +47,15 @@
                             </li>
                         </ul>
                     </t>
-                    <div t-elif="state.chosen.length" class="text-muted" role="status">
+                    <div t-elif="state.payment and state.chosen.length" class="text-muted" role="status">
                         <i class="fa fa-circle-o-notch fa-spin me-1" aria-hidden="true"/>Comparing…
                     </div>
+                    <div t-elif="!state.payment" class="o_ocost_none text-muted p-3 text-center">Choose the payment, and it is compared here.</div>
                     <div t-else="" class="o_ocost_none text-muted p-3 text-center">Look for the document, and it is compared here.</div>
                 </section>
                 <section class="o_ocost_owed col-lg-5">
                     <h3 class="h6 text-muted">Document</h3>
-                    <input type="search" class="form-control mb-2" placeholder="Look for another document" aria-label="Look for another document"
+                    <input t-if="state.payment" type="search" class="form-control mb-2" placeholder="Look for another document" aria-label="Look for another document"
                            t-model="state.query" t-on-input="look"/>
                     <div class="o_ocost_choices o_ocost_documents list-group mb-2">
                         <div t-foreach="state.documents" t-as="document" t-key="document.id" class="list-group-item d-flex align-items-center gap-2 px-2"
@@ -86,7 +87,7 @@
                     <t t-elif="state.told?.bill">Match its bill</t>
                     <t t-else="">Create draft bill</t>
                 </button>
-                <button t-if="!state.told?.bill" type="button" class="o_ocost_next btn btn-secondary" t-on-click="() => this.book(true)"
+                <button t-if="props.payment and !state.told?.bill" type="button" class="o_ocost_next btn btn-secondary" t-on-click="() => this.book(true)"
                         t-att-disabled="!fits or state.busy">… and next</button>
                 <button type="button" class="btn btn-secondary" t-on-click="props.close">Close</button>
             </t>

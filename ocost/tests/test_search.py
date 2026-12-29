@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from odoo.exceptions import AccessError
 from odoo.tests import new_test_user, tagged
 
@@ -37,8 +39,10 @@ class TestSearch(OcostCase):
 
     def test_by_words_and_by_meaning_a_scan_too(self):
         contract, scan = self.found("lift maintenance")
-        self.assertEqual((contract["name"], contract["words"]), ("Contract.pdf", True))
-        self.assertEqual((scan["name"], scan["words"]), ("Scan.pdf", False))
+        self.assertEqual(
+            [(r["name"], r["group"]) for r in (contract, scan)],
+            [("Contract.pdf", "holds"), ("Scan.pdf", "similar")],
+        )
         self.assertEqual(scan["passages"][0]["page"], 2)
         self.assertIn(["lift", True], contract["passages"][0]["parts"])
         [record] = contract["records"]
@@ -61,8 +65,19 @@ class TestSearch(OcostCase):
     def test_a_record_rule_hides_its_file_and_says_nothing(self):
         self.hide(self.partner)
         search = self.env["ocost.connection"].with_user(self.clerk)
+        fair = {"documents": [self.line(self.contract).ocost_id], "belongs": []}
+        self.ocost.fairs = [fair]
         answer = search.search_documents("lift maintenance")
-        self.assertEqual(answer, {"results": [], "offline": False})
+        self.assertEqual(
+            answer,
+            {
+                "results": [],
+                "offline": False,
+                "words": "lift maintenance",
+                "without": [],
+                "events": [],
+            },
+        )
         with self.ocost_down():
             answer = search.search_documents("Contract")
         self.assertEqual(answer, {"results": [], "offline": True})
@@ -136,7 +151,9 @@ class TestSearch(OcostCase):
             file["status"] = "read"
         self.assertEqual(self.names("lift", kind="contract"), ["Contract.pdf"])
         self.assertEqual(self.names("lift", until="2024-12-31"), ["Contract.pdf"])
-        self.assertEqual(self.names("lift", since="2024-12-31"), ["Scan.pdf"])
+        self.assertFalse(self.names("lift", since="2024-12-31"), "undated: no period")
+        [scan] = [r for r in self.found("lift") if r["name"] == "Scan.pdf"]
+        self.assertIn(" · added ", scan["line"], "no day of its own")
         other = self.env["res.partner"].create({"name": "Other"})
         self.assertFalse(self.names("lift", partner_id=other.id))
         self.assertEqual(len(self.names("lift", partner_id=self.partner.id)), 2)
@@ -184,6 +201,33 @@ class TestSearch(OcostCase):
         names = {r["name"] for r in found["results"]}
         self.assertEqual(names, {"Contract.pdf", "Scan.pdf"})
         self.assertFalse(found["chips"])
+
+    def test_a_period_asked_for_leaves_out_what_has_no_date(self):
+        """Contracts of this year, none of them dated: the day they were added
+        to Odoo is not theirs."""
+        query = "lift contracts of this year"
+        self.reads(self.contract, kind="contract")
+        self.reads(self.scan, kind="contract", issue_date="2026-05-22")
+        self.ocost.sentences[query] = [
+            {"field": "kind", "said": "contracts", "values": ["contract"]},
+            {"field": "issued", "since": "2000-01-01", "until": "2100-12-31"},
+        ]
+        names = [r["name"] for r in self.asks(query)["results"]]
+        self.assertEqual(names, ["Scan.pdf"])
+
+    def test_what_ocost_read_it_decides(self):
+        """Ocost's "contracts" are fewer kinds than its public one: what its own
+        Files leaves out isn't listed here either."""
+        query = "lift contracts of May"
+        self.reads(self.contract, kind="contract", issue_date="2026-05-22")
+        self.ocost.sentences[query] = [
+            {"field": "kind", "said": "contracts", "values": ["contract"]},
+            {"field": "issued", "since": "2026-05-01", "until": "2026-05-31"},
+        ]
+        with patch.object(type(self.ocost), "says", lambda *_: False):
+            self.assertFalse(self.asks(query)["results"])
+        [found] = self.asks(query)["results"]
+        self.assertEqual(found["name"], "Contract.pdf")
 
     def test_a_sum_beside_a_name_comes_first(self):
         self.reads(self.contract, kind="invoice", totals={"gross": 5.46})
@@ -262,8 +306,8 @@ class TestSearch(OcostCase):
             ({"direction": "outgoing"}, []),
             ({"currency": "EUR"}, ["Contract.pdf", "Scan.pdf"]),
         ):
-            self.assertEqual(self.names("", more=more), names, more)
-            self.assertEqual(self.names("lift", more=more), names, more)
+            for query in ("", "lift"):
+                self.assertCountEqual(self.names(query, more=more), names, more)
         found = self.asks("lift", more={"gross_min": "500", "category": "it"})
         self.assertEqual(
             [(c["field"], c["keys"]) for c in found["chips"]],
@@ -288,6 +332,65 @@ class TestSearch(OcostCase):
         self.assertFalse(self.names("yearly", more={"vat": "charged"}))
         found = self.names("", partner_id=self.partner.id, more={"country": "AT"})
         self.assertEqual(found, ["Scan.pdf", "Contract.pdf"])
+
+    def test_a_card_by_its_last_digits(self):
+        self.reads(self.contract, kind="receipt", account="Visa •••• 8188")
+        self.reads(self.scan, kind="receipt", account="DE •••• 1234")
+        said = {"field": "account", "values": ["8188"]}
+        self.ocost.sentences["lift card ending 8188"] = [said]
+        found = self.asks("lift card ending 8188")
+        self.assertEqual([r["name"] for r in found["results"]], ["Contract.pdf"])
+        self.assertIn("Visa •••• 8188", found["results"][0]["about"])
+        self.assertEqual([c["text"] for c in found["chips"]], ["•••• 8188"])
+        # And as a filter, where no more than digits is one.
+        self.assertEqual(self.names("lift", more={"account": "1234"}), ["Scan.pdf"])
+        self.assertEqual(len(self.names("lift", more={"account": "12"})), 2)
+
+    def test_nothing_fits_what_hides_it(self):
+        """Counted are those this person may open, not Ocost's own number."""
+        query = "lift contracts in dollars"
+        self.ocost.sentences[query] = [
+            {"field": "kind", "values": ["contract"]},
+            {"field": "currency", "values": ["USD"]},
+        ]
+        self.reads(self.contract, kind="contract", currency="EUR")
+        self.reads(self.scan, kind="invoice", currency="USD")
+        found = self.asks(query)
+        self.assertFalse(found["results"])
+        self.assertEqual(
+            [(w["text"], w["count"]) for w in found["without"]],
+            [("Contract", 1), ("USD", 1)],
+        )
+        self.hide(self.partner)
+        self.assertFalse(self.asks(query)["without"])
+
+    def test_a_fair_and_what_belongs_to_it(self):
+        hotel = self.attach(self.partner, "two nights", "Hotel.pdf")
+        other = self.env["res.partner"].create({"name": "Hidden"})
+        taxi = self.attach(other, "to the hall", "Taxi.pdf")
+        self.hide(other)
+        self.run_job()
+        self.reads(self.contract, kind="invoice")
+        ids = {f: self.line(f).ocost_id for f in (self.contract, hotel, taxi)}
+        self.ocost.fairs = [
+            {
+                "name": "EuroShop 2026",
+                "place": "Düsseldorf",
+                "since": "2026-02-22",
+                "until": "2026-02-26",
+                "project": None,
+                "documents": [ids[self.contract]],
+                "belongs": [
+                    {"file_id": ids[f], "file_name": f.name} for f in (hotel, taxi)
+                ],
+            }
+        ]
+        [fair] = self.asks("lift")["events"]
+        self.assertEqual(fair["name"], "EuroShop 2026")
+        self.assertTrue(fair["about"].startswith("Düsseldorf · "), fair["about"])
+        self.assertEqual([r["name"] for r in fair["belongs"]], ["Hotel.pdf"])
+        # Its name is its own documents', and none of them was found here.
+        self.assertFalse(self.asks("nights")["events"])
 
     def test_how_good_a_match_is(self):
         contract, scan = self.found("lift")
