@@ -47,6 +47,12 @@ msgid "Invoices that were in Ocost before you connected become drafts too, from 
 msgstr "Auch Rechnungen, die vor dem Verbinden in Ocost waren, werden Entwürfe, ab diesem Rechnungsdatum. Leer: Sie bleiben im Ordner."
 
 #. module: ocost_account
+#. odoo-python
+#: code:addons/ocost_account/models/file.py:0
+msgid "Odoo has no exchange rate for %s, so it counts one for one. Add the rate before you confirm."
+msgstr "Odoo hat für %s keinen Wechselkurs und rechnet deshalb eins zu eins. Tragen Sie den Kurs ein, bevor Sie bestätigen."
+
+#. module: ocost_account
 #: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__bills_since
 msgid "Older invoices from"
 msgstr "Ältere Rechnungen ab"

@@ -230,3 +230,21 @@ class TestOlder(OcostCase, AccountTestInvoicingCommon):
         self.connection.bills_since = "2026-01-01"
         self.before(currency="JPY")
         self.assertFalse(self.moves().invoice_line_ids)
+
+    def test_a_currency_without_a_rate_says_so(self):
+        """Odoo counts one yen as one of the company's own."""
+        yen = self.env.ref("base.JPY")
+        yen.active = True
+        yen.rate_ids.unlink()
+        self.connection.bills_since = "2026-01-01"
+        self.before(currency="JPY")
+        move = self.moves()
+        self.assertEqual((move.currency_id, move.amount_total), (yen, 119))
+        self.assertIn("no exchange rate", " ".join(move.message_ids.mapped("body")))
+        yen.rate_ids = [
+            Command.create({"rate": 160, "company_id": self.company.root_id.id})
+        ]
+        self.before("B.pdf", currency="JPY", number="R-2")
+        second = self.moves().filtered(lambda m: m.ref == "R-2")
+        said = " ".join(second.message_ids.mapped("body"))
+        self.assertNotIn("no exchange rate", said)

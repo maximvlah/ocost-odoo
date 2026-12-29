@@ -74,6 +74,14 @@ msgid ""
 msgstr ""
 
 #. module: ocost_account
+#. odoo-python
+#: code:addons/ocost_account/models/file.py:0
+msgid ""
+"Odoo has no exchange rate for %s, so it counts one for one. Add the rate "
+"before you confirm."
+msgstr ""
+
+#. module: ocost_account
 #: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__bills_since
 msgid "Older invoices from"
 msgstr ""
