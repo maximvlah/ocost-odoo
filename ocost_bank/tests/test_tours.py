@@ -13,6 +13,22 @@ class TestBankTour(WithPayments, WithOcost, AccountTestInvoicingCommon, HttpCase
         super().setUpClass()
         cls.start_ocost()
 
+    def test_bills_from_the_search_on_a_payment(self):
+        for number in ("H-1001", "H-1002"):
+            row = self.arrive(
+                f"{number}.pdf",
+                number=number,
+                seller={"name": "Hosting West AG"},
+                totals={"gross": 20},
+                vat_breakdown=[],
+            )
+            self.ocost.pages[row.sha256] = ["scaffolding"]
+        self.pay(-900.0, "Rent November")
+        line = self.pay(-40.0, "HOSTING WEST")
+        self.start_tour("/odoo/ocost", "ocost_search_pays", login=self.env.user.login)
+        self.assertTrue(line.is_reconciled)
+        self.assertEqual(len(line.line_ids.reconciled_lines_ids.move_id), 2)
+
     def test_a_document_beside_a_payment(self):
         self.arrive()
         for number, day in {"H-1001": "2026-10-20", "H-1002": "2026-10-28"}.items():

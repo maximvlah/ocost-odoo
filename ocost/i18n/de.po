@@ -222,6 +222,12 @@ msgstr "Abbrechen"
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.js:0
+msgid "Card or IBAN ending in"
+msgstr "Karte oder IBAN endet auf"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
 msgid "Category"
 msgstr "Kategorie"
 
@@ -303,6 +309,12 @@ msgstr "Bau"
 #: code:addons/ocost/models/search.py:0
 msgid "Consumables"
 msgstr "Hilfsstoffe"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Contains “%s”"
+msgstr "Enthält „%s“"
 
 #. module: ocost
 #. odoo-javascript
@@ -524,6 +536,12 @@ msgid "Expense Said"
 msgstr "Zur Auslage gesagt"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "Fair in %s"
+msgstr "Messe in %s"
+
+#. module: ocost
 #: model:ir.model,name:ocost.model_ocost_file
 msgid "File in Ocost"
 msgstr "Datei in Ocost"
@@ -584,6 +602,12 @@ msgstr "Geänderte Dateien"
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "Filters"
 msgstr "Filter"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Fits"
+msgstr "Passt"
 
 #. module: ocost
 #: model:ir.model.fields,field_description:ocost.field_ocost_file__folder_id
@@ -689,6 +713,12 @@ msgstr "ID"
 #: code:addons/ocost/models/search.py:0
 msgid "IT & media"
 msgstr "IT & Medien"
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "In a longer word"
+msgstr "In einem längeren Wort"
 
 #. module: ocost
 #: model:ir.model.fields.selection,name:ocost.selection__ocost_file__reading__full
@@ -821,13 +851,15 @@ msgstr "In Ocost wurden viele Dateien auf einmal gelöscht. %s davon warten hier
 
 #. module: ocost
 #. odoo-javascript
-#: code:addons/ocost/static/src/search/search.xml:0
-msgid "Match, from 0 to 1:"
-msgstr "Treffer, von 0 bis 1:"
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Match, from 0 to 1: %s"
+msgstr "Treffer, von 0 bis 1: %s"
 
 #. module: ocost
+#. odoo-javascript
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/samples.js:0
 msgid "Means the same"
 msgstr "Bedeutet das Gleiche"
 
@@ -916,6 +948,12 @@ msgstr "Nicht angenommen"
 #: model_terms:ir.ui.view,arch_db:ocost.file_search
 msgid "Not taken or not read"
 msgstr "Nicht angenommen oder nicht gelesen"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.xml:0
+msgid "Nothing fits all of it. Take a part off to see more:"
+msgstr "Nichts passt zu allem. Nehmen Sie etwas weg, um mehr zu sehen:"
 
 #. module: ocost
 #. odoo-javascript
@@ -1324,8 +1362,10 @@ msgid "Sample documents. Connect Ocost and this finds your own."
 msgstr "Beispieldokumente. Verbinden Sie Ocost, dann findet die Suche Ihre eigenen."
 
 #. module: ocost
+#. odoo-javascript
 #. odoo-python
 #: code:addons/ocost/models/search.py:0
+#: code:addons/ocost/static/src/search/samples.js:0
 msgid "Says it as typed"
 msgstr "Steht so darin"
 
@@ -1418,6 +1458,12 @@ msgstr "Ordner teilen"
 #. module: ocost
 #. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
+msgid "Show more"
+msgstr "Mehr zeigen"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
 msgid "Similar in meaning"
 msgstr "Inhaltlich ähnlich"
 
@@ -1656,6 +1702,12 @@ msgid "What is there already, newest first"
 msgstr "Was schon da ist, das Neueste zuerst"
 
 #. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "What it bills is of this kind"
+msgstr "Berechnet etwas dieser Art"
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "What it does, and how"
 msgstr "Was das Modul tut, und wie"
@@ -1689,6 +1741,12 @@ msgid "Why it is no expense here."
 msgstr "Warum es hier keine Auslage ist."
 
 #. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "Without “%(part)s”: %(count)s"
+msgstr "Ohne „%(part)s“: %(count)s"
+
+#. module: ocost
 #: model_terms:ir.ui.view,arch_db:ocost.connection_form
 msgid "Your files go to Ocost, a service in the EU that needs an account and a plan ("
 msgstr "Ihre Dateien gehen an Ocost, einen Dienst in der EU, der ein Konto und einen Tarif braucht ("
@@ -1710,6 +1768,12 @@ msgstr "Ihr Tarif ist aufgebraucht. Wartende Dokumente: %s."
 #: code:addons/ocost/models/file.py:0
 msgid "Your plan is used up. Read from %s."
 msgstr "Ihr Tarif ist aufgebraucht. Wird ab %s gelesen."
+
+#. module: ocost
+#. odoo-python
+#: code:addons/ocost/models/search.py:0
+msgid "added %s"
+msgstr "hinzugefügt am %s"
 
 #. module: ocost
 #. odoo-javascript
@@ -1737,6 +1801,12 @@ msgstr "von"
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "in the project %s"
+msgstr "im Projekt %s"
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/sync/sync.js:0
 msgid "last looked %s minutes ago"
 msgstr "zuletzt nachgesehen vor %s Minuten"
@@ -1752,6 +1822,12 @@ msgstr "zuletzt nachgesehen vor %s Sekunden"
 #: code:addons/ocost/static/src/search/search.js:0
 msgid "lift maintenance"
 msgstr "Aufzug Wartung"
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "nothing says exactly this"
+msgstr "wörtlich steht das nirgends"
 
 #. module: ocost
 #. odoo-javascript
@@ -1772,9 +1848,21 @@ msgstr "von"
 
 #. module: ocost
 #. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "other words, same subject"
+msgstr "andere Wörter, gleiches Thema"
+
+#. module: ocost
+#. odoo-javascript
 #: code:addons/ocost/static/src/search/search.xml:0
 msgid "p."
 msgstr "S."
+
+#. module: ocost
+#. odoo-javascript
+#: code:addons/ocost/static/src/search/search.js:0
+msgid "probably belongs to it:"
+msgstr "gehört wahrscheinlich dazu:"
 
 #. module: ocost
 #. odoo-javascript

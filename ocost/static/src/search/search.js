@@ -44,12 +44,14 @@ const FILTERS = [
     {
         name: _t("Accounting"),
         fields: [
+            { name: _t("Card or IBAN ending in"), digits: "account" },
             { name: _t("VAT"), choose: "vat" },
             { name: _t("Missing"), choose: "missing" },
         ],
     },
 ];
-const MOST = 40; // what one search brings, as the server has it
+const MOST = 40; // what one search brings, and "Show more" once again
+const DEEPEST = 250; // the server's last
 
 /** The file as its page shows it: a PDF opens at the page, its words marked. */
 export function previewUrl(result, page) {
@@ -68,6 +70,11 @@ export function previewUrl(result, page) {
         hash.set("search", [...marked].join(" "));
     }
     return `/web/static/lib/pdfjs/web/viewer.html?file=${encodeURIComponent(file)}#${hash}`;
+}
+
+/** Beside why it is a match: how good a one, a step from 0 to 1. */
+export function fit({ score }) {
+    return score ? _t("Match, from 0 to 1: %s", score.toFixed(2)) : "";
 }
 
 export class OcostSearch extends Component {
@@ -102,6 +109,10 @@ export class OcostSearch extends Component {
             until: "",
             more: {}, // the further filters: {gross_min: "500"}
             results: [],
+            words: "", // of the question, what was looked for
+            without: [], // nothing fits: what is found without a part of it
+            events: [], // the fairs asked for
+            most: MOST,
             selected: null,
             page: null, // the page pressed, else the best one
             open: false, // the document over the list, on a phone
@@ -127,14 +138,70 @@ export class OcostSearch extends Component {
 
     get count() {
         const found = this.state.results.length;
-        if (found >= MOST) {
+        if (found >= this.state.most) {
             return _t("The first %s documents", found);
         }
         return found === 1 ? _t("1 document") : _t("%s documents", found);
     }
 
+    fit(result) {
+        return fit(result);
+    }
+
+    /** What was found under what it is, in the order of Ocost's Files: what
+     * fits, what has the words, each fair with what belongs to it, and what
+     * says something like them. */
+    get sections() {
+        const { results, words, events } = this.state;
+        const of = (group) => results.filter((r) => r.group === group);
+        const [fits, holds, similar] = ["fits", "holds", "similar"].map(of);
+        const alone = fits.length === results.length && !events.length;
+        return [
+            { group: "fits", name: alone ? "" : _t("Fits"), results: fits },
+            { group: "holds", name: _t("Contains “%s”", words), results: holds },
+            ...events.map((event) => ({
+                group: "fair",
+                name: event.name,
+                note: [
+                    event.about,
+                    event.project && _t("in the project %s", event.project),
+                    event.belongs.length && _t("probably belongs to it:"),
+                ]
+                    .filter(Boolean)
+                    .join(" · "),
+                results: event.belongs,
+            })),
+            {
+                group: "similar",
+                name: _t("Similar in meaning"),
+                note:
+                    similar.length === results.length
+                        ? _t("nothing says exactly this")
+                        : _t("other words, same subject"),
+                results: similar,
+            },
+        ]
+            .map((section, key) => ({ ...section, key }))
+            .filter((section) => section.results.length || section.group === "fair");
+    }
+
+    /** Every document on the page, in its order. */
+    get rows() {
+        return this.sections.flatMap((section) => section.results);
+    }
+
+    get hasMore() {
+        const { results, most } = this.state;
+        return this.info.connected && results.length >= most && most < DEEPEST;
+    }
+
+    showMore() {
+        this.state.most += MOST;
+        return this.search(true);
+    }
+
     get selected() {
-        return this.state.results.find((r) => r.id === this.state.selected);
+        return this.rows.find((r) => r.id === this.state.selected);
     }
 
     /** A field's value: the person's own, else what their question says. */
@@ -159,12 +226,15 @@ export class OcostSearch extends Component {
         return previewUrl(this.selected, this.state.page);
     }
 
-    async search() {
+    async search(further = false) {
+        if (!further) {
+            this.state.most = MOST;
+        }
         const { query, kind, partnerId, since, until, off, more } = this.state;
         const filtered = kind || partnerId || since || until || this.filters;
         if (query.trim().length < 2 && !(filtered && this.info.connected)) {
             this.keepLast.add(Promise.resolve());
-            Object.assign(this.state, { results: [], selected: null, asked: false, filled: {}, chips: [] });
+            Object.assign(this.state, { results: [], events: [], selected: null, asked: false, filled: {}, chips: [] });
             return;
         }
         this.state.loading = true;
@@ -177,6 +247,7 @@ export class OcostSearch extends Component {
                           partner_id: partnerId || false,
                           since: since || false,
                           until: until || false,
+                          shown: this.state.most,
                           read: true,
                           off: [...off],
                           more: { ...more },
@@ -187,15 +258,20 @@ export class OcostSearch extends Component {
             Object.assign(this.state, {
                 filled: {},
                 chips: [],
+                words: "",
+                without: [],
+                events: [],
                 ...found,
                 asked: true,
                 loading: false,
                 open: false,
                 page: null,
-                selected: found.results[0]?.id ?? null,
             });
+            if (!further) {
+                this.state.selected = this.rows[0]?.id ?? null;
+            }
         } catch {
-            Object.assign(this.state, { loading: false, failed: true, results: [] });
+            Object.assign(this.state, { loading: false, failed: true, results: [], events: [] });
         }
     }
 
@@ -208,7 +284,7 @@ export class OcostSearch extends Component {
         const step = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
         if (step) {
             ev.preventDefault();
-            const order = this.state.results.map((r) => r.id);
+            const order = this.rows.map((r) => r.id);
             const at = order.indexOf(this.state.selected) + step;
             this.state.selected = order[Math.min(Math.max(at, 0), order.length - 1)] ?? null;
             this.state.page = null;
@@ -235,7 +311,7 @@ export class OcostSearch extends Component {
     /** How many of the further filters are set. */
     get filters() {
         return FILTERS.flatMap((group) => group.fields).filter((field) =>
-            [field.from, field.to, field.choose, field.check].some((key) => this.state.more[key])
+            [field.from, field.to, field.choose, field.check, field.digits].some((key) => this.state.more[key])
         ).length;
     }
 
@@ -258,6 +334,10 @@ export class OcostSearch extends Component {
     clear() {
         this.state.more = {};
         this.search();
+    }
+
+    saysWithout({ text, count }) {
+        return _t("Without “%(part)s”: %(count)s", { part: text, count });
     }
 
     leavesOut(chip) {

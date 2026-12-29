@@ -6,6 +6,12 @@ msgstr ""
 "Language: de\n"
 
 #. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/search.js:0
+msgid "%s documents chosen"
+msgstr "%s Dokumente gewählt"
+
+#. module: ocost_bank
 #. odoo-python
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "%s documents with this amount: you choose."
@@ -22,6 +28,12 @@ msgstr "%s zu wenig"
 #: code:addons/ocost_bank/models/bank_line.py:0
 msgid "%s too much"
 msgstr "%s zu viel"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/search.js:0
+msgid "1 document chosen"
+msgstr "1 Dokument gewählt"
 
 #. module: ocost_bank
 #. odoo-python
@@ -58,6 +70,18 @@ msgstr "Trotzdem zuordnen"
 #: code:addons/ocost_bank/static/src/bank_document.xml:0
 msgid "Choose"
 msgstr "Auswählen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/search.xml:0
+msgid "Choose none"
+msgstr "Auswahl aufheben"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/bank_dialog.xml:0
+msgid "Choose the payment, and it is compared here."
+msgstr "Wählen Sie die Zahlung, dann wird sie hier verglichen."
 
 #. module: ocost_bank
 #. odoo-javascript
@@ -160,6 +184,12 @@ msgstr "Alle zuordnen"
 #: code:addons/ocost_bank/static/src/bank_document.xml:0
 msgid "Match its bill"
 msgstr "Mit Rechnung abgleichen"
+
+#. module: ocost_bank
+#. odoo-javascript
+#: code:addons/ocost_bank/static/src/search.xml:0
+msgid "Match to a payment"
+msgstr "Einer Zahlung zuordnen"
 
 #. module: ocost_bank
 #. odoo-javascript

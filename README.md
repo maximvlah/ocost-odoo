@@ -16,7 +16,7 @@ Find every document in Odoo by its words and its meaning, scans too. Files go be
 
 | Module | Does |
 | --- | --- |
-| `ocost` | Connecting with a code, the sync, the search page, which reads a sentence ("invoices in dollars"), has the filters of Ocost's own files and says from 0 to 1 how good each match is, Ctrl K, a search on each partner, "In sync" |
+| `ocost` | Connecting with a code, the sync, the search page, which reads a sentence ("invoices in dollars"), has the filters and groups of Ocost's own files and says why each match is one, Ctrl K, a search on each partner, "In sync" |
 | `ocost_account` | An invoice from Ocost becomes a draft vendor bill with its file, never posted |
 | `ocost_purchase` | A delivery note goes on its receipt, a confirmation on its order |
 | `ocost_expense` | What somebody paid with their own money becomes their draft expense with its receipt, never a bill |
