@@ -74,9 +74,6 @@ class OcostFile(models.Model):
         content = self.env["ir.attachment"].browse(self.attachment)._ocost_bytes()
         place._now_with(place._place(document, content))
         self.billed = True
-        move = place.env["account.move"].browse(self.res_id)
-        if self.made and not move.invoice_line_ids:
-            place._fill(move, document)
 
     def _wanted(self, document: Json) -> bool:
         """Whether the settings ask for a draft of this one from a folder."""
@@ -112,9 +109,9 @@ class OcostFile(models.Model):
         attachment = self._attach(move, content)
         if not move.message_main_attachment_id:
             move.message_main_attachment_id = attachment
-        self.made = new and self._stamp(move)
-        if new and move.is_sale_document():
+        if new:
             self._fill(move, document)
+        self.made = new and self._stamp(move)
         return attachment
 
     def _take_back(self) -> None:
@@ -127,13 +124,23 @@ class OcostFile(models.Model):
         if (
             move.state == "draft"
             and not move.posted_before
-            and not move.line_ids
             and self._untouched(move, self.made)
         ):
             self._back_in_folder()
             self.made = False
             move.unlink()
         return res
+
+    @api.model
+    def _stamp(self, record) -> str:
+        """And of an invoice its lines, which may be changed on their own."""
+        stamp = super()._stamp(record)
+        if record._name != "account.move" or not record.line_ids:
+            return stamp
+        lines = record.line_ids
+        lines.flush_recordset()
+        lines.invalidate_recordset(["write_date"])
+        return f"{stamp} {len(lines)} {max(lines.mapped('write_date'))}"
 
     def _sure(self, document: Json, path: str):
         """A value Ocost is certain of, by its own checks; else nothing."""

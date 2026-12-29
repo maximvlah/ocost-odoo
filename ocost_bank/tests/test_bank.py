@@ -114,7 +114,7 @@ class TestBank(WithPayments, OcostCase, AccountTestInvoicingCommon):
         self.assertEqual(self.pay().ocost_documents().popitem()[1]["documents"], [])
 
     def test_the_draft_that_came_by_itself(self):
-        """An invoice sent after connecting is a draft without an amount."""
+        """An invoice sent after connecting is a draft with its amount."""
         row = self.arrive(old=False)
         self.assertEqual(row.res_model, "account.move")
         line = self.pay()
