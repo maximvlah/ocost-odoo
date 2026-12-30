@@ -1,7 +1,7 @@
 {
     "name": "Document Search and Sync",
     "summary": "Find every document by its words and its meaning, scans too",
-    "version": "20.0.1.4.0",
+    "version": "20.0.1.4.1",
     "category": "Productivity",
     "author": "Ocost",
     "website": "https://ocost.io",

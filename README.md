@@ -28,7 +28,9 @@ The last four install themselves where their app is. One that comes new with an 
 
 Ocost and Odoo exchange the documents, where they lie and what the books say of them. Files of Odoo's people and payroll apps never go to Ocost, and nobody can switch that on.
 
-Older invoices stay in the folder until an administrator sets a day under "Older invoices from", in Ocost's settings. Each becomes one draft, however often it runs or the day is changed. A draft somebody deletes isn't made again, and its file goes back to the folder. Customer invoices keep their own number. A supplier or customer is added only with a VAT ID Ocost is certain of, and found again by it.
+Older invoices stay in the folder until an administrator sets a day under "Older invoices from", in Ocost's settings. Each becomes one draft, however often it runs or the day is changed. A draft somebody deletes isn't made again, and its file goes back to the folder. Customer invoices keep their own number, those written in Ocost too. A supplier or customer is added only with a VAT ID Ocost is certain of or a company number whose check digit is right (Ukraine's ЄДРПОУ, a Czech IČO), kept as the Company ID, and found again by it.
+
+A supplier or customer without a picture gets its logo from Ocost, unless "Logos of suppliers and customers" is switched off. A picture you set or remove stays as you left it, and none goes to Ocost.
 
 People's expenses are the one place with names. Of what somebody paid with their own money and handed in through Ocost:
 

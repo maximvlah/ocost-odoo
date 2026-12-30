@@ -1,7 +1,7 @@
 {
     "name": "Documents to Draft Bills",
     "summary": "An invoice from Ocost becomes a draft vendor bill with its file",
-    "version": "20.0.1.2.0",
+    "version": "20.0.1.3.0",
     "category": "Accounting/Accounting",
     "author": "Ocost",
     "website": "https://ocost.io",
