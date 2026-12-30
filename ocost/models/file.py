@@ -772,7 +772,8 @@ class OcostFile(models.Model):
                 "kind": file.get("kind"),
                 "folder_id": folder.id,
                 "put_in_id": folder.id,
-                "old": old or bool(file.get("made_in_ocost")),
+                # Of what Ocost made, only our own invoices say what they are.
+                "old": old or bool(file.get("made_in_ocost") and not file.get("kind")),
             }
         )
 

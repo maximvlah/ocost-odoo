@@ -197,6 +197,13 @@ class Client:
         path = f"{API}/files/{file_id}/content"
         return self.ask("GET", path, timeout=UPLOAD_TIMEOUT).content
 
+    def logos(self) -> list[Json]:
+        """The logos of the companies in our documents: {id, vat_id, identifiers}."""
+        return self.call("GET", f"{API}/companies/logos").get("logos") or []
+
+    def logo(self, logo_id: str) -> bytes:
+        return self.ask("GET", f"{API}/companies/logos/{logo_id}").content
+
     def allowance(self) -> Json:
         """The documents of the plan: {included, left, renews_on}."""
         return self.call("GET", f"{API}/allowance")

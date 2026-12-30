@@ -117,6 +117,7 @@ class Ocost:
         self.plan: Json | None = (
             None  # {included, left, renews_on}; none: an older Ocost
         )
+        self.logos: dict[str, Json] = {}  # id: {vat_id, identifiers, png}
         self.fail: Callable[[str, str], None] | None = (
             None  # a function of (method, path) that may raise
         )
@@ -235,9 +236,14 @@ class Ocost:
 
     # The API's side
 
-    def shown(self, file: Json, connection: Json) -> Json:
+    def kind(self, file: Json) -> str | None:
+        """Of what Ocost made, only our own invoices have one."""
         document = self.documents.get(file["sha256"], {})
-        kind = document.get("kind")
+        sold = document.get("direction") == "outgoing" and "kind" in document
+        return document.get("kind") if sold or not file.get("made_in_ocost") else None
+
+    def shown(self, file: Json, connection: Json) -> Json:
+        kind = self.kind(file)
         full = file["status"] == "read"
         return {
             "id": file["id"],
@@ -396,7 +402,7 @@ class Ocost:
                         "content_hash": shown["sha256"],
                         "status": shown["status"],
                         "reason": shown["reason"],
-                        "kind": self.documents.get(file["sha256"], {}).get("kind"),
+                        "kind": self.kind(file),
                         "records": records,
                         "folders": file["folders"],
                         "made_in_ocost": file.get("made_in_ocost", False),
@@ -414,9 +420,8 @@ class Ocost:
 
     def document(self, connection: Json, file_id: str) -> Answer:
         file = self.of(connection, file_id)
-        if file.get("made_in_ocost") or any(
-            f["kind"] in CLOSED for f in file["folders"]
-        ):
+        stored = file.get("made_in_ocost") and not self.kind(file)
+        if stored or any(f["kind"] in CLOSED for f in file["folders"]):
             raise Refusal(403, "urn:ocost:file:marked")
         document = self.documents.get(file["sha256"])
         if document is None:
@@ -719,6 +724,16 @@ class Ocost:
                     return 204, b""
                 case ("GET", "bank", "matches"):
                     return self.bank_matches(query["line"])
+                case ("GET", "companies", "logos"):
+                    said = ("vat_id", "identifiers")
+                    logos = self.logos.items()
+                    return 200, {
+                        "logos": [
+                            {"id": i, **{k: x.get(k) for k in said}} for i, x in logos
+                        ]
+                    }
+                case ("GET", "companies", "logos", logo) if logo in self.logos:
+                    return 200, self.logos[logo]["png"]
                 case ("GET", "allowance") if self.plan:
                     return 200, self.plan
                 case ("GET", "events"):
