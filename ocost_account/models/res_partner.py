@@ -1,6 +1,5 @@
-import base64
-
 from odoo import fields, models
+from odoo.tools.binary import BinaryBytes
 
 
 class ResPartner(models.Model):
@@ -37,5 +36,5 @@ class ResPartner(models.Model):
         return self._ocost_picture() == became
 
     def _ocost_give(self, logo_id: str, png: bytes) -> None:
-        self.image_1920 = base64.b64encode(png)
+        self.image_1920 = BinaryBytes(png)
         self.ocost_logo = f"{logo_id} {self._ocost_picture()}"

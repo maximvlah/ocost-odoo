@@ -1,4 +1,3 @@
-import base64
 import io
 import pathlib
 import runpy
@@ -7,6 +6,7 @@ from typing import Any
 from PIL import Image
 
 from odoo.tests import tagged
+from odoo.tools.binary import BinaryBytes
 
 from odoo.addons.ocost.tests.common import pdf
 
@@ -67,10 +67,9 @@ class TestWritten(OlderCase):
         self.assertEqual(move.amount_total, 1300)
         partner = move.partner_id
         self.assertEqual(
-            (partner.name, partner.company_registry, partner.country_id.code),
+            (partner.name, partner.vat[-8:], partner.country_id.code),
             ("TOV Pryklad", "32855961", "UA"),
         )
-        self.assertFalse(partner.vat)
         self.assertTrue(partner.customer_rank)
         self.write_invoice("RE-2026-2.pdf", number="RE-2026-2")
         self.sync()
@@ -120,8 +119,8 @@ class TestWritten(OlderCase):
         partner = self.env["res.partner"].create(
             {
                 "name": "Priklad s.r.o.",
-                "company_registry": UA["value"],
-                "country_id": self.env.ref("base.cz").id,
+                "vat": UA["value"],
+                "country_id": self.env.ref("base.us").id,
             }
         )
         self.connection.make_partners = False
@@ -158,31 +157,30 @@ class TestWritten(OlderCase):
         bare, own = Partner.create(
             [
                 {"name": "Keller", "vat": "DE111111117"},
-                {"name": "Pryklad", "company_registry": UA["value"]},
+                {
+                    "name": "Pryklad",
+                    "vat": UA["value"],
+                    "country_id": self.env.ref("base.ua").id,
+                },
             ]
         )
-        own.write(
-            {
-                "country_id": self.env.ref("base.ua").id,
-                "image_1920": base64.b64encode(png("blue")),
-            }
-        )
-        theirs = own.image_1920
+        own.image_1920 = BinaryBytes(png("blue"))
+        theirs = own._ocost_picture()
         self.ocost.logos |= {
             "l-1": {"vat_id": "DE111111117", "png": png("red")},
             "l-2": {"identifiers": [UA], "png": png("red")},
         }
         self.look()
-        red = bare.image_1920
+        red = bare._ocost_picture()
         self.assertTrue(red)
-        self.assertEqual(own.image_1920, theirs, "a person's own stays")
+        self.assertEqual(own._ocost_picture(), theirs, "a person's own stays")
         self.assertFalse(self.sent(), "none goes to Ocost")
         # Another logo in Ocost takes the place of Ocost's own.
         self.ocost.logos["l-3"] = {**self.ocost.logos.pop("l-1"), "png": png("green")}
         self.run_job("fetch")
-        self.assertEqual(bare.image_1920, red, "once a day")
+        self.assertEqual(bare._ocost_picture(), red, "once a day")
         self.look()
-        self.assertNotEqual(bare.image_1920, red)
+        self.assertNotEqual(bare._ocost_picture(), red)
         # Taken away by a person, it stays away.
         bare.image_1920 = False
         self.ocost.logos["l-4"] = self.ocost.logos.pop("l-3")

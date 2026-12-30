@@ -4,7 +4,7 @@ from odoo.addons.ocost.client import Json, OcostError
 
 SETTINGS = {"bills_since", "customer_invoices"}
 # The numbers that name one company in their country, the likeliest to be its
-# "Company ID" in Odoo first. No register entry: HRB 1234 is one in every court.
+# Tax ID in Odoo first. No register entry: HRB 1234 is one in every court.
 NUMBERS = (
     "UA_EDRPOU",
     "UA_RNOKPP",
@@ -84,8 +84,6 @@ class OcostConnection(models.Model):
             found = Partner.search(
                 [
                     ("country_id.code", "=", country),
-                    "|",
-                    ("company_registry", "=", number),
                     ("vat", "in", (number, country + number)),
                     *mine,
                 ]

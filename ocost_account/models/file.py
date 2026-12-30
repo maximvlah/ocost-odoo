@@ -315,7 +315,7 @@ class OcostFile(models.Model):
             return Partner
         us = self.company_id
         own = "".join((us.vat or "").split()).upper()
-        if (vat and vat == own) or (number and number == us.company_registry):
+        if own and own in (vat, number, f"{land}{number}"):
             return Partner
         # One in the archive was put there by somebody.
         if self.with_context(active_test=False)._partners(document, side):
@@ -329,8 +329,8 @@ class OcostFile(models.Model):
                 partner = Partner.create(
                     {
                         "name": name,
-                        "vat": vat or False,
-                        "company_registry": number,
+                        # Odoo checks it, and takes an ЄДРПОУ as one.
+                        "vat": vat or number,
                         "is_company": True,
                         "company_id": us.id,
                         "street": address.get("street"),
