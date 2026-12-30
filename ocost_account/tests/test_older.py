@@ -24,8 +24,7 @@ SOLD: dict[str, Any] = {
 }
 
 
-@tagged("post_install", "-at_install")
-class TestOlder(OcostCase, AccountTestInvoicingCommon):
+class OlderCase(OcostCase, AccountTestInvoicingCommon):
     @classmethod
     def start_ocost(cls):
         res = super().start_ocost()
@@ -67,6 +66,9 @@ class TestOlder(OcostCase, AccountTestInvoicingCommon):
             [("company_id", "=", self.company.id), ("move_type", "!=", "entry")]
         )
 
+
+@tagged("post_install", "-at_install")
+class TestOlder(OlderCase):
     def again(self, **settings):
         self.connection.write(settings)
         self.run_job()

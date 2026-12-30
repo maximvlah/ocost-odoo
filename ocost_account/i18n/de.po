@@ -47,6 +47,21 @@ msgid "Invoices that were in Ocost before you connected become drafts too, from 
 msgstr "Auch Rechnungen, die vor dem Verbinden in Ocost waren, werden Entwürfe, ab diesem Rechnungsdatum. Leer: Sie bleiben im Ordner."
 
 #. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__logos_at
+msgid "Logos At"
+msgstr "Logos am"
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__partner_logos
+msgid "Logos of suppliers and customers"
+msgstr "Logos von Lieferanten und Kunden"
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_res_partner__ocost_logo
+msgid "Ocost Logo"
+msgstr "Ocost-Logo"
+
+#. module: ocost_account
 #. odoo-python
 #: code:addons/ocost_account/models/file.py:0
 msgid "Odoo has no exchange rate for %s, so it counts one for one. Add the rate before you confirm."
@@ -59,8 +74,13 @@ msgstr "Ältere Rechnungen ab"
 
 #. module: ocost_account
 #: model:ir.model.fields,help:ocost_account.field_ocost_connection__make_partners
-msgid "One that Odoo doesn't know is added when an invoice becomes a draft, found again by its VAT ID. Without a VAT ID the draft has none."
-msgstr "Wen Odoo nicht kennt, legt es an, wenn eine Rechnung ein Entwurf wird, und findet ihn über die USt-IdNr. wieder. Ohne USt-IdNr. bleibt das Feld im Entwurf leer."
+msgid "One that Odoo doesn't know is added when an invoice becomes a draft, found again by its VAT ID or company number. Without either the draft has none."
+msgstr "Wen Odoo nicht kennt, legt es an, wenn eine Rechnung ein Entwurf wird, und findet ihn über die USt-IdNr. oder Unternehmensnummer wieder. Ohne beides bleibt das Feld im Entwurf leer."
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__partner_logos
+msgid "One without a picture gets its logo from Ocost, found by its VAT ID or company number. A picture you set or remove stays as you left it."
+msgstr "Wer kein Bild hat, bekommt sein Logo aus Ocost, gefunden über die USt-IdNr. oder Unternehmensnummer. Ein Bild, das Sie setzen oder entfernen, bleibt so."
 
 #. module: ocost_account
 #. odoo-python
@@ -69,10 +89,20 @@ msgid "Please check the tax: Ocost left it out here."
 msgstr "Bitte prüfen Sie die Steuer: Ocost hat sie hier offen gelassen."
 
 #. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_res_partner__ocost_logo
+msgid "The logo Ocost gave, and the checksum of the picture it became."
+msgstr "Das Logo von Ocost und die Prüfsumme des Bildes, das daraus wurde."
+
+#. module: ocost_account
 #. odoo-python
 #: code:addons/ocost_account/models/file.py:0
 msgid "This document is in %s, which isn't switched on in Odoo. The draft has your company's currency."
 msgstr "Dieses Dokument ist in %s, das in Odoo nicht aktiviert ist. Der Entwurf hat die Währung Ihres Unternehmens."
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__logos_at
+msgid "When it last asked for logos; empty: next."
+msgstr "Wann zuletzt nach Logos gefragt wurde; leer: als Nächstes."
 
 #. module: ocost_account
 #: model:ir.model.fields,help:ocost_account.field_ocost_connection__customer_invoices
