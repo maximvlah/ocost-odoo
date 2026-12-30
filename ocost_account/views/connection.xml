@@ -12,6 +12,7 @@
                     <field name="bills_since"/>
                     <field name="customer_invoices"/>
                     <field name="make_partners"/>
+                    <field name="partner_logos"/>
                 </group>
             </xpath>
         </field>

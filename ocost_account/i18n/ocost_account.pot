@@ -74,6 +74,21 @@ msgid ""
 msgstr ""
 
 #. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__logos_at
+msgid "Logos At"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_ocost_connection__partner_logos
+msgid "Logos of suppliers and customers"
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,field_description:ocost_account.field_res_partner__ocost_logo
+msgid "Ocost Logo"
+msgstr ""
+
+#. module: ocost_account
 #. odoo-python
 #: code:addons/ocost_account/models/file.py:0
 msgid ""
@@ -88,9 +103,12 @@ msgstr ""
 
 #. module: ocost_account
 #: model:ir.model.fields,help:ocost_account.field_ocost_connection__make_partners
-msgid ""
-"One that Odoo doesn't know is added when an invoice becomes a draft, found "
-"again by its VAT ID. Without a VAT ID the draft has none."
+msgid "One that Odoo doesn't know is added when an invoice becomes a draft, found again by its VAT ID or company number. Without either the draft has none."
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__partner_logos
+msgid "One without a picture gets its logo from Ocost, found by its VAT ID or company number. A picture you set or remove stays as you left it."
 msgstr ""
 
 #. module: ocost_account
@@ -105,11 +123,21 @@ msgid "Please check the tax: Ocost left it out here."
 msgstr ""
 
 #. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_res_partner__ocost_logo
+msgid "The logo Ocost gave, and the checksum of the picture it became."
+msgstr ""
+
+#. module: ocost_account
 #. odoo-python
 #: code:addons/ocost_account/models/file.py:0
 msgid ""
 "This document is in %s, which isn't switched on in Odoo. The draft has your "
 "company's currency."
+msgstr ""
+
+#. module: ocost_account
+#: model:ir.model.fields,help:ocost_account.field_ocost_connection__logos_at
+msgid "When it last asked for logos; empty: next."
 msgstr ""
 
 #. module: ocost_account

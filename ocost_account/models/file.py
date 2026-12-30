@@ -4,6 +4,8 @@ from odoo.fields import Command
 
 from odoo.addons.ocost.client import Json, OcostError
 
+from .connection import numbers
+
 BILLS = {
     "invoice": "in_invoice",
     "invoice_correction": "in_invoice",
@@ -72,6 +74,7 @@ class OcostFile(models.Model):
             return
         place = self._as_odoo()
         content = self.env["ir.attachment"].browse(self.attachment)._ocost_bytes()
+        self.kind = document.get("kind") or self.kind
         place._now_with(place._place(document, content))
         self.billed = True
 
@@ -163,7 +166,7 @@ class OcostFile(models.Model):
         ours = move_type in INVOICES.values()
         other_side = "buyer" if ours else "seller"
         if ours:
-            partner = self._by_vat(document, other_side)
+            partner = self._one(self._partners(document, other_side))
         else:
             partner = self._supplier(document)
         partner = partner or self._new_partner(document, other_side)
@@ -268,14 +271,13 @@ class OcostFile(models.Model):
         return found if len(found) == 1 else None
 
     def _supplier(self, document: Json):
-        """The partner with the seller's VAT ID, else with the account it asks
-        to be paid into; never by a name."""
+        """The partner with the seller's VAT ID or company number, else with the
+        account it asks to be paid into; never by a name."""
         Partner = self.env["res.partner"]
         payment = document.get("payment") or {}
-        if self._sure(document, "seller.vat_id"):
-            found = self._with_vat(document, "seller")
-            if found:
-                return self._by_vat(document, "seller")
+        known = self._partners(document, "seller")
+        if known:
+            return self._one(known)
         iban = "".join((payment.get("iban") or "").split()).upper()
         # A factor's or a payee's account says nothing of the seller.
         others = payment.get("assigned_to") or document.get("payee")
@@ -289,45 +291,48 @@ class OcostFile(models.Model):
                 return found.commercial_partner_id
         return Partner
 
-    def _with_vat(self, document: Json, side: str):
-        """All of this company's partners with the VAT ID of the seller or the
-        buyer, once Ocost is certain of it."""
-        Partner = self.env["res.partner"]
-        vat = "".join((self._sure(document, f"{side}.vat_id") or "").split()).upper()
-        if not vat:
-            return Partner
-        mine = Partner._check_company_domain(self.company_id)
-        return Partner.search([("vat", "=ilike", vat), *mine])
+    def _party(self, document: Json, side: str) -> Json:
+        """The seller or the buyer, with a VAT ID only once Ocost is certain."""
+        vat = self._sure(document, f"{side}.vat_id")
+        return {**(document.get(side) or {}), "vat_id": vat}
 
-    def _by_vat(self, document: Json, side: str):
-        found = self._with_vat(document, side).commercial_partner_id
+    def _partners(self, document: Json, side: str):
+        return self.connection_id._partners(self._party(document, side))
+
+    def _one(self, partners):
+        found = partners.commercial_partner_id
         return found if len(found) == 1 else found.browse()
 
     def _new_partner(self, document: Json, side: str):
         """A supplier or customer Odoo doesn't have yet, if the settings say
-        so: only with a VAT ID, which finds it again the next time."""
+        so: only with a VAT ID or a company number, which finds it again."""
         Partner = self.env["res.partner"]
-        party = document.get(side) or {}
-        vat = "".join((self._sure(document, f"{side}.vat_id") or "").split()).upper()
+        party = self._party(document, side)
+        vat = "".join((party["vat_id"] or "").split()).upper()
+        land, number = next(iter(numbers(party)), (vat[:2], False))
         name = self._told(document, f"{side}.name")
-        if not (self.connection_id.make_partners and vat and name):
+        if not (self.connection_id.make_partners and (vat or number) and name):
             return Partner
-        own = "".join((self.company_id.vat or "").split()).upper()
+        us = self.company_id
+        own = "".join((us.vat or "").split()).upper()
+        if (vat and vat == own) or (number and number == us.company_registry):
+            return Partner
         # One in the archive was put there by somebody.
-        if vat == own or self.with_context(active_test=False)._with_vat(document, side):
+        if self.with_context(active_test=False)._partners(document, side):
             return Partner
         address = party.get("address") or {}
-        country = self.env["res.country"].search(
-            [("code", "=", address.get("country") or vat[:2])], limit=1
-        )
+        # A number is looked for in its own country (`_partners`).
+        code = land if number else address.get("country") or land
+        country = self.env["res.country"].search([("code", "=", code)], limit=1)
         try:
             with self.env.cr.savepoint():
-                return Partner.create(
+                partner = Partner.create(
                     {
                         "name": name,
-                        "vat": vat,
+                        "vat": vat or False,
+                        "company_registry": number,
                         "is_company": True,
-                        "company_id": self.company_id.id,
+                        "company_id": us.id,
                         "street": address.get("street"),
                         "zip": address.get("postal_code"),
                         "city": address.get("city"),
@@ -338,6 +343,8 @@ class OcostFile(models.Model):
                 )
         except ValidationError:
             return Partner  # Odoo checks a VAT ID too, and doesn't take this one.
+        self.connection_id.logos_at = False  # Its logo comes with the next look.
+        return partner
 
     def _fill(self, move, document: Json) -> None:
         """A draft's lines, one for each rate of VAT, that come to the
