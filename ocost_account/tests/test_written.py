@@ -167,22 +167,22 @@ class TestWritten(OlderCase):
                 "image_1920": base64.b64encode(png("blue")),
             }
         )
-        theirs = own.image_1920
+        theirs = own._ocost_picture()
         self.ocost.logos |= {
             "l-1": {"vat_id": "DE111111117", "png": png("red")},
             "l-2": {"identifiers": [UA], "png": png("red")},
         }
         self.look()
-        red = bare.image_1920
+        red = bare._ocost_picture()
         self.assertTrue(red)
-        self.assertEqual(own.image_1920, theirs, "a person's own stays")
+        self.assertEqual(own._ocost_picture(), theirs, "a person's own stays")
         self.assertFalse(self.sent(), "none goes to Ocost")
         # Another logo in Ocost takes the place of Ocost's own.
         self.ocost.logos["l-3"] = {**self.ocost.logos.pop("l-1"), "png": png("green")}
         self.run_job("fetch")
-        self.assertEqual(bare.image_1920, red, "once a day")
+        self.assertEqual(bare._ocost_picture(), red, "once a day")
         self.look()
-        self.assertNotEqual(bare.image_1920, red)
+        self.assertNotEqual(bare._ocost_picture(), red)
         # Taken away by a person, it stays away.
         bare.image_1920 = False
         self.ocost.logos["l-4"] = self.ocost.logos.pop("l-3")
