@@ -1,1 +1,1 @@
-from . import connection, file
+from . import connection, file, res_partner
